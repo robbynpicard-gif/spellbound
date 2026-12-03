@@ -106,3 +106,6 @@ by anything.
   - scene support in `src/typel/render/PlayScene.ts` (`PlaySetup.practice`, `startPractice`, `updatePractice`, `setPracticeOptions`, quiet scoring);
   - styles in `src/typel/typel.css`.
 - **Tests:** `tests/practice-suite.test.ts`.
+
+
+**Spell shelf rendering correction (D-115):** menu dressing and gameplay shelf use canonical `SPELL_ORDER`; charge counters derive their coordinates from shelf board positions, not legacy spell-ID artwork coordinates. Rendering only; no gameplay changes. Preview verification pending.

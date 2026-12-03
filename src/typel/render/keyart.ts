@@ -10,6 +10,7 @@
  */
 import Phaser from 'phaser';
 import layout from './keyart.json';
+import { SPELL_ORDER } from '../apprenticeship';
 
 type Box = { x: number; y: number; w: number; h: number; capL?: number; capR?: number; pivotX?: number; pivotY?: number };
 type Pt = [number, number];
@@ -301,7 +302,7 @@ export function buildWorld(scene: Phaser.Scene, reduced: boolean): World {
 
 /** Static dressing for the menus: a full shelf with its ribbons, zeroed drums, the note. */
 export function dressForMenu(scene: Phaser.Scene): void {
-  ['slow', 'fire', 'ice', 'barrier', 'shock', 'alter', 'wind', 'harvest'].forEach((id, i) => {
+  SPELL_ORDER.forEach((id, i) => {
     placeRibbon(scene, i, id, 20.9);
     placeRack(scene, i, id, 21);
   });
