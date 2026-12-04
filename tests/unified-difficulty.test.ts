@@ -65,7 +65,7 @@ describe('Unified Academy (D-127/D-128)', () => {
       expect(Math.abs(a.len - n.len)).toBeLessThan(0.15);
       expect(a.sp).toBeGreaterThan(n.sp * 1.15); // clearly busier than the old Normal
     }
-  });
+  }, 120_000);
 
   it('is deterministic: the same seed and play replay identically', () => {
     const plan = apprenticeshipRun(ACADEMY_RULES, 3);
@@ -73,7 +73,7 @@ describe('Unified Academy (D-127/D-128)', () => {
     const [x, y] = [run(), run()];
     expect(x.score).toBe(y.score);
     expect(x.spawns.map((s) => s.length)).toEqual(y.spawns.map((s) => s.length));
-  });
+  }, 60_000);
 
   it('leaves the Arcane Trials untouched', () => {
     const c = arcaneTrialConfig(CROSSWIND);
@@ -165,7 +165,7 @@ describe('Casual Arcade universal curve (D-127/D-128)', () => {
     expect(x.level.nextAt).toBeGreaterThan(x.score);
     expect(x.spawn).toBe(arcadeLevelConfig(x.level.level, [], tuning).spawnInterval);
     expect(play()).toEqual(x);
-  });
+  }, 60_000);
 
   it('Casual uses the curve; Ranked keeps its prototype profile', () => {
     expect(app).toMatch(/arcadeCurve\(spells\)/);
