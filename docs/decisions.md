@@ -1910,3 +1910,47 @@ _2026-11-23 · Implementation record under the owner's D-125 assignment · Desig
   - **Live changes:** settings changed while paused apply to future spawns; existing scrolls keep their words.
 - **Engine isolation:** a new `practice` engine option sets no defeat (an unblocked breach counts as lost, breaks Combo and plays its feedback, but never damages the Ward or ends the session) and unlimited spells (the charge is restored after each cast; effects, durations and stacking are unchanged). Two Sandbox-only methods, `updatePracticeConfig` and `setPracticeSpells`, throw outside Practice. No other mode passes these.
 - **Not done:** the deferred spell-themed reset cosmetics (D-125). There is no in-run HUD control panel: settings are changed while paused, through the menu-style panel, since clicking is allowed only in menus (D-108).
+
+
+### D-127 — One Academy campaign; a universal Casual Arcade curve (2026-12-04)
+_2026-12-04 · Owner-approved (owner assignment, 2026-12-04, recorded verbatim in substance by the implementing session) · Exact tuning Experimental for owner playtesting · Supersedes the parts of D-115, D-116 and D-118 named below · Preserves GAME-001, GAME-009, D-121_
+
+**Academy**
+- Remove the Hardcore variant from the player-facing Academy experience. Provide one unified Academy campaign.
+- Use approximately the current Hardcore spawn rate and descent speed, while retaining Normal's word-length distribution.
+- Preserve standard scoring, spell mechanics and progression. Retain bounded adaptation where appropriate.
+
+**Casual Arcade**
+- Replace adaptive difficulty with one universal difficulty curve. Use Typing Maniac as the reference for level progression and difficulty scaling.
+- Introduce cumulative score thresholds for advancing levels, and increase battlefield pressure progressively.
+- Scale word-length weighting linearly toward longer words while always retaining meaningful representation of shorter words.
+- Display the current level and the next score threshold.
+- Treat exact tuning values as experimental for owner playtesting.
+
+**Preserve:** Arcane Trials exactly as currently implemented (the owner is pleased with their difficulty); Ranked Arcade; Practice; existing spell identities, scoring mechanics, audiovisual presentation and developer controls.
+
+**Supersedes:** D-115's "unlock the next apprenticeship plus optional stage-themed Hardcore" and "Hardcore … for returning players" (clearing an apprenticeship now unlocks only the next one); D-116's "Hardcore retains a fixed, reproducible profile" for the Academy; D-118's Academy Hardcore implementation (fixed seed, no adaptation, carried Ward). Casual Arcade's adaptive Endless (D-122) is replaced. Ranked Arcade, which reuses the Hardcore Endless profile, is unchanged.
+
+
+### D-128 — Implementing D-127 (2026-12-04)
+_2026-12-04 · Implementation record under the owner's D-127 assignment · Every number: **Experimental** · Branch `dev/unified-difficulty-20261204` · Report: `unified-difficulty-report-2026-12-04.md`_
+
+- **Unified Academy** (`src/typel/apprenticeship.ts`):
+  - New rules value `'academy'` (`ACADEMY_RULES`), used by the app for the Opening Trial, every apprenticeship and its Endless. The `'normal'` and `'hardcore'` profiles remain as classic references for simulation and tests; the player no longer chooses.
+  - **From Hardcore:** each checkpoint's arrival and descent levers: spawn interval, fall speed, maximum on field, quota, opening scrolls, boss ramp (`withHardcorePace`).
+  - **From Normal:** everything else. The Director runs in Normal mode, so word lengths and the length × speed mix are Normal's. Ward damage per miss and per-checkpoint restoration, standard scoring (the engine's Hardcore scoring flag is off), spells, progression, and bounded two-way adaptation (D-116 `both`; Endless `up`) are all Normal's.
+  - **Calibration:** a new optional `DirectorSpec.pace` multiplies spawn intervals and fall times. `ACADEMY_PACE` = spawn 0.82, fall 0.87, calibrated by seeded simulation so that scrolls per minute and mean fall time track the former Hardcore within about 2% (160 WPM) and 5% (70 WPM). Mean word length stays within 0.05 letters of Normal at 160 WPM, and within about 0.2 at 70 WPM, where runs are short.
+  - **UI:** the Normal/Hardcore switch, Hardcore seeds, the "Hardened" triumph and Hardcore wording in the Academy, Codex and Options are removed. Saved Hardcore progress stays in the save, unused.
+  - **Saves:** the run ruleset is now `run-5` (old checkpoints are discarded, not replayed wrongly). Academy records and the Opening Trial best start a new table; old ones are kept.
+- **Casual Arcade** (`src/difficulty/ArcadeCurve.ts`; engine option `arcade`; `src/typel/app.ts` `startArcade`):
+  - **Engine:** the classic pace with no Director and no adaptation. The engine moves up a level inside its fixed tick when the score reaches the next cumulative threshold (`arcadeLevelChanged` event, `arcadeLevel` getter), so runs stay deterministic. Levels never go down.
+  - **Thresholds:** the first step is 1,200 points, and each step is 10% larger than the last.
+  - **Per level** (linear over 30 levels, then +2% per level, never below a 260 ms spawn floor or a 3 s fall time):
+    - typing demand rises from 28 to 120 gameplay WPM;
+    - fall time drops from 14 to 6 seconds;
+    - the maximum on the field rises from 5 to 14;
+    - length weights move linearly from mostly 2–3 letters to 2–10 letters. Words of three letters or fewer are 78% of words at level 1 and never fall below 21%.
+  - **HUD:** the banner shows "Arcade · Level N" and "Level N · next level at X", with a level-up flourish. The results show the level reached.
+  - **Records:** Casual records use a new key, `arcade:casual:curve-1`; the adaptive-era record is kept.
+- **Unchanged:** Arcane Trials (no `pace`; same profile), Ranked Arcade (`apprenticeshipEndless('hardcore', 9)`), Practice, spells, scoring, audiovisuals and developer controls. The battlefield progress line drops the word "Normal"; "Hardcore" still shows wherever the Hardcore flag is set.
+- **Verification:** `tests/unified-difficulty.test.ts` (11 tests), the full suite, and seeded simulations (`tools/unified-difficulty-report.ts`). Not human-playtested.

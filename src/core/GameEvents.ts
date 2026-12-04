@@ -91,6 +91,8 @@ export interface GameEvents {
   checkpoint: { segment: number; phase: 'learn' | 'master' | 'boss'; previousPhase: 'learn' | 'master' | 'boss' };
   /** The mana pool widened or snapped back; `lost` charges were dropped (D-057). */
   manaPoolChanged: { size: number; lost: number; charges: SpellCharges };
+  /** D-128 Casual Arcade: the score reached a new level (`nextAt` = cumulative score for the one after). */
+  arcadeLevelChanged: { level: number; previous: number; nextAt: number };
   /** A boss timer ran out: clear the remaining words to finish (D-057). */
   windDown: Record<string, never>;
   spellCast: { spell: SpellId; charges: SpellCharges };

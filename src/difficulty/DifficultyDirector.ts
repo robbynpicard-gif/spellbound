@@ -89,6 +89,12 @@ export interface DirectorSpec {
   adaptiveBounds?: 'run' | 'opening' | 'endless';
   /** D-120: required when kind is 'trial'. */
   trial?: TrialProfile;
+  /**
+   * D-128 unified Academy: multipliers on the spawn interval and on every fall
+   * time (lower = faster), applied after the mode's own scaling. Word lengths,
+   * the mix and adaptation are unaffected. Absent = 1 and 1.
+   */
+  pace?: { spawn: number; fall: number };
 }
 
 export interface DirectorContext {
@@ -513,9 +519,9 @@ function expectedOf(weights: [number, number][], fallback: number): number {
   return total > 0 ? weights.reduce((sum, [len, v]) => sum + len * v, 0) / total : fallback;
 }
 
-export function speedBandsAt(spec: Pick<DirectorSpec, 'mode' | 'apprenticeship'>, overdrive = 1, t: DirectorTuning = DIRECTOR_TUNING): Record<SpeedBand, Range> {
+export function speedBandsAt(spec: Pick<DirectorSpec, 'mode' | 'apprenticeship' | 'pace'>, overdrive = 1, t: DirectorTuning = DIRECTOR_TUNING): Record<SpeedBand, Range> {
   const a = smoothstep(spec.apprenticeship);
-  const scale = (spec.mode === 'hardcore' ? t.hardcore.speedScale : 1) / Math.max(1, overdrive);
+  const scale = (spec.mode === 'hardcore' ? t.hardcore.speedScale : 1) * (spec.pace?.fall ?? 1) / Math.max(1, overdrive);
   const band = (b: SpeedBand): Range => {
     const s = t.speeds.start[b];
     const e = t.speeds.end[b];
@@ -541,6 +547,10 @@ export function validateDirectorSpec(raw: unknown): string[] {
   if (!num(r.referenceLength) || (r.referenceLength as number) <= 0) problems.push('director.referenceLength must be positive');
   if (r.vocabulary !== undefined && (!num(r.vocabulary) || (r.vocabulary as number) < 0 || (r.vocabulary as number) > 1)) problems.push('director.vocabulary must be in [0, 1]');
   if (r.adaptive !== undefined && r.adaptive !== 'both' && r.adaptive !== 'up' && r.adaptive !== 'off') problems.push('director.adaptive must be both, up or off');
+  if (r.pace !== undefined) {
+    const pc = r.pace as Record<string, unknown> | null;
+    if (!pc || !num(pc.spawn) || !num(pc.fall) || (pc.spawn as number) <= 0 || (pc.fall as number) <= 0) problems.push('director.pace must have positive spawn and fall');
+  }
   if (r.adaptiveBounds !== undefined && r.adaptiveBounds !== 'run' && r.adaptiveBounds !== 'opening' && r.adaptiveBounds !== 'endless') problems.push('director.adaptiveBounds must be run, opening or endless');
   return problems;
 }
@@ -704,7 +714,7 @@ export class DifficultyDirector {
     return {
       pressure, baseline, event: fx.event, mix, lengthWindow, speedBands, expectedLength,
       spawnScale: Math.pow(expectedLength / spec.referenceLength, t.letterRateMatch) * lerp(d0, d1, pressure) * fx.spawn * endlessSpawn
-        * lerp(t.academyDensity[0], t.academyDensity[1], smoothstep(spec.apprenticeship)),
+        * lerp(t.academyDensity[0], t.academyDensity[1], smoothstep(spec.apprenticeship)) * (spec.pace?.spawn ?? 1),
       spawnFloorMs: spec.kind === 'endless' ? t.endless.spawnFloorMs[spec.mode] : 120,
       extraWords: Math.round(fx.extra) + endlessExtra,
       referenceFallSeconds: (speedBands.medium[0] + speedBands.medium[1]) / 2,

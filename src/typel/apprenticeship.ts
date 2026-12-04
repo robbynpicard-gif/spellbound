@@ -14,6 +14,14 @@ import { endlessConfig, stageLevel, type StageMode } from '../difficulty/Stages'
 import type { SpellId } from '../gameplay/SpellManager';
 
 export type Mode = StageMode; // 'normal' | 'hardcore'
+/**
+ * D-127/D-128: 'academy' is the one player-facing Academy campaign. 'normal'
+ * and 'hardcore' stay as the classic reference profiles (simulation, tests,
+ * calibration); the player no longer chooses between them.
+ */
+export type Rules = Mode | 'academy';
+/** The rules every player-facing Academy run uses (Opening Trial, apprenticeships, their Endless). */
+export const ACADEMY_RULES: Rules = 'academy';
 
 /** D-115 canonical curriculum (supersedes the 2026-11-20 order); spells are cumulative. */
 export const SPELL_ORDER: readonly SpellId[] = ['slow', 'barrier', 'wind', 'fire', 'ice', 'shock', 'alter', 'harvest'];
@@ -197,6 +205,39 @@ export function trialEndless(mode: Mode, trialIndex: number): DifficultyConfig {
   return { ...base, name: `Endless · ${TRIALS[trialIndex - 1]!.title}`, availableSpells: learnedSpells(trialIndex), introducesSpell: null };
 }
 
+// ───────────── D-127/D-128: the unified Academy campaign ─────────────
+//
+// One campaign at approximately the former Hardcore spawn rate and descent
+// speed, with everything else Normal: Normal's word-length distribution (the
+// Director's windows and mix at Normal pressure), Ward damage and per-checkpoint
+// restoration, standard scoring (no Hardcore scoring flag), spells,
+// progression and bounded two-way adaptation.
+
+/** The classic levers that set arrival rate, descent and concurrency (taken from Hardcore). */
+const PACE_KEYS = ['initialFallSpeed', 'spawnInterval', 'maxActiveWords', 'requiredWords', 'openingWords', 'ramp', 'survivalMs'] as const;
+
+function withHardcorePace(normal: DifficultyConfig, hardcore: DifficultyConfig): DifficultyConfig {
+  const out: DifficultyConfig = { ...normal };
+  for (const k of PACE_KEYS) (out as unknown as Record<string, unknown>)[k] = hardcore[k];
+  return out;
+}
+
+/**
+ * EXPERIMENTAL (D-128). Director-level pace multipliers, calibrated by seeded
+ * simulation (tools/unified-difficulty-report.ts) so the unified Academy's
+ * scrolls-per-minute and mean fall time track the former Hardcore's within
+ * about 5 % across the journey. Lower = faster.
+ */
+export const ACADEMY_PACE = { spawn: 0.82, fall: 0.87 };
+
+function classicFor(rules: Rules, trialIndex: number, level: number): DifficultyConfig {
+  return rules === 'academy' ? withHardcorePace(trialLevel('normal', trialIndex, level), trialLevel('hardcore', trialIndex, level)) : trialLevel(rules, trialIndex, level);
+}
+
+function endlessFor(rules: Rules, trialIndex: number): DifficultyConfig {
+  return rules === 'academy' ? withHardcorePace(trialEndless('normal', trialIndex), trialEndless('hardcore', trialIndex)) : trialEndless(rules, trialIndex);
+}
+
 export function sandboxConfig(mode: Mode, tier: number): DifficultyConfig {
   return { ...endlessConfig(mode, tier), name: `Sandbox · Tier ${tier}`, availableSpells: [...SPELL_ORDER], introducesSpell: null };
 }
@@ -227,10 +268,15 @@ export type StartPhase = 'learn' | 'master' | 'boss';
 /** Normalized apprenticeship progression: trial 1 → 0, trial 9 → 1. */
 export const apprenticeshipPosition = (trialIndex: number) => (Math.min(TRIALS.length, Math.max(1, trialIndex)) - 1) / (TRIALS.length - 1);
 
-function withDirector(classic: DifficultyConfig, mode: Mode, trialIndex: number, kind: EncounterKind): DifficultyConfig {
+function withDirector(classic: DifficultyConfig, rules: Rules, trialIndex: number, kind: EncounterKind): DifficultyConfig {
   // D-116/D-118: Normal adapts both ways; Hardcore is fixed; Endless only ever adds pressure.
+  // D-128: the unified Academy keeps Normal's bounded two-way adaptation.
+  const mode: Mode = rules === 'hardcore' ? 'hardcore' : 'normal';
   const adaptive = kind === 'endless' ? 'up' : mode === 'hardcore' ? 'off' : 'both';
-  const director: DirectorSpec = { version: 2, mode, apprenticeship: apprenticeshipPosition(trialIndex), kind, referenceLength: averageWordLength(classic), adaptive };
+  const director: DirectorSpec = {
+    version: 2, mode, apprenticeship: apprenticeshipPosition(trialIndex), kind, referenceLength: averageWordLength(classic), adaptive,
+    ...(rules === 'academy' ? { pace: { ...ACADEMY_PACE } } : {}),
+  };
   const rest: DifficultyConfig = { ...classic };
   delete rest.wordLengthWeights;
   return {
@@ -249,13 +295,13 @@ function withDirector(classic: DifficultyConfig, mode: Mode, trialIndex: number,
 }
 
 /** One internal checkpoint (an old level) of the continuous run. */
-export function runSegmentConfig(mode: Mode, trialIndex: number, level: number): DifficultyConfig {
+export function runSegmentConfig(mode: Rules, trialIndex: number, level: number): DifficultyConfig {
   const boss = level >= BOSS_LEVEL;
-  return withDirector(trialLevel(mode, trialIndex, level), mode, trialIndex, boss ? 'boss' : 'run');
+  return withDirector(classicFor(mode, trialIndex, level), mode, trialIndex, boss ? 'boss' : 'run');
 }
 
 /** The whole apprenticeship as one run plan. `start` is a testing convenience (begin at Master or the boss). */
-export function apprenticeshipRun(mode: Mode, trialIndex: number, start: StartPhase = 'learn', opts: { spells?: readonly SpellId[] } = {}): RunPlan {
+export function apprenticeshipRun(mode: Rules, trialIndex: number, start: StartPhase = 'learn', opts: { spells?: readonly SpellId[] } = {}): RunPlan {
   const first = start === 'learn' ? 1 : start === 'master' ? LEARN_CHECKPOINTS + 1 : BOSS_LEVEL;
   const segments: RunSegment[] = [];
   for (let level = first; level <= BOSS_LEVEL; level++) {
@@ -272,8 +318,8 @@ export function apprenticeshipRun(mode: Mode, trialIndex: number, start: StartPh
 }
 
 /** Endless after the boss: no quota, no timer, and no permanent ceiling. */
-export function apprenticeshipEndless(mode: Mode, trialIndex: number, spells?: readonly SpellId[]): DifficultyConfig {
-  const config = { ...withDirector(trialEndless(mode, trialIndex), mode, trialIndex, 'endless'), rampWords: null };
+export function apprenticeshipEndless(mode: Rules, trialIndex: number, spells?: readonly SpellId[]): DifficultyConfig {
+  const config = { ...withDirector(endlessFor(mode, trialIndex), mode, trialIndex, 'endless'), rampWords: null };
   return spells ? { ...config, availableSpells: [...spells] } : config;
 }
 
@@ -325,7 +371,7 @@ export const OPENING = {
 };
 
 /** The whole opening challenge as one run plan, with no spells anywhere in it. */
-export function openingRun(mode: Mode): RunPlan {
+export function openingRun(mode: Rules): RunPlan {
   const segments: RunSegment[] = OPENING_TUNING.path.map(([trial, level, words], i) => {
     const base = runSegmentConfig(mode, trial, level);
     const config: DifficultyConfig = {

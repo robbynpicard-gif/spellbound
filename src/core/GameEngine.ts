@@ -29,6 +29,7 @@ import {
 import { wordComplexity } from '../gameplay/WordGenerator';
 import { precisionComboMultiplier } from '../gameplay/PrecisionComboPrototype';
 import { sustainedVolleyMultiplier, type FlowCapture } from '../gameplay/SustainedVolley';
+import type { ArcadeCurve } from '../difficulty/ArcadeCurve';
 import { SpawnFormation, type FormationSpec } from '../difficulty/SpawnFormation';
 import { PRESSURE_CONTROL, PressureController, type ControllerSnapshot } from '../difficulty/PressureController';
 import { combustionChain, shockChain, type ChainLink } from '../gameplay/SpellChains';
@@ -141,6 +142,13 @@ export interface EngineOptions {
    * `unlimited`: spells whose charge is restored after every cast.
    */
   practice?: { noDefeat?: boolean; unlimited?: readonly SpellId[] };
+  /**
+   * D-128 Casual Arcade only: the universal level curve. The run starts on
+   * level 1's config (pass `curve.config(1)` as `config`); whenever the score
+   * reaches the next cumulative threshold, the engine switches to that level's
+   * config inside the fixed tick (deterministic, replayable). Classic pace only.
+   */
+  arcade?: ArcadeCurve;
 }
 
 /** BARRIER (D-115, D-118): layers that stop Ward breaches only, for a short time. EXPERIMENTAL. */
@@ -237,6 +245,9 @@ export class GameEngine {
   private generator: WordGenerator;
   private readonly words: readonly string[];
   private readonly practice: { noDefeat: boolean; unlimited: Set<SpellId> } | null;
+  /** D-128 Casual Arcade curve and the level the run is on (null outside Casual Arcade). */
+  private readonly arcade: ArcadeCurve | null;
+  private arcadeLevelNow = 1;
   private readonly instability: InstabilityManager;
   private readonly hardcore: boolean;
   private readonly experimentalScoring: boolean;
@@ -315,6 +326,8 @@ export class GameEngine {
       ? { noDefeat: options.practice.noDefeat === true, unlimited: new Set(options.practice.unlimited ?? []) }
       : null;
     this.field = options.field ?? FIELD;
+    this.arcade = options.arcade ?? null;
+    if (this.arcade && options.config.director) throw new Error('Casual Arcade uses the classic pace, not the Director');
     this.rng = new SeededRandom(options.seed);
     this.generator = options.experimentalWordGenerator
       ? options.experimentalWordGenerator(options.words, options.config, this.rng, options.seed)
@@ -726,6 +739,7 @@ export class GameEngine {
     const remaining = this.survivalRemainingMs;
     if (remaining !== null && remaining <= 0) return this.end('won');
 
+    this.syncArcadeLevel();
     this.tickPacing();
 
     if (this.controller && s.tick % PRESSURE_CONTROL.sampleTicks === 0) {
@@ -1387,6 +1401,28 @@ export class GameEngine {
     this.config = config;
     if (lengthsChanged) this.generator = new WordGenerator(this.words, config, this.rng);
     this.s.spawnTimerMs = Math.min(this.s.spawnTimerMs, config.spawnInterval);
+  }
+
+  /** D-128 Casual Arcade: the current level and the cumulative score that reaches the next one. Null elsewhere. */
+  get arcadeLevel(): { level: number; nextAt: number; previousAt: number } | null {
+    if (!this.arcade) return null;
+    return { level: this.arcadeLevelNow, nextAt: this.arcade.threshold(this.arcadeLevelNow + 1), previousAt: this.arcade.threshold(this.arcadeLevelNow) };
+  }
+
+  /** D-128: move up the Arcade curve when the score has crossed the next threshold (never down). */
+  private syncArcadeLevel(): void {
+    if (!this.arcade) return;
+    const level = this.arcade.levelFor(this.s.score);
+    if (level <= this.arcadeLevelNow) return;
+    const config = this.arcade.config(level);
+    const lengthsChanged = config.minWordLength !== this.config.minWordLength || config.maxWordLength !== this.config.maxWordLength
+      || JSON.stringify(config.wordLengthWeights ?? null) !== JSON.stringify(this.config.wordLengthWeights ?? null);
+    this.config = config;
+    if (lengthsChanged) this.generator = new WordGenerator(this.words, config, this.rng);
+    this.s.spawnTimerMs = Math.min(this.s.spawnTimerMs, config.spawnInterval);
+    const from = this.arcadeLevelNow;
+    this.arcadeLevelNow = level;
+    this.events.emit('arcadeLevelChanged', { level, previous: from, nextAt: this.arcade.threshold(level + 1) });
   }
 
   /**

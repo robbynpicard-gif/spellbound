@@ -1,3 +1,4 @@
+import type { ArcadeCurve } from './ArcadeCurve';
 import { FIELD, SIMULATION_HZ } from '../core/GameConfig';
 import { GameEngine, type RunPlan } from '../core/GameEngine';
 import { SeededRandom } from '../core/Random';
@@ -107,6 +108,8 @@ export interface RunReport {
   spawns: SpawnSample[];
   timeline: SecondSample[];
   failure: FailureCause;
+  /** D-128 Casual Arcade: when each level was reached (seconds). Empty elsewhere. */
+  arcadeLevels: { t: number; level: number }[];
 }
 
 const H = FIELD.height;
@@ -155,11 +158,13 @@ export interface SimOptions {
   pressureControl?: false;
   /** Starting spell charges. */
   initialSpells?: Partial<Record<SpellId, number>>;
+  /** D-128 Casual Arcade curve (classic pace; `config` must be its level 1). */
+  arcade?: ArcadeCurve;
 }
 
 export function simulate(o: SimOptions): RunReport {
   const config = o.plan ? o.plan.segments[0]!.config : o.config!;
-  const engine = new GameEngine({ config, run: o.plan, seed: o.seed, words: o.words, hardcore: o.hardcore, experimentalScoring: true, pressureControl: o.pressureControl, initialSpells: o.initialSpells });
+  const engine = new GameEngine({ config, run: o.plan, seed: o.seed, words: o.words, hardcore: o.hardcore, experimentalScoring: true, pressureControl: o.pressureControl, initialSpells: o.initialSpells, arcade: o.arcade });
   const hands = new SeededRandom((o.seed ^ 0x7a9e57) >>> 0);
   const spawns: SpawnSample[] = [];
   const timeline: SecondSample[] = [];
@@ -181,6 +186,8 @@ export function simulate(o: SimOptions): RunReport {
   });
   engine.events.on('spellCollected', () => spellsCollected.push(engine.state.tick / SIMULATION_HZ));
   engine.events.on('spellCast', ({ spell }) => casts.push({ t: engine.state.tick / SIMULATION_HZ, spell }));
+  const arcadeLevels: RunReport['arcadeLevels'] = [];
+  engine.events.on('arcadeLevelChanged', ({ level }) => arcadeLevels.push({ t: engine.state.tick / SIMULATION_HZ, level }));
   const captureTimes: number[] = [];
   const firsts: RunReport['firsts'] = { capture: null, combo2: null, rush: null };
   engine.events.on('wordCompleted', ({ combo }) => {
@@ -300,7 +307,7 @@ export function simulate(o: SimOptions): RunReport {
     seconds, endlessSeconds: endlessStart === null ? 0 : (engine.state.tick - endlessStart) / SIMULATION_HZ,
     score: engine.state.score, captured: st.completed, missed: st.missed, maxCombo: st.maxCombo, peakRush,
     checkpoints, spellScrolls, spellsCollected, casts, spellPoints, runePoints: st.runePoints ?? 0, captureTimes, firsts,
-    keystrokes: st.correctChars + st.errors + submits, spawns, timeline, failure: lost ? classifyFailure(timeline.slice(-12), T) : 'none',
+    keystrokes: st.correctChars + st.errors + submits, spawns, timeline, failure: lost ? classifyFailure(timeline.slice(-12), T) : 'none', arcadeLevels,
   };
 }
 

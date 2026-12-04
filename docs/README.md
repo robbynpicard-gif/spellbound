@@ -4,9 +4,9 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-126
+Decision log current through: D-128
 
-## Current state (2026-11-23)
+## Current state (2026-12-04)
 
 - **Design source of truth:** [`production-bible.md`](production-bible.md),
   adopted by the owner on 2026-11-23 (D-106). How it maps to the code, plus
@@ -39,6 +39,11 @@ Decision log current through: D-126
   replays, fixed Hardcore, and the D-116 skill-responsive pressure controller
   (D-118). Simulations: [`controlled-chaos-report-2026-11-23.md`](controlled-chaos-report-2026-11-23.md).
   Not human-playtested yet.
+- **One Academy campaign, Casual Arcade levels (D-127, D-128; 2026-12-04):**
+  the Academy's Hardcore variant is removed. The single campaign runs at
+  about the old Hardcore pace with Normal's words and rules. Casual Arcade
+  follows a universal score-threshold level curve instead of adapting.
+  Superseded: the Hardcore parts of the bullet above.
 - **Difficulty identity (D-113, D-114, Approved; tuning Experimental):**
   battlefield pressure first (simultaneous scrolls, descent speed, timing),
   word length later. Academy masters the chaos, Arcane Trials survive it,
@@ -103,6 +108,7 @@ Every Markdown file in the repository root and `docs/` is listed here;
 | `docs/academy-campaign-canonical-gameplay-2026-11-22.md` | D-103 Academy and teacher-examination detail. Its Arcade Campaign and "Headmaster" are superseded by the Bible (D-106) |
 | `docs/continuous-apprenticeship-2026-11-22.md` | The implemented continuous run, Director and Endless (D-102) |
 | `docs/immediate-gratification-report-2026-11-23.md` | Dated report: D-123 vocabulary and pressure tuning, the word-bank audit and before/after simulations (D-124) |
+| `docs/unified-difficulty-report-2026-12-04.md` | Dated report: unified Academy pace vs former Normal/Hardcore, and the Casual Arcade level curve (D-127, D-128) |
 | `docs/arcane-trial-prototype-report-2026-11-23.md` | Dated report: Arcane Trials audit, the Crosswind Trial prototype, the adaptation comparison and simulations (D-119, D-120) |
 | `docs/controlled-chaos-report-2026-11-23.md` | Dated report: D-115/D-116 implementation audit, removed legacy mechanics and controlled-chaos simulations (D-118) |
 | `docs/battlefield-pressure-report-2026-11-23.md` | Dated report: battlefield-pressure audit, first tuning pass and before/after simulations (D-113, D-114) |
@@ -199,3 +205,7 @@ First implementation: D-124 (Experimental; simulation-verified, not human-playte
 
 ## Practice suite (D-125)
 Owner-approved (D-125) and implemented (D-126): Play houses Academy and Arcane Trials; Arcade unchanged; Practice houses Free Type, Read & Type and the no-defeat configurable Sandbox. Values Experimental; not human-playtested. Spell-themed reset cosmetics deferred.
+
+
+## One Academy campaign and the Casual Arcade curve (D-127)
+Owner-approved (D-127) and implemented (D-128). The Academy is one campaign with no Hardcore variant. It runs at about the former Hardcore spawn rate and fall speed, with Normal's word lengths, Ward rules, scoring and bounded adaptation. Casual Arcade drops adaptation for one universal level curve (Typing Maniac reference): cumulative score thresholds, rising pressure, linearly longer words with short words kept, and the level and next threshold on screen. Arcane Trials, Ranked Arcade and Practice are unchanged. Values Experimental; simulation-verified, not human-playtested. Report: [`unified-difficulty-report-2026-12-04.md`](unified-difficulty-report-2026-12-04.md).

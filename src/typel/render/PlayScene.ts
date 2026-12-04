@@ -11,6 +11,7 @@ import Phaser from 'phaser';
 import { GameEngine, type Command, type EngineOptions, type RunPlan } from '../../core/GameEngine';
 import { SIMULATION_STEP_MS, FIELD } from '../../core/GameConfig';
 import type { GameResult } from '../../core/GameEvents';
+import type { ArcadeCurve } from '../../difficulty/ArcadeCurve';
 import type { DifficultyConfig } from '../../difficulty/DifficultyConfig';
 import { isSurvival } from '../../difficulty/DifficultyConfig';
 import type { GameStats } from '../../gameplay/ScoringSystem';
@@ -89,6 +90,8 @@ export interface PlaySetup {
    * feedback (mechanics are unchanged). Never set outside Practice.
    */
   practice?: { scoring: boolean; unlimited: readonly SpellId[] };
+  /** D-128 Casual Arcade: the universal level curve (the HUD shows the level and the next threshold). */
+  arcade?: ArcadeCurve;
 }
 
 /** D-093: the battlefield is the sky between the score engine and the shelf; the paper's top edge is the Ward. */
@@ -365,6 +368,7 @@ export class TypeLPlayScene extends Phaser.Scene {
       poolLimitOverride: setup.poolLimitOverride,
       spellCaps: setup.spellCaps ?? null,
       practice: setup.practice ? { noDefeat: true, unlimited: setup.practice.unlimited } : undefined,
+      arcade: setup.arcade,
     };
     // D-102 resume: replaying the saved log restores the checkpoint exactly (field, score, Combo, Rush, Director, streams).
     this.engine = setup.resume ? GameEngine.replay(options, setup.resume.commands, setup.resume.tick) : new GameEngine(options);
@@ -912,6 +916,10 @@ export class TypeLPlayScene extends Phaser.Scene {
       void points;
       this.runRunes();
     });
+    ev.on('arcadeLevelChanged', ({ level, nextAt }) => {
+      this.phaseFlourish(`Level ${level}`, `Faster now · next level at ${nextAt.toLocaleString()}`);
+      sound.rune(1);
+    });
     ev.on('checkpoint', ({ segment, phase, previousPhase }) => {
       if (phase !== previousPhase) {
         if (phase === 'boss') {
@@ -1251,7 +1259,8 @@ export class TypeLPlayScene extends Phaser.Scene {
         ? `${PHASE_LABEL[info.phase]} ${Math.floor(info.phaseProgress * 100)}%`
         : e.config.requiredWords ? `${e.state.completed} / ${e.config.requiredWords} scrolls` : `${e.state.completed} scrolls`;
     // D-102 stage banner: "FLAME · LEARN", "FLAME · <BOSS>", "FLAME · ENDLESS"
-    const stage = (info && this.setup.trialName
+    const arcade = e.arcadeLevel;
+    const stage = (arcade ? `${this.setup.trialName ?? this.setup.title} · Level ${arcade.level}` : info && this.setup.trialName
       ? `${this.setup.trialName} · ${info.phase === 'boss' ? (this.setup.bossName ?? 'Boss') : PHASE_LABEL[info.phase]}`
       : (this.setup.stage ?? this.setup.title)).toUpperCase();
     if (this.stageText.text !== stage) {
@@ -1261,7 +1270,9 @@ export class TypeLPlayScene extends Phaser.Scene {
     const sc = e.state.spellsCast;
     const line = this.setup.practice
       ? `${this.paused ? 'Paused · ' : ''}${e.state.completed} captured · ${e.state.missed} lost · ${Object.values(sc).reduce((a, b) => a + b, 0)} spells`
-      : `${this.setup.hardcore ? 'Hardcore' : 'Normal'} · ${progress}`;
+      : arcade
+        ? `Level ${arcade.level} · next level at ${arcade.nextAt.toLocaleString()}`
+        : `${this.setup.hardcore ? 'Hardcore · ' : ''}${progress}`;
     if (this.progressText.text !== line) {
       this.progressText.setText(line);
       this.fit(this.progressText, 13, KA.banner.w);
