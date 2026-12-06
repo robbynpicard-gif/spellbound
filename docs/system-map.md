@@ -35,14 +35,14 @@ by anything.
 | Spell names reserved in the word bank | `src/data/wordList.ts` `clashesWithCastWord` | Live | Implemented, Verified | `tests/spells.test.ts` | D-049 |
 | Word generation (seeded, never reacts to play) | `src/gameplay/WordGenerator.ts`, `src/data/words.json` | Live | Implemented, Verified | `tests/gameplay.test.ts` | D-036, D-058 |
 | Difficulty Director (pressure-first: count, urgency, timing, then length; events, Endless levers) | `src/difficulty/DifficultyDirector.ts`; per-checkpoint levers from `src/difficulty/Stages.ts`; arrival fairness in `src/core/GameEngine.ts` (`SPAWN_FAIRNESS`, `fairSpeed`) | Live | Implemented, Experimental values | `tests/continuous-run.test.ts`, `tests/battlefield-pressure.test.ts` | D-097, D-101, D-102, D-113, D-114, D-116 · `continuous-apprenticeship-2026-11-22.md`, `battlefield-pressure-report-2026-11-23.md` |
-| D-116 skill-responsive pressure controller (Opening + Academy Normal both ways, Endless up only, Hardcore/Sandbox off); idle prevention | `src/difficulty/PressureController.ts` (`PRESSURE_CONTROL`); wired in `GameEngine.ts` (`syncController`, `pace`, `step`); spec flag `DirectorSpec.adaptive` set in `src/typel/apprenticeship.ts` `withDirector` | Live | Implemented, Verified by tests and simulation; values Experimental; **not human-playtested** | `tests/controlled-chaos.test.ts`; `tools/controlled-chaos-report.ts` | D-116, D-118 · `controlled-chaos-report-2026-11-23.md` |
+| D-116 skill-responsive pressure controller (Opening + Academy both ways, Endless up only; Sandbox, Casual Arcade (no Director) and the reference Hardcore profile off); idle prevention | `src/difficulty/PressureController.ts` (`PRESSURE_CONTROL`); wired in `GameEngine.ts` (`syncController`, `pace`, `step`); spec flag `DirectorSpec.adaptive` set in `src/typel/apprenticeship.ts` `withDirector` | Live | Implemented, Verified by tests and simulation; values Experimental; **not human-playtested** | `tests/controlled-chaos.test.ts`; `tools/controlled-chaos-report.ts` | D-116, D-118 · `controlled-chaos-report-2026-11-23.md` |
 | Battlefield-pressure metric (simulation only) | `src/difficulty/BattlefieldPressure.ts`; used by `src/difficulty/DirectorSimulation.ts` (incl. `castDecision` typing-only caster) and `tools/battlefield-report.ts` | Tools | Implemented, Verified | `tests/battlefield-pressure.test.ts` | D-113 |
 | Continuous apprenticeship run (Learn → Master → Boss, 12 hidden checkpoints, Endless) | `src/typel/apprenticeship.ts`, `GameEngine.ts` `RunPlan` | Live | Implemented, Experimental | `tests/continuous-run.test.ts` | D-085, D-102, D-103 |
 | Checkpoint save and resume (seed + command-log replay; ruleset `run-3`, stores the run's spells and caps) | `src/typel/runSave.ts` (`typel.activeRun.v1`) | Live | Implemented, Verified | `tests/continuous-run.test.ts`, `tests/controlled-chaos.test.ts` (adaptive replay) | D-102, D-118 |
 | Progress, records, Runes, settings storage (schema v2: D-115 apprenticeship order, migrated by spell; `unlockAll`, `spellCaps` options) | `src/typel/prefs.ts` (`typel.progress.v1`), `src/typel/progression.ts`, `src/storage/legacyKeys.ts` | Live | Implemented, Verified (migration functions) | `tests/legacyKeys.test.ts`, `tests/academy-progression.test.ts` | D-099, D-118 |
 | Scoring: letters × 10 × Combo × Rush (All-In removed from play by D-115; multiplier plumbing stays at 1) | `src/gameplay/ScoringSystem.ts` (`arcaneScore`), `GameEngine.ts` (`experimentalScoring`) | Live | Implemented, Verified | `tests/PreviewScoring.test.ts`, `tests/canonical-spells.test.ts` | D-059, D-061, D-084, D-115 |
 | Arcane Rush (player text renamed in D-111; code identifiers still say Volley until M1b) | `src/gameplay/ArcaneVolley.ts`, `src/gameplay/TemporalFlow.ts` | Live | Implemented, Experimental thresholds | `src/gameplay/ArcaneVolley.test.ts`, `src/gameplay/TemporalFlow.test.ts` | D-059, D-060, D-067–D-072, D-086 |
-| Shared charge pool (8 → 12 with clean captures); optional D-115 per-spell caps (`SPELL_CAP_CANDIDATES`, Options toggle, off by default) | `src/gameplay/SpellManager.ts`, `GameEngine.ts` `shrinkPool`, `collect` | Live | Implemented, Verified; caps Experimental | `tests/spells.test.ts`, `tests/canonical-spells.test.ts` | D-048, D-057, D-115 |
+| Shared charge pool (8 → 12 with clean captures) everywhere except the Academy; **Academy: each spell holds up to 8 independently (D-130, `DifficultyConfig.academy.spellBank`)**; optional D-115 per-spell caps (`SPELL_CAP_CANDIDATES`, Options toggle, off by default) | `src/gameplay/SpellManager.ts`, `GameEngine.ts` `shrinkPool`, `collect`, `spellBank` | Live | Implemented, Verified; caps and bank Experimental | `tests/spells.test.ts`, `tests/canonical-spells.test.ts`, `tests/academy-rebalance.test.ts` | D-048, D-057, D-115, D-129, D-130 |
 | Spell effects: the eight D-115 identities, order Slow, Barrier, Wind, Fire, Ice, Shock, Alter, Harvest | `src/spells/SpellRegistry.ts`, `GameEngine.ts` (`BARRIER_TUNING`, `WIND_TUNING`, `windGust`, `burnAllWords`, `chainLightning`, `transmute`, `harvestAll`), rule text in `src/data/spells.json` | Live | Implemented, Verified; values Experimental | `tests/canonical-spells.test.ts`, `tests/spells.test.ts`, `tests/typel-prototype.test.ts` | D-077, D-079, D-080, D-085, D-115, D-118 |
 | Fire Combustion Chain (zero points), Shock chain (guaranteed cluster, diminishing uncapped jumps) | `src/gameplay/SpellChains.ts` (`FIRE_TUNING`, `SHOCK_TUNING`) | Live | Implemented, Verified; values Experimental | `tests/typel-prototype.test.ts`, `tests/canonical-spells.test.ts` | D-079, D-080, D-115, D-118 |
 | Ward; Wind scars and All-In wager **removed from play** (D-115); `WardScar.ts` kept for the legacy campaign and old saves | `src/gameplay/WardScar.ts`, `src/gameplay/InstabilityManager.ts` | Live (Ward only) | Ward Implemented; All-In Superseded (D-115) | `tests/wind-apprenticeship.test.ts` | D-083, D-084, D-115 |
@@ -55,7 +55,7 @@ by anything.
 | Audio (synthesized score and effects; volume groups music/sfx/voice) | `src/typel/audio.ts` | Live | Implemented, placeholder. AUD-001 (Approved) replaces danger-driven music with performance-responsive layers and six mix groups; AUDIO-EXP-001 approved experiment | — | D-085, D-092, D-106 · `assets/AUDIO_BIBLE.md` |
 | Grand Wizard voice (babble placeholder, recording hooks) | `src/typel/voice.ts`, `voiceLines.ts`, `src/data/voice-manifest.json` | Live | Implemented, placeholder | — | D-090 · `grand-wizard-voice-script.md` |
 | Spell-free Opening Trial (Academy start) | `src/typel/apprenticeship.ts` (`OPENING`, `OPENING_TUNING`, `openingRun`), `src/typel/app.ts` (`beginOpening`, `launchOpening`, `openingEnded`), `src/typel/prefs.ts` (`opening`) | Live | Implemented, Verified; tuning Experimental | `tests/opening-trial.test.ts` | GAME-002, D-107, D-112, D-113 (short/medium vocabulary via `OPENING_TUNING.vocabulary`) |
-| Academy: Opening Trial → eight apprenticeships (D-115 order) → Final Examination; Normal clear unlocks next + that stage's Hardcore; replays use the whole earned repertoire; Hardcore fixed seed, no adaptation | `src/typel/apprenticeship.ts` (`TRIALS`, `SPELL_ORDER`), `src/typel/progression.ts`, `src/typel/app.ts` (`showApprenticeship`, `beginTrial`) | Live | Implemented, Verified (rules); teacher dialogue placeholder; graduation ceremony **not implemented** | `tests/academy-progression.test.ts` | D-103, D-106, D-111, D-115, D-118 |
+| Academy: Opening Trial → eight apprenticeships (D-115 order) → Final Examination; one campaign (D-127/D-128: no Hardcore variant; clearing unlocks the next); replays use the whole earned repertoire | `src/typel/apprenticeship.ts` (`TRIALS`, `SPELL_ORDER`), `src/typel/progression.ts`, `src/typel/app.ts` (`showApprenticeship`, `beginTrial`) | Live | Implemented, Verified (rules); teacher dialogue placeholder; graduation ceremony **not implemented** | `tests/academy-progression.test.ts`, `tests/unified-difficulty.test.ts` | D-103, D-106, D-111, D-115, D-118, D-127, D-128 |
 | Spatial spawn behaviours (six) and Suspended Scattered Spawning | Default placement (≈ 1 Even Distribution): `src/core/GameEngine.ts` spawn placement. **4 Alternating Edges and 5 Staggered Vertical Pressure** as the Crosswind formation: `src/difficulty/SpawnFormation.ts` (own seeded stream; trials only). 2, 3, 6 and Suspended Scattered: not implemented | Live (default); formation in the Arcane Trial prototype only | 1, 4, 5 Implemented, Verified by tests; values Experimental; others not implemented | `tests/arcane-trial.test.ts` | D-107, D-109, D-120 |
 | Arcane Trial prototype: The Crosswind Trial (one continuous encounter, quota 560, authored fixed profile, all eight spells) | `src/typel/arcaneTrials.ts` (`CROSSWIND`, `arcaneTrialConfig`); Director kind `'trial'` + `TrialProfile`/`trialBaseline` in `src/difficulty/DifficultyDirector.ts`; menu in `src/typel/app.ts` (`showArcaneTrial`); entry telegraph in `PlayScene.ts` | Title menu → "Arcane Trial · prototype" | Implemented, Verified by tests and simulation; Experimental; **not human-playtested**; Yellow scope | `tests/arcane-trial.test.ts`; `tools/arcane-trial-report.ts` | D-114, D-119, D-120 · `arcane-trial-prototype-report-2026-11-23.md` |
 | Arcade & Practice; full Arcane Trials mode; relics | Partial precursors: Sandbox/Endless, `src/typel/typingTrial.ts` | — | Approved scope (SCOPE-001, SCOPE-002); relics Deferred (RELIC-001); **not implemented** beyond the one prototype trial | — | D-106, D-120 |
@@ -109,3 +109,41 @@ by anything.
 
 
 **Spell shelf rendering correction (D-115):** menu dressing and gameplay shelf use canonical `SPELL_ORDER`; charge counters derive their coordinates from shelf board positions, not legacy spell-ID artwork coordinates. Rendering only; no gameplay changes. Preview verification pending.
+
+## Unified Academy and Casual Arcade curve (D-127)
+**Implemented (D-128); Verified by tests and seeded simulation; values Experimental; not human-playtested.**
+- **Unified Academy:**
+  - `ACADEMY_RULES`, `ACADEMY_PACE`, `withHardcorePace`, `classicFor` and `endlessFor` in `src/typel/apprenticeship.ts`;
+  - the optional `DirectorSpec.pace` (spawn and fall multipliers) in `src/difficulty/DifficultyDirector.ts`;
+  - in `src/typel/app.ts`, `showApprenticeship`, `launchOpening`, `launchRun` and `enterEndless` always use `ACADEMY_RULES`, with no Hardcore switch;
+  - the run ruleset was `run-5`; it is now `run-6` (D-130) (`src/typel/runSave.ts`).
+- **Casual Arcade curve:**
+  - `ARCADE_TUNING`, `arcadeThreshold`, `arcadeLevelFor`, `arcadePace`, `arcadeLengthWeights`, `arcadeLevelConfig` and `arcadeCurve` in `src/difficulty/ArcadeCurve.ts`;
+  - the engine's `arcade` option, `arcadeLevel` getter and `arcadeLevelChanged` event (`src/core/GameEngine.ts`, `src/core/GameEvents.ts`);
+  - the HUD level line and level-up flourish in `src/typel/render/PlayScene.ts` (`PlaySetup.arcade`);
+  - `startArcade` and `showArcade` in `src/typel/app.ts`.
+- **Unchanged:** Ranked Arcade (`apprenticeshipEndless('hardcore', 9)`), Arcane Trials (`src/typel/arcaneTrials.ts`) and Practice.
+- **Tests:** `tests/unified-difficulty.test.ts`.
+- **Simulation:** `tools/unified-difficulty-report.ts`.
+- **Report:** `unified-difficulty-report-2026-12-04.md`.
+
+## Academy rebalance (D-129)
+**Implemented (D-130); Verified by tests and seeded simulation; values Experimental; not human-playtested.**
+- **Central tuning:** `ACADEMY_TUNING`, `academyRules` and `AcademyRhythm`/`AcademyRules` in `src/difficulty/AcademyTuning.ts` (the D-128 pace now lives here; `ACADEMY_PACE` re-exports it).
+- **Rhythm:**
+  - `DirectorSpec.rhythm`, applied in `DifficultyDirector.effects` (peaks and rests act on spawn, fall and count only);
+  - `Envelope.fallScale` and `rest`;
+  - `surgeAhead` (`src/difficulty/DifficultyDirector.ts`).
+- **Spell rules:**
+  - `DifficultyConfig.academy` (validated by `validateAcademyRules`);
+  - in `src/core/GameEngine.ts`: the pre-surge drop chance in `spawn`, the independent bank in `collect`, `shrinkPool`, `bankCharges` and `spellBank`, the cast relief in `castSpell` with `PressureController.noteRelief(tick, seconds)`, and the post-cast idle pause in `step`.
+- **Configs:** `withDirector` in `src/typel/apprenticeship.ts` sets the rhythm, the rules, drops, quotas and boss timers for `'academy'`. `openingRun` strips them (the Opening Trial is unchanged). `ACADEMY_BASELINE_RULES` (`'academy-d128'`) is the comparison reference.
+- **Player-facing:**
+  - the shelf label "up to 8 each" (`PlayScene.refreshRack`);
+  - the Codex rules on spell charges, rests and spell relief (`src/typel/app.ts`).
+- **Saves:** run ruleset `run-6`.
+- **Unchanged:** Arcade, Arcane Trials, Practice, the Opening Trial, spell effects and scoring.
+- **Tests:** `tests/academy-rebalance.test.ts`; `tests/unified-difficulty.test.ts` (D-128 parity now measured on the baseline).
+- **Simulation:** `tools/academy-rebalance-report.ts`.
+- **Report:** `academy-rebalance-report-2026-12-05.md`.
+

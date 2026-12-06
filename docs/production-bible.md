@@ -232,3 +232,18 @@ After completion:
 - **2026-11-23 · D-120 (renumbered from PR #22's D-119):** **Arcane Trials run-length and structure refinement.** The prior 15–20 minute default and mandatory three-phase encounter template are superseded as current design targets. Prototype compact ~8–12 minute runs (experimental target, not a guaranteed duration), with continuous action and dynamic pressure/release rather than fixed phases, breaks or artificial waiting. Handcrafted trial identity and controlled randomness remain; future longer or multi-phase variants are not ruled out. See D-120 for acceptance criteria.
 - **2026-11-23 · D-121:** Crosswind Trial prototype: fixed seeded authored difficulty is the Arcane Trials baseline (adaptation Experimental); 90 WPM is an initial calibration reference, not a requirement; challenge tiers deferred; keep the 560-scroll quota for now. Playtest checks: spell economy without the starting bank, staggered readability, and whether the ending feels like survival.
 - **2026-11-23 · D-124:** first implementation of D-123 (Experimental values). Early vocabulary is predominantly 2–3 letters with occasional 4s; longer words arrive gradually; short rhythm words are kept late. Spawn timing is coupled to word length. On-field duplicate and prefix words are excluded. The Crosswind calibration is unchanged.
+- **2026-12-04 · D-127:** **One Academy campaign; a universal Casual Arcade curve.**
+  - **Academy:** the Hardcore variant is removed from the player-facing Academy. The single campaign runs at about the former Hardcore spawn rate and descent speed, with Normal's word-length distribution, standard scoring, spells, progression and bounded adaptation.
+  - **Casual Arcade:** replaces adaptation with one universal curve (Typing Maniac reference). Cumulative score thresholds advance levels, pressure rises progressively, and length weighting moves linearly toward longer words while short words stay meaningful. The level and next threshold are displayed.
+  - **Unchanged:** Arcane Trials, Ranked Arcade and Practice.
+  - **Supersedes:** D-115's optional Hardcore and D-116's Academy Hardcore profile.
+  - Tuning is Experimental. Implementation: D-128.
+- **2026-12-05 · D-129:** **Academy rebalance.**
+  - **Aim:** immediate enjoyment, frequent spellcasting, progressive mastery.
+  - **Pressure:** the word-length progression and distribution are preserved; difficulty rises only through spawn frequency, descent speed and pressure patterns. Peaks are more pronounced and recoveries meaningful.
+  - **Spells:** many more spell-scroll opportunities, including before major peaks. Each learned spell has an independent 8-charge maximum in the Academy, replacing the shared capacity there.
+  - **Encounters:** shorter and more intense.
+  - **Adaptation:** bounded, and it never neutralizes spells.
+  - **Unchanged:** the spell-free Opening Trial, organic discovery, spell effects, scoring and progression. Arcade, Arcane Trials and Practice are unchanged.
+  - Tuning is Experimental. Implementation: D-130.
+

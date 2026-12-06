@@ -135,6 +135,21 @@ Questions for the owner's first play of the Crosswind Trial:
 - Sandbox: should settings be remembered between game sessions? They currently last for the session only.
 - Read & Type: is a 5-second rolling window right for its peak and lowest values in 15-second trials?
 
+**Q-36 · Unified Academy and Casual Arcade playtest checks** (D-127, D-128)
+- Academy: does the former Hardcore pace feel right for a first-time player, from the Opening Trial on, now that there is no gentler option? The bounded adaptation can still ease pressure.
+- Academy: old Hardcore completions stay in the save, unused. Should they count for anything (e.g. a cosmetic)?
+- Casual Arcade: are levels well paced? Thresholds start at 1,200 points with each step 10% larger. Does the climb (28 → 120 gameplay WPM over 30 levels, then +2% per level) and the length shift (at least 21% of words always 3 letters or fewer) match the Typing Maniac feel?
+- Casual Arcade: should the level-up flourish pause or slow the field briefly, as some arcade typing games do? It currently changes nothing but the pace.
+- Should the Casual best show its level (as now) or rank by level first?
+
+**Q-37 · Academy rebalance playtest checks** (D-129, D-130)
+- Do the surges feel like peaks worth a spell, and the rests like a real breath (rests last about 2× the old recovery, with fewer, slower scrolls)?
+- Is 8 charges per spell right, or does a careful player hoard too much by the late apprenticeships? Should the cap differ by spell (the D-115 candidate caps are still available as a developer toggle)?
+- Are spell scrolls now too common (about 2× before, and 0.5 per spawn in the 7 s before a surge)? Does the pre-surge spike read as a fair warning?
+- Are the shorter encounters (quotas ×0.7, boss timers ×0.8) the right length, or should Learn and Master differ?
+- Should the Opening Trial also get the new rhythm? It currently keeps the D-128 pace with the old events, by design (preserved).
+- Scope: is the D-127/D-128 Casual Arcade curve still wanted? D-129 said "leave Arcade unchanged", read here as the scope of the rebalance.
+
 ## Resolved
 
 - **Q-29 · Should Arcane Trials adapt?** Fixed, seeded authored difficulty is the baseline; adaptation stays experimental (D-121).

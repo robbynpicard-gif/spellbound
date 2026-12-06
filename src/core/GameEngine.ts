@@ -29,6 +29,7 @@ import {
 import { wordComplexity } from '../gameplay/WordGenerator';
 import { precisionComboMultiplier } from '../gameplay/PrecisionComboPrototype';
 import { sustainedVolleyMultiplier, type FlowCapture } from '../gameplay/SustainedVolley';
+import type { ArcadeCurve } from '../difficulty/ArcadeCurve';
 import { SpawnFormation, type FormationSpec } from '../difficulty/SpawnFormation';
 import { PRESSURE_CONTROL, PressureController, type ControllerSnapshot } from '../difficulty/PressureController';
 import { combustionChain, shockChain, type ChainLink } from '../gameplay/SpellChains';
@@ -141,6 +142,13 @@ export interface EngineOptions {
    * `unlimited`: spells whose charge is restored after every cast.
    */
   practice?: { noDefeat?: boolean; unlimited?: readonly SpellId[] };
+  /**
+   * D-128 Casual Arcade only: the universal level curve. The run starts on
+   * level 1's config (pass `curve.config(1)` as `config`); whenever the score
+   * reaches the next cumulative threshold, the engine switches to that level's
+   * config inside the fixed tick (deterministic, replayable). Classic pace only.
+   */
+  arcade?: ArcadeCurve;
 }
 
 /** BARRIER (D-115, D-118): layers that stop Ward breaches only, for a short time. EXPERIMENTAL. */
@@ -237,6 +245,9 @@ export class GameEngine {
   private generator: WordGenerator;
   private readonly words: readonly string[];
   private readonly practice: { noDefeat: boolean; unlimited: Set<SpellId> } | null;
+  /** D-128 Casual Arcade curve and the level the run is on (null outside Casual Arcade). */
+  private readonly arcade: ArcadeCurve | null;
+  private arcadeLevelNow = 1;
   private readonly instability: InstabilityManager;
   private readonly hardcore: boolean;
   private readonly experimentalScoring: boolean;
@@ -293,6 +304,8 @@ export class GameEngine {
   /** D-116: skill-responsive pressure inside the Director's bounds (null when off). */
   private controller: PressureController | null = null;
   private emptyTicks = 0;
+  /** D-130: tick of the last spell cast (Academy: an emptied field after a cast earns a longer pause). */
+  private lastCastTick = -1_000_000;
   /** D-120: an Arcane Trial's spawn formation (null elsewhere: placement unchanged). */
   private formation: SpawnFormation | null = null;
   private formationSpec: FormationSpec | null = null;
@@ -315,6 +328,8 @@ export class GameEngine {
       ? { noDefeat: options.practice.noDefeat === true, unlimited: new Set(options.practice.unlimited ?? []) }
       : null;
     this.field = options.field ?? FIELD;
+    this.arcade = options.arcade ?? null;
+    if (this.arcade && options.config.director) throw new Error('Casual Arcade uses the classic pace, not the Director');
     this.rng = new SeededRandom(options.seed);
     this.generator = options.experimentalWordGenerator
       ? options.experimentalWordGenerator(options.words, options.config, this.rng, options.seed)
@@ -350,7 +365,9 @@ export class GameEngine {
       easy = null; // a word list with no short words: Alter only shortens
     }
     this.easyGenerator = easy;
-    this.s = createInitialState(this.poolOverride ? rawCharges(options.initialSpells) : sanitizeCharges(options.initialSpells), this.instability.value);
+    const bank = options.config.academy?.spellBank;
+    // D-130: an Academy bank holds each spell independently (no shared pool to trim to).
+    this.s = createInitialState(this.poolOverride ? rawCharges(options.initialSpells) : bank ? bankCharges(options.initialSpells, bank) : sanitizeCharges(options.initialSpells), this.instability.value);
     this.carried = (options.initialWords ?? []).map((w) => ({ ...w, isTarget: false, typed: 0 }));
     this.s.combo = carried;
     this.s.maxCombo = carried;
@@ -590,6 +607,11 @@ export class GameEngine {
   private carried: WordState[] = [];
 
   /** How many charges fit right now: the base pool, widened by a clean run (D-057). */
+  /** D-130: charges each spell may hold in an Academy bank; null where the shared pool applies. */
+  get spellBank(): number | null {
+    return this.config.academy?.spellBank ?? null;
+  }
+
   get poolLimit(): number {
     return this.poolOverride ?? poolSizeFor(this.s.manaStreak);
   }
@@ -726,6 +748,7 @@ export class GameEngine {
     const remaining = this.survivalRemainingMs;
     if (remaining !== null && remaining <= 0) return this.end('won');
 
+    this.syncArcadeLevel();
     this.tickPacing();
 
     if (this.controller && s.tick % PRESSURE_CONTROL.sampleTicks === 0) {
@@ -817,7 +840,10 @@ export class GameEngine {
     // D-116: no long empty stretches. After a clear, a short earned pause, then the next scroll.
     if (this.controller && s.words.length === 0) {
       this.emptyTicks++;
-      s.spawnTimerMs = Math.min(s.spawnTimerMs, Math.max(0, PRESSURE_CONTROL.idlePauseMs - this.emptyTicks * SIMULATION_STEP_MS));
+      // D-130: if a spell just cleared it, the Academy lets the player enjoy the empty sky a little longer.
+      const academy = this.config.academy;
+      const earned = academy && s.tick - this.lastCastTick <= Math.round(academy.spellIdlePauseMs / SIMULATION_STEP_MS) + this.emptyTicks ? academy.spellIdlePauseMs : PRESSURE_CONTROL.idlePauseMs;
+      s.spawnTimerMs = Math.min(s.spawnTimerMs, Math.max(0, earned - this.emptyTicks * SIMULATION_STEP_MS));
     } else this.emptyTicks = 0;
     const pace = this.pace;
     if (s.spawnTimerMs === 0 && !s.windingDown && s.words.length < pace.maxActiveWords) {
@@ -1045,7 +1071,10 @@ export class GameEngine {
       }
     }
     this.events.emit('spellCast', { spell, charges: { ...s.spells } });
-    if (this.controller && (spell === 'fire' || spell === 'harvest' || spell === 'shock' || spell === 'ice' || spell === 'wind')) this.controller.noteRelief(s.tick);
+    this.lastCastTick = s.tick;
+    // D-130: in the Academy every cast earns a longer, adaptation-free breath; elsewhere unchanged (D-116).
+    if (this.controller && this.config.academy) this.controller.noteRelief(s.tick, this.config.academy.spellReliefSeconds);
+    else if (this.controller && (spell === 'fire' || spell === 'harvest' || spell === 'shock' || spell === 'ice' || spell === 'wind')) this.controller.noteRelief(s.tick);
     SPELLS[spell].cast(this.spellContext);
     this.pendingElementalMultiplier = 1;
   }
@@ -1224,8 +1253,16 @@ export class GameEngine {
 
     const available = this.config.availableSpells;
     // Scrolls: whether one drops, then which spell (rarer spells have lower weights).
+    // D-130: in the Academy, scrolls are much likelier just before a major peak (same single draw, so replays line up).
+    let dropChance = this.config.spellDropChance;
+    const academy = this.config.academy;
+    if (academy && dropChance > 0 && this.director) {
+      const total = this.config.survivalMs ?? 0;
+      const ahead = this.director.surgeAhead(this.directorContext(), academy.preSurgeSeconds, total > 0 ? (academy.preSurgeSeconds * 1000) / total : 0);
+      if (ahead) dropChance = Math.max(dropChance, academy.preSurgeDropChance);
+    }
     const spell =
-      available.length > 0 && this.rng.chance(this.config.spellDropChance)
+      available.length > 0 && this.rng.chance(dropChance)
         ? this.rng.weighted(dropWeights(available, this.config.introducesSpell) as Record<SpellId, number>)
         : null;
 
@@ -1319,7 +1356,11 @@ export class GameEngine {
   private collect(word: WordState): void {
     const s = this.s;
     const spell = word.spell!;
-    const stored = addCharge(s.spells, spell, this.poolLimit, this.spellCaps);
+    const bank = this.config.academy?.spellBank;
+    // D-130: an Academy bank fills each spell independently up to its own maximum.
+    const stored = bank
+      ? s.spells[spell] < Math.min(bank, this.spellCaps?.[spell] ?? Infinity) && (s.spells[spell]++, true)
+      : addCharge(s.spells, spell, this.poolLimit, this.spellCaps);
     const overflowPoints = stored ? 0 : OVERFLOW_POINTS * (this.experimentalScoring ? precisionComboMultiplier(s.combo) : multiplierOf(s.combo));
     if (overflowPoints > 0) {
       s.score += overflowPoints;
@@ -1387,6 +1428,28 @@ export class GameEngine {
     this.config = config;
     if (lengthsChanged) this.generator = new WordGenerator(this.words, config, this.rng);
     this.s.spawnTimerMs = Math.min(this.s.spawnTimerMs, config.spawnInterval);
+  }
+
+  /** D-128 Casual Arcade: the current level and the cumulative score that reaches the next one. Null elsewhere. */
+  get arcadeLevel(): { level: number; nextAt: number; previousAt: number } | null {
+    if (!this.arcade) return null;
+    return { level: this.arcadeLevelNow, nextAt: this.arcade.threshold(this.arcadeLevelNow + 1), previousAt: this.arcade.threshold(this.arcadeLevelNow) };
+  }
+
+  /** D-128: move up the Arcade curve when the score has crossed the next threshold (never down). */
+  private syncArcadeLevel(): void {
+    if (!this.arcade) return;
+    const level = this.arcade.levelFor(this.s.score);
+    if (level <= this.arcadeLevelNow) return;
+    const config = this.arcade.config(level);
+    const lengthsChanged = config.minWordLength !== this.config.minWordLength || config.maxWordLength !== this.config.maxWordLength
+      || JSON.stringify(config.wordLengthWeights ?? null) !== JSON.stringify(this.config.wordLengthWeights ?? null);
+    this.config = config;
+    if (lengthsChanged) this.generator = new WordGenerator(this.words, config, this.rng);
+    this.s.spawnTimerMs = Math.min(this.s.spawnTimerMs, config.spawnInterval);
+    const from = this.arcadeLevelNow;
+    this.arcadeLevelNow = level;
+    this.events.emit('arcadeLevelChanged', { level, previous: from, nextAt: this.arcade.threshold(level + 1) });
   }
 
   /**
@@ -1476,6 +1539,11 @@ export class GameEngine {
     const s = this.s;
     if (s.manaStreak === 0) return;
     s.manaStreak = 0;
+    // D-130: an Academy bank has no shared pool, so a slip never costs charges.
+    if (this.config.academy?.spellBank) {
+      this.events.emit('manaPoolChanged', { size: this.poolLimit, lost: 0, charges: { ...s.spells } });
+      return;
+    }
     const lost = trimToPool(s.spells, this.poolLimit);
     this.events.emit('manaPoolChanged', { size: this.poolLimit, lost, charges: { ...s.spells } });
   }
@@ -1920,6 +1988,13 @@ export class GameEngine {
 }
 
 /** Sandbox charges: whole non-negative numbers, no pool trimming. */
+/** D-130: whole, non-negative charges, each spell capped at its own bank maximum. */
+function bankCharges(input: Partial<SpellCharges> | undefined, bank: number): SpellCharges {
+  const charges = rawCharges(input);
+  for (const id of SPELL_IDS) charges[id] = Math.min(bank, charges[id]);
+  return charges;
+}
+
 function rawCharges(input?: Partial<SpellCharges>): SpellCharges {
   const charges = emptyCharges();
   for (const id of SPELL_IDS) {

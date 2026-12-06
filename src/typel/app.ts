@@ -9,12 +9,13 @@ import { SPELLS } from '../spells/SpellRegistry';
 import type { SpellCharges, SpellId } from '../gameplay/SpellManager';
 import { RUNES, RUNE_BY_ID } from '../gameplay/runes/RuneCatalogue';
 import {
-  apprenticeshipEndless, apprenticeshipRun, BOSS_LEVEL, LEARN_CHECKPOINTS, OPENING, openingRun, SPELL_ORDER, TRIALS,
+  ACADEMY_RULES, apprenticeshipEndless, apprenticeshipRun, BOSS_LEVEL, LEARN_CHECKPOINTS, OPENING, openingRun, SPELL_ORDER, TRIALS,
   type Mode, type StartPhase, type Trial,
 } from './apprenticeship';
 import { arcaneTrialConfig, CROSSWIND, type TrialAdaptation } from './arcaneTrials';
-import { hardcoreSeed, lockReason, openingUnlocked, repertoire, startingBank, trialUnlocked } from './progression';
+import { lockReason, openingUnlocked, repertoire, startingBank, trialUnlocked } from './progression';
 import { SPELL_CAP_CANDIDATES } from '../gameplay/SpellManager';
+import { arcadeCurve } from '../difficulty/ArcadeCurve';
 import { clearRun, loadRun, RUN_RULESET, runRecordKey, saveRun, type SavedRun } from './runSave';
 import { sound, type AudioSettings } from './audio';
 import { prefs } from './prefs';
@@ -62,12 +63,20 @@ interface Run {
 }
 
 const recordKey = runRecordKey;
+/** D-128: Casual Arcade records under the level curve (the adaptive-era 'arcade:casual' record is kept, not compared). */
+const CASUAL_RECORD = 'arcade:casual:curve-1';
+/** D-128: Opening Trial best under the unified Academy pace (older 'normal'/'hardcore' bests are kept, not compared). */
+const OPENING_RECORD = 'academy';
 
 const PHASE_NAME = { learn: 'Learn', master: 'Master', boss: 'Boss Examination', endless: 'Endless' } as const;
 
 export class TypeLApp {
   private run: Run | null = null;
-  private mode: Mode = 'normal';
+  /**
+   * D-127/D-128: one Academy campaign. Progress and records stay keyed 'normal'
+   * (the campaign's progression line); the pace comes from ACADEMY_RULES.
+   */
+  private readonly mode: Mode = 'normal';
   private keyHandler: ((e: KeyboardEvent) => void) | null = null;
 
   constructor(private readonly game: Phaser.Game, private readonly root: HTMLElement) {}
@@ -146,7 +155,7 @@ export class TypeLApp {
     ), { onKey: (e) => e.key === 'Escape' && this.showTitle() });
   }
 
-  /** One endless Arcade experience: adaptive Casual and fixed, graduate-only Ranked. */
+  /** Arcade: Casual follows one universal level curve (D-127/D-128); Ranked is the unchanged graduate-only prototype. */
   private showArcade(): void {
     this.run = null;
     this.backdrop();
@@ -155,11 +164,12 @@ export class TypeLApp {
     this.show(this.panel('Arcade',
       el('p', null, 'TypeL without examinations: endless scrolls, spells, Combo and Arcane Rush. Survive and beat your score.'),
       el('div', { class: 't-menu' },
-        btn('Casual · adaptive', () => this.startArcade(false), 'primary'),
+        btn('Casual · levels', () => this.startArcade(false), 'primary'),
         graduated ? btn('Ranked · fixed prototype', () => this.startArcade(true)) : el('p', { class: 't-small' }, 'Ranked unlocks after Academy graduation.'),
       ),
-      el('p', { class: 't-small' }, `Casual repertoire: ${earned.length} of 8 spells earned. Ranked currently uses one fixed prototype profile; curated presets and verified online rankings are not yet implemented.`),
-      el('p', { class: 't-small' }, `Casual best: ${(prefs.data.bestEndless['arcade:casual'] ?? 0).toLocaleString()} · Ranked prototype best: ${(prefs.data.bestEndless['arcade:ranked:prototype'] ?? 0).toLocaleString()}`),
+      el('p', { class: 't-small' }, `Casual: the same climb for everyone. Your score raises the level; each level brings scrolls faster and more often, and longer words more often (short ones never disappear). Repertoire: ${earned.length} of 8 spells earned.`),
+      el('p', { class: 't-small' }, 'Ranked currently uses one fixed prototype profile; curated presets and verified online rankings are not yet implemented.'),
+      el('p', { class: 't-small' }, `Casual best: ${(prefs.data.bestEndless[CASUAL_RECORD] ?? 0).toLocaleString()}${prefs.data.bestEndlessLevel?.[CASUAL_RECORD] ? ` (level ${prefs.data.bestEndlessLevel[CASUAL_RECORD]})` : ''} · Ranked prototype best: ${(prefs.data.bestEndless['arcade:ranked:prototype'] ?? 0).toLocaleString()}`),
       el('div', { class: 't-row' }, btn('Back', () => this.showTitle())),
     ), { onKey: (e) => e.key === 'Escape' && this.showTitle() });
   }
@@ -168,28 +178,35 @@ export class TypeLApp {
     const graduated = prefs.data.completed.normal.includes(9) || prefs.data.unlockAll;
     if (ranked && !graduated) return this.showArcade();
     const spells = ranked ? [...SPELL_ORDER] : SPELL_ORDER.filter((_, i) => prefs.data.completed.normal.includes(i + 1) || prefs.data.unlockAll);
-    // Reuse the existing endless Director and standard charge economy. This is
-    // a test integration, not the final authored Arcade balance profile.
-    const config = apprenticeshipEndless(ranked ? 'hardcore' : 'normal', ranked ? 9 : Math.max(1, spells.length), spells);
-    const key = ranked ? 'arcade:ranked:prototype' : 'arcade:casual';
+    // Ranked (unchanged): the existing endless Director prototype. Casual (D-128):
+    // the universal level curve on the classic pace, standard charge economy.
+    const curve = ranked ? undefined : arcadeCurve(spells);
+    const config = curve ? curve.config(1) : apprenticeshipEndless('hardcore', 9, spells);
+    const key = ranked ? 'arcade:ranked:prototype' : CASUAL_RECORD;
     this.startPlay({
       config,
+      arcade: curve,
       seed: Math.floor(Math.random() * 2 ** 31),
       hardcore: false,
       initialSpells: {},
       spells,
       title: 'Arcade',
-      subtitle: ranked ? 'Ranked · fixed prototype · local record only' : 'Casual · adaptive · earned spells',
+      subtitle: ranked ? 'Ranked · fixed prototype · local record only' : `Casual · Level 1 · next level at ${curve!.threshold(2).toLocaleString()}`,
       trialName: 'Arcade',
       onPause: () => this.pauseMenu(() => this.startArcade(ranked), () => this.showArcade()),
       onEnd: (_result, stats) => {
         const best = prefs.data.bestEndless[key] ?? 0;
-        if (stats.score > best) prefs.data.bestEndless[key] = stats.score;
+        const level = curve ? curve.levelFor(stats.score) : null;
+        if (stats.score > best) {
+          prefs.data.bestEndless[key] = stats.score;
+          if (level !== null) (prefs.data.bestEndlessLevel ??= {})[key] = level;
+        }
         this.record(stats, 0);
         prefs.save();
         this.show(this.panel('Arcade · the Ward has fallen',
           el('div', { class: 't-bigscore' }, stats.score.toLocaleString()),
           stats.score > best ? el('p', { class: 't-small' }, 'New personal best') : null,
+          level !== null ? el('p', null, `Reached level ${level}`) : null,
           el('div', { class: 't-stats' },
             stat('Scrolls', String(stats.completed)),
             stat('Accuracy', `${Math.round(stats.accuracy * 100)}%`),
@@ -332,7 +349,7 @@ export class TypeLApp {
     // D-112: the spell-free Opening Trial comes first and is suggested on a new save, but never gates anything.
     const opened = prefs.data.opening;
     const fresh = opened.runs === 0 && done.size === 0;
-    const openingBest = opened.best[this.mode];
+    const openingBest = opened.best[OPENING_RECORD];
     const openingOpen = openingUnlocked(prefs.data, this.mode);
     list.append(
       el('article', { class: `t-trial${opened.cleared[this.mode] ? ' done' : ''}`, style: '--hue:#d9a441' },
@@ -344,7 +361,7 @@ export class TypeLApp {
         ),
         el('div', { class: 't-trial-go' }, openingOpen
           ? btn(opened.runs > 0 ? 'Replay' : 'Begin', () => this.beginOpening(), 'primary small')
-          : el('span', { class: 't-small' }, '🔒 Clear it in Normal first')),
+          : el('span', { class: 't-small' }, '🔒 Locked')),
       ),
     );
     for (const t of TRIALS) {
@@ -368,17 +385,11 @@ export class TypeLApp {
       ? el('div', { class: 't-row' },
           btn(`Resume ${TRIALS[saved.trial - 1]!.title} · ${PHASE_NAME[saved.phase as keyof typeof PHASE_NAME] ?? saved.phase} · ${saved.score.toLocaleString()}`, () => this.resumeRun(saved), 'primary small'),
           btn('Discard saved run', () => (clearRun(), this.showApprenticeship()), 'small'),
-          el('span', { class: 't-small' }, `${saved.mode === 'hardcore' ? 'Hardcore' : 'Normal'} · saved at its last checkpoint`))
+          el('span', { class: 't-small' }, 'Saved at its last checkpoint'))
       : null;
     this.show(this.panel('The Apprenticeship',
       resume,
-      el('div', { class: 't-row' },
-        btn('Normal', () => ((this.mode = 'normal'), this.showApprenticeship()), this.mode === 'normal' ? 'primary small' : 'small'),
-        btn('Hardcore', () => ((this.mode = 'hardcore'), this.showApprenticeship()), this.mode === 'hardcore' ? 'primary small' : 'small'),
-        el('span', { class: 't-small' }, this.mode === 'normal'
-          ? 'Normal teaches: type a spell’s name and press Enter to cast it. The pressure adapts to how you play, within each examination’s limits, and the Ward is restored at every checkpoint. Replays keep their difficulty but give you every spell you have earned.'
-          : 'Hardcore is optional and fixed: the same scrolls every attempt, no adaptation, and the Ward carries through the whole apprenticeship. Come back with more spells. Clearing an examination in Normal opens its Hardcore.'),
-      ),
+      el('p', { class: 't-small' }, 'One campaign: type a spell’s name and press Enter to cast it. The sky is busy from the start; the pressure responds to how you play, within each examination’s limits, and the Ward is restored at every checkpoint. Replays keep their difficulty but give you every spell you have earned.'),
       list,
       el('p', { class: 't-small' }, 'Each apprenticeship is one continuous examination: Learn, then Master, then the Boss Examination, then Endless if you wish. Score, Combo and Arcane Rush carry all the way through. Your run is saved at every checkpoint. The phase picker is a testing tool. ' + (prefs.data.unlockAll ? 'Everything is unlocked (Options).' : 'To open everything for testing, see Options.')),
       el('div', { class: 't-row' }, btn('Back', () => this.showPlay())),
@@ -398,17 +409,17 @@ export class TypeLApp {
 
   private launchOpening(): void {
     const mode = this.mode;
-    const plan = openingRun(mode);
+    const plan = openingRun(ACADEMY_RULES);
     this.clearUi();
     this.startPlay({
       config: plan.segments[0]!.config,
       run: plan,
-      seed: mode === 'hardcore' ? hardcoreSeed(0) : Math.floor(Math.random() * 2 ** 31),
-      hardcore: mode === 'hardcore',
+      seed: Math.floor(Math.random() * 2 ** 31),
+      hardcore: false,
       initialSpells: {},
       spells: [],
       title: OPENING.title,
-      subtitle: `${mode === 'hardcore' ? 'Hardcore' : 'Normal'} · no spells`,
+      subtitle: 'No spells',
       trialName: OPENING.short,
       checkpointLines: (segment) => {
         const hint = OPENING.hints[segment];
@@ -423,8 +434,8 @@ export class TypeLApp {
     const o = prefs.data.opening;
     o.runs++;
     if (cleared) o.cleared[mode] = true;
-    const isBest = stats.score > (o.best[mode] ?? 0);
-    if (isBest) o.best[mode] = stats.score;
+    const isBest = stats.score > (o.best[OPENING_RECORD] ?? 0);
+    if (isBest) o.best[OPENING_RECORD] = stats.score;
     this.record(stats, 0);
     if (cleared) sound.victory();
     const line = cleared ? OPENING.passed : OPENING.fell;
@@ -444,8 +455,7 @@ export class TypeLApp {
     const trial = TRIALS[index - 1]!;
     if (!trialUnlocked(prefs.data, this.mode, index)) return this.showApprenticeship();
     clearRun();
-    // D-115/D-118: Hardcore is a fixed, reproducible challenge; Normal varies its seed.
-    const seed = this.mode === 'hardcore' ? hardcoreSeed(index) : Math.floor(Math.random() * 2 ** 31);
+    const seed = Math.floor(Math.random() * 2 ** 31);
     this.run = { mode: this.mode, trial: index, start, seed, spells: repertoire(prefs.data, index), caps: prefs.data.spellCaps, endless: false, fell: false };
     if (start === 'learn') {
       this.backdrop();
@@ -457,7 +467,6 @@ export class TypeLApp {
   }
 
   private resumeRun(saved: SavedRun, fell = saved.fell): void {
-    this.mode = saved.mode;
     this.run = { mode: saved.mode, trial: saved.trial, start: saved.start, seed: saved.seed, spells: saved.spells ?? repertoire(prefs.data, saved.trial), caps: saved.caps ?? false, endless: false, fell };
     this.launchRun(saved);
   }
@@ -479,7 +488,7 @@ export class TypeLApp {
   private launchRun(resume?: SavedRun): void {
     const run = this.run!;
     const trial = TRIALS[run.trial - 1]!;
-    const plan = apprenticeshipRun(run.mode, run.trial, run.start, { spells: run.spells });
+    const plan = apprenticeshipRun(ACADEMY_RULES, run.trial, run.start, { spells: run.spells });
     const short = trial.title.replace(/^The Apprenticeship of /, '');
     this.clearUi();
     this.startPlay({
@@ -487,12 +496,12 @@ export class TypeLApp {
       run: plan,
       seed: run.seed,
       resume: resume ? { commands: resume.commands, tick: resume.tick } : undefined,
-      hardcore: run.mode === 'hardcore',
+      hardcore: false,
       initialSpells: startingBank(trial, run.spells),
       spells: run.spells,
       spellCaps: run.caps ? SPELL_CAP_CANDIDATES : null,
       title: trial.title,
-      subtitle: `${run.mode === 'hardcore' ? 'Hardcore' : 'Normal'} · ${resume ? `Resuming · ${PHASE_NAME[resume.phase as keyof typeof PHASE_NAME] ?? resume.phase}` : PHASE_NAME[run.start]}`,
+      subtitle: resume ? `Resuming · ${PHASE_NAME[resume.phase as keyof typeof PHASE_NAME] ?? resume.phase}` : PHASE_NAME[run.start],
       trialName: short,
       bossName: trial.bossName,
       bossLines: trial.bossIntro,
@@ -562,7 +571,7 @@ export class TypeLApp {
     prefs.save();
     sound.victory();
     // Flawless Perfection: the whole apprenticeship from the start, never fallen, every checkpoint and the boss Flawless.
-    const checkpoints = apprenticeshipRun(run.mode, run.trial, run.start, { spells: run.spells }).segments.length;
+    const checkpoints = apprenticeshipRun(ACADEMY_RULES, run.trial, run.start, { spells: run.spells }).segments.length;
     const perfection = run.start === 'learn' && !run.fell && (stats.runeCounts?.['flawless'] ?? 0) >= checkpoints;
     const perfectRune = RUNE_BY_ID.get('flawless-perfection')!;
     const runes: Record<string, number> = { ...(stats.runeCounts ?? {}) };
@@ -597,7 +606,7 @@ export class TypeLApp {
     const run = this.run!;
     run.endless = true;
     this.clearUi();
-    this.play.continueEndless(apprenticeshipEndless(run.mode, run.trial, run.spells), `Endless · ${TRIALS[run.trial - 1]!.title}`);
+    this.play.continueEndless(apprenticeshipEndless(ACADEMY_RULES, run.trial, run.spells), `Endless · ${TRIALS[run.trial - 1]!.title}`);
   }
 
   private endlessOver(stats: GameStats): void {
@@ -936,11 +945,13 @@ export class TypeLApp {
         h3('Arcane Rush'), p('Your flow state. Your first perfect capture opens a timing window (the gold bar on the Rush column); a second inside it starts the Rush at ×1.2. Keep capturing in time and it climbs +0.2 per capture to ×5 (Mastery), then +0.1 per ever-harder step. Longer words get longer windows. An empty field pauses the window. Slow gives it 25% more time. Harvest spends it.'),
         h3('Catch it!'), p('Submitting a wrong word sends the word you meant into a plunge. Most plunges are brisk, some urgent, and now and then one is desperate. Catch it before it reaches the Ward to earn Saving Grace (Daring Rescue for the fastest). Another wrong submission on a plunging word makes it fall faster still. A wrong letter you fix with Backspace never causes a plunge.'),
         h3('Backspace'), p('Backspace un-inks letters from the paper and the scroll. Fixing a slip is always allowed; the slip itself still broke your Combo.'),
-        h3('The Ward'), p('Scrolls that reach the bottom crack the Ward. At 0% you fall. Barrier layers stop breaches for a few seconds. Nothing heals the Ward during a run: Normal restores it at every checkpoint; Hardcore carries it through the apprenticeship with two small recoveries.'),
-        h3('The Academy'), p('The Opening Trial comes first, with no spells. Then each apprenticeship teaches one spell, in this order: Slow, Barrier, Wind, Fire, Ice, Shock, Alter, Harvest, then the Final Examination with all eight. Clearing an apprenticeship’s Normal examination opens the next one and its optional Hardcore. Replaying an earlier apprenticeship keeps its difficulty, but every spell you have earned can drop there.'),
-        h3('Normal and Hardcore'), p('In every mode, spells are cast by typing their names and pressing Enter. Normal adapts: it watches your pace, accuracy and how close scrolls get, and adds or eases pressure within each examination’s limits, so the field stays busy without becoming unfair. Hardcore is fixed: the same scrolls every attempt, no adaptation, more pressure, and the Ward carries through. A clean typed spell also earns Combo in Hardcore. It is meant for returning with more spells, and it never blocks progress.'),
+        h3('The Ward'), p('Scrolls that reach the bottom crack the Ward. At 0% you fall. Barrier layers stop breaches for a few seconds. Nothing heals the Ward during a run; the Academy restores it at every checkpoint.'),
+        h3('The Academy'), p('The Opening Trial comes first, with no spells. Then each apprenticeship teaches one spell, in this order: Slow, Barrier, Wind, Fire, Ice, Shock, Alter, Harvest, then the Final Examination with all eight. Clearing an apprenticeship opens the next one. There is one campaign for everyone: the sky is busy from the first scroll. Replaying an earlier apprenticeship keeps its difficulty, but every spell you have earned can drop there.'),
+        h3('Spell charges'), p('Claim a spell scroll by typing its word. In the Academy each learned spell holds up to 8 charges of its own, so collecting one spell never crowds out another; a scroll for a full spell fizzles for a few points. Spell scrolls are common in the Academy, and most common in the moments before a big surge. Elsewhere all spells share one pool of charges.'),
+        h3('Adaptation'), p('In every mode, spells are cast by typing their names and pressing Enter. The Academy adapts within limits: it watches your pace, accuracy and how close scrolls get, and adds or eases pressure inside each examination’s bounds, so the field stays busy without becoming unfair. After you cast a spell it adds no pressure for several seconds, so the room a spell makes is yours to enjoy. Casual Arcade never adapts: everyone climbs the same levels, and only your score moves you up them.'),
+        h3('Arcade levels'), p('Casual Arcade is one climb. Your total score raises the level at set thresholds, and the next threshold is always shown. Each level sends scrolls more often and faster, allows a few more at once, and makes longer words a little more common; two- and three-letter words never disappear. It ends when the Ward falls.'),
         h3('One continuous examination'), p('Each apprenticeship is a single run in three phases: Learn (meet the spell and build momentum), Master (more frequent and overlapping pressure), and the Boss Examination, which builds to its climax in the final seconds. Nothing resets between them: your score, Combo and Arcane Rush carry through, and so does the field. Endless follows the boss if you wish; it never stops getting harder.'),
-        h3('Difficulty'), p('The challenge is the battlefield: how many scrolls fall at once, how fast, and how close together they arrive. Easy to type, hard to keep up: the Opening Trial and the first apprenticeships use mostly two- and three-letter words, with the odd four-letter one, so captures, Combo and Arcane Rush come quickly. Longer words arrive gradually (6 and up by Harvest), and short words never disappear. Two scrolls on the field never share the same word. Pressure changes often: brief bursts every few seconds, bigger surges every half-minute or so, each followed by a short, kinder stretch that keeps words coming. Scrolls are spaced so two rarely reach the Ward at the same instant. Later apprenticeships start higher and fill the sky faster. In Normal and Endless the pressure also responds to how you are playing; the same seed and the same play still give exactly the same game. Every number behind this is an experimental prototype value.'),
+        h3('Difficulty'), p('The challenge is the battlefield: how many scrolls fall at once, how fast, and how close together they arrive. Easy to type, hard to keep up: the Opening Trial and the first apprenticeships use mostly two- and three-letter words, with the odd four-letter one, so captures, Combo and Arcane Rush come quickly. Longer words arrive gradually (6 and up by Harvest), and short words never disappear. Two scrolls on the field never share the same word. Pressure changes often: brief bursts every few seconds and bigger surges every half-minute or so. In the Academy the surges hit harder (more scrolls, sooner and faster) and each is followed by a real breather: fewer, slower scrolls for several seconds. Scrolls are spaced so two rarely reach the Ward at the same instant. Later apprenticeships start higher and fill the sky faster. In the Academy and its Endless the pressure also responds to how you are playing; the same seed and the same play still give exactly the same game. Every number behind this is an experimental prototype value.'),
         h3('Rune sequences'), p('Some Runes belong to spells. Casting opens that spell’s opportunity window; only what you type inside it counts. Casting alone never earns a Rune.'),
         p('Every number on this page is a prototype value.'),
       );
@@ -1000,7 +1011,7 @@ export class TypeLApp {
     this.show(this.panel('Options',
       this.audioControls(),
       el('label', { class: 't-audio' }, rm, el('span', null, 'Reduced motion (no shakes, tilts or large bursts)')),
-      el('label', { class: 't-audio' }, ua, el('span', null, 'Playtesting: unlock every apprenticeship, every Hardcore and every spell')),
+      el('label', { class: 't-audio' }, ua, el('span', null, 'Playtesting: unlock every apprenticeship and every spell')),
       el('label', { class: 't-audio' }, caps, el('span', null, 'Experiment: per-spell bank caps (Slow 4, Barrier 2, Wind 2, Fire 3, Ice 2, Shock 2, Alter 2, Harvest 1)')),
       el('div', { class: 't-row' },
         btn('Back', () => this.showTitle(), 'primary'),

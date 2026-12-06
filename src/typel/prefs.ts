@@ -11,6 +11,8 @@ export interface TypeLProgress {
   completed: { normal: number[]; hardcore: number[] };
   bestTrialScore: Record<string, number>;
   bestEndless: Record<string, number>;
+  /** D-128: the level reached with each best Casual Arcade score (absent in older saves). */
+  bestEndlessLevel?: Record<string, number>;
   runes: Record<string, number>;
   lifetime: { words: number; perfect: number; peakVolley: number; wagers: number; levels: number; bosses: number };
   typing: { bestWpm: Record<string, number>; runs: number };
@@ -19,7 +21,7 @@ export interface TypeLProgress {
   reducedMotion: boolean | null;
   /** Save schema (D-118): 2 = apprenticeship indices in the D-115 order. */
   version?: number;
-  /** Options → playtesting: open every apprenticeship and Hardcore, and give every spell. */
+  /** Options → playtesting: open every apprenticeship and give every spell (D-128: Hardcore is no longer offered). */
   unlockAll: boolean;
   /** Options → experiment: D-115 candidate per-spell bank caps. */
   spellCaps: boolean;
