@@ -108,6 +108,8 @@ by anything.
 - **Tests:** `tests/practice-suite.test.ts`.
 
 
+**Spell shelf rendering correction (D-115):** menu dressing and gameplay shelf use canonical `SPELL_ORDER`; charge counters derive their coordinates from shelf board positions, not legacy spell-ID artwork coordinates. Rendering only; no gameplay changes. Preview verification pending.
+
 ## Unified Academy and Casual Arcade curve (D-127)
 **Implemented (D-128); Verified by tests and seeded simulation; values Experimental; not human-playtested.**
 - **Unified Academy:**

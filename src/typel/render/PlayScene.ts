@@ -607,7 +607,8 @@ export class TypeLPlayScene extends Phaser.Scene {
       // D-096: a learned spell's ribbon marks its shelf even when the shelf is empty
       if (learned) placeRibbon(this, i, id, 20.9);
       const sprite = placeRack(this, i, id, 21).setVisible(learned);
-      const [cx, cy] = KA.rackCount[id]!;
+      const cx = KA.shelf.countX;
+      const cy = KA.shelf.boards[i]! - 26;
       const count = this.text(cx, cy, '', 24, '#ffffff', { fontFamily: '"Arial Black", "Helvetica Neue", Arial, sans-serif', fontStyle: '900', stroke: '#140a04', strokeThickness: 5 }).setOrigin(0.5).setDepth(22).setVisible(learned);
       this.rack.set(id, { sprite, count, learned, home: { x: sprite.x, y: sprite.y } });
     });
