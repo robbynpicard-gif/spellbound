@@ -132,8 +132,8 @@ export class PressureController {
   }
 
   /** A powerful spell just changed the field: let the player enjoy the room it made. */
-  noteRelief(tick: number): void {
-    this.reliefUntil = Math.max(this.reliefUntil, tick + PRESSURE_CONTROL.spellReliefSeconds * 60);
+  noteRelief(tick: number, seconds: number = PRESSURE_CONTROL.spellReliefSeconds): void {
+    this.reliefUntil = Math.max(this.reliefUntil, tick + seconds * 60);
   }
 
   sample(i: ControllerInput): void {

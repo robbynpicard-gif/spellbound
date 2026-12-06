@@ -1300,7 +1300,9 @@ export class TypeLPlayScene extends Phaser.Scene {
         else gem.setTint(0x5a5a62).setAlpha(0.6);
       }
     }
-    this.poolText.setText(`charges ${held} / ${this.engine.poolLimit}`);
+    // D-130: the Academy has no shared pool; each learned spell holds up to its own maximum.
+    const bank = this.engine.spellBank;
+    this.poolText.setText(bank ? `up to ${bank} each` : `charges ${held} / ${this.engine.poolLimit}`);
   }
 
   /** The cast scroll glows in its colour and jumps on its shelf. */

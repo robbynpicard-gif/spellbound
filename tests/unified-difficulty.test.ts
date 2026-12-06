@@ -7,7 +7,7 @@ import {
 } from '../src/difficulty/ArcadeCurve';
 import { simulate, typistAt } from '../src/difficulty/DirectorSimulation';
 import {
-  ACADEMY_PACE, ACADEMY_RULES, apprenticeshipEndless, apprenticeshipRun, openingRun, runSegmentConfig, SPELL_ORDER, trialLevel,
+  ACADEMY_BASELINE_RULES, ACADEMY_PACE, ACADEMY_RULES, apprenticeshipEndless, apprenticeshipRun, openingRun, runSegmentConfig, SPELL_ORDER, trialLevel,
 } from '../src/typel/apprenticeship';
 import { arcaneTrialConfig, CROSSWIND } from '../src/typel/arcaneTrials';
 import { TRIUMPHS } from '../src/typel/triumphs';
@@ -39,7 +39,9 @@ describe('Unified Academy (D-127/D-128)', () => {
         expect(a.errorAcceleration).toBe(n.errorAcceleration);
         expect(a.spawnInterval).toBe(h.spawnInterval);
         expect(a.maxActiveWords).toBe(h.maxActiveWords);
-        expect(a.requiredWords).toBe(h.requiredWords);
+        // D-130 shortened the Academy's quotas; the D-128 baseline keeps Hardcore's.
+        expect(runSegmentConfig(ACADEMY_BASELINE_RULES, trial, level).requiredWords).toBe(h.requiredWords);
+        if (h.requiredWords) expect(a.requiredWords).toBe(Math.max(8, Math.round(h.requiredWords * 0.7)));
       }
     }
     expect(apprenticeshipEndless(ACADEMY_RULES, 4).director?.adaptive).toBe('up');
@@ -49,7 +51,8 @@ describe('Unified Academy (D-127/D-128)', () => {
   it('runs at about the former Hardcore spawn rate and fall time, with Normal word lengths (seeded simulation)', () => {
     const typist = typistAt(160);
     for (const trial of [1, 5, 9]) {
-      const stat = (rules: 'normal' | 'hardcore' | 'academy') => {
+      // D-128's calibration claim is about the base pace, so it is measured on the D-128 baseline (D-130 adds a rhythm on top).
+      const stat = (rules: 'normal' | 'hardcore' | 'academy-d128') => {
         const sp: number[] = [], fall: number[] = [], len: number[] = [];
         for (const seed of [11, 22]) {
           const r = simulate({ plan: apprenticeshipRun(rules, trial), words: WORDS, seed, typist, hardcore: rules === 'hardcore', pressureControl: false, maxSeconds: 600 });
@@ -59,7 +62,7 @@ describe('Unified Academy (D-127/D-128)', () => {
         }
         return { sp: mean(sp), fall: mean(fall), len: mean(len) };
       };
-      const [n, h, a] = [stat('normal'), stat('hardcore'), stat('academy')];
+      const [n, h, a] = [stat('normal'), stat('hardcore'), stat('academy-d128')];
       expect(Math.abs(a.sp / h.sp - 1)).toBeLessThan(0.08);
       expect(Math.abs(a.fall / h.fall - 1)).toBeLessThan(0.06);
       expect(Math.abs(a.len - n.len)).toBeLessThan(0.15);

@@ -238,3 +238,12 @@ After completion:
   - **Unchanged:** Arcane Trials, Ranked Arcade and Practice.
   - **Supersedes:** D-115's optional Hardcore and D-116's Academy Hardcore profile.
   - Tuning is Experimental. Implementation: D-128.
+- **2026-12-05 · D-129:** **Academy rebalance.**
+  - **Aim:** immediate enjoyment, frequent spellcasting, progressive mastery.
+  - **Pressure:** the word-length progression and distribution are preserved; difficulty rises only through spawn frequency, descent speed and pressure patterns. Peaks are more pronounced and recoveries meaningful.
+  - **Spells:** many more spell-scroll opportunities, including before major peaks. Each learned spell has an independent 8-charge maximum in the Academy, replacing the shared capacity there.
+  - **Encounters:** shorter and more intense.
+  - **Adaptation:** bounded, and it never neutralizes spells.
+  - **Unchanged:** the spell-free Opening Trial, organic discovery, spell effects, scoring and progression. Arcade, Arcane Trials and Practice are unchanged.
+  - Tuning is Experimental. Implementation: D-130.
+

@@ -1,5 +1,6 @@
 import { isSpellId, type SpellId } from '../gameplay/SpellManager';
 import { validateDirectorSpec, type DirectorSpec } from './DifficultyDirector';
+import { validateAcademyRules, type AcademyRules } from './AcademyTuning';
 
 /**
  * Everything that makes one level harder or easier than another.
@@ -102,6 +103,12 @@ export interface DifficultyConfig {
    * unchanged. See src/difficulty/DifficultyDirector.ts.
    */
   director?: DirectorSpec | null;
+  /**
+   * D-130 Academy spell rules (per-spell charge bank, pre-peak scrolls,
+   * spell-respecting adaptation). Only the Academy's apprenticeships and their
+   * Endless set this; absent everywhere else.
+   */
+  academy?: AcademyRules | null;
 }
 
 /** True for a boss level (survive a timer instead of reaching a quota). */
@@ -193,6 +200,8 @@ export function validateLevels(data: unknown): DifficultyConfig[] {
     }
     if (raw.director !== undefined && raw.director !== null)
       for (const problem of validateDirectorSpec(raw.director)) fail(problem);
+    if (raw.academy !== undefined && raw.academy !== null)
+      for (const problem of validateAcademyRules(raw.academy)) fail(problem);
   });
 
   if (problems.length > 0) throw new Error(`Invalid level data:\n${problems.join('\n')}`);

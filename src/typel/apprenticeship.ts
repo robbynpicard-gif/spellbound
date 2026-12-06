@@ -11,6 +11,7 @@ import { averageWordLength, type DifficultyConfig } from '../difficulty/Difficul
 import { DIRECTOR_TUNING, type DirectorSpec, type EncounterKind } from '../difficulty/DifficultyDirector';
 import type { RunPlan, RunSegment } from '../core/GameEngine';
 import { endlessConfig, stageLevel, type StageMode } from '../difficulty/Stages';
+import { ACADEMY_TUNING, academyRules } from '../difficulty/AcademyTuning';
 import type { SpellId } from '../gameplay/SpellManager';
 
 export type Mode = StageMode; // 'normal' | 'hardcore'
@@ -19,9 +20,16 @@ export type Mode = StageMode; // 'normal' | 'hardcore'
  * and 'hardcore' stay as the classic reference profiles (simulation, tests,
  * calibration); the player no longer chooses between them.
  */
-export type Rules = Mode | 'academy';
+export type Rules = Mode | 'academy' | 'academy-d128';
 /** The rules every player-facing Academy run uses (Opening Trial, apprenticeships, their Endless). */
 export const ACADEMY_RULES: Rules = 'academy';
+/**
+ * D-130 comparison reference only (never player-facing): the D-128 Academy as
+ * it was before the rebalance (same pace; shared events, shared charge pool,
+ * classic drop chance, full quotas and boss timers).
+ */
+export const ACADEMY_BASELINE_RULES: Rules = 'academy-d128';
+const usesAcademyPace = (rules: Rules) => rules === 'academy' || rules === 'academy-d128';
 
 /** D-115 canonical curriculum (supersedes the 2026-11-20 order); spells are cumulative. */
 export const SPELL_ORDER: readonly SpellId[] = ['slow', 'barrier', 'wind', 'fire', 'ice', 'shock', 'alter', 'harvest'];
@@ -226,16 +234,16 @@ function withHardcorePace(normal: DifficultyConfig, hardcore: DifficultyConfig):
  * EXPERIMENTAL (D-128). Director-level pace multipliers, calibrated by seeded
  * simulation (tools/unified-difficulty-report.ts) so the unified Academy's
  * scrolls-per-minute and mean fall time track the former Hardcore's within
- * about 5 % across the journey. Lower = faster.
+ * about 5 % across the journey. Lower = faster. Lives in ACADEMY_TUNING (D-130).
  */
-export const ACADEMY_PACE = { spawn: 0.82, fall: 0.87 };
+export const ACADEMY_PACE = ACADEMY_TUNING.pace;
 
 function classicFor(rules: Rules, trialIndex: number, level: number): DifficultyConfig {
-  return rules === 'academy' ? withHardcorePace(trialLevel('normal', trialIndex, level), trialLevel('hardcore', trialIndex, level)) : trialLevel(rules, trialIndex, level);
+  return usesAcademyPace(rules) ? withHardcorePace(trialLevel('normal', trialIndex, level), trialLevel('hardcore', trialIndex, level)) : trialLevel(rules, trialIndex, level);
 }
 
 function endlessFor(rules: Rules, trialIndex: number): DifficultyConfig {
-  return rules === 'academy' ? withHardcorePace(trialEndless('normal', trialIndex), trialEndless('hardcore', trialIndex)) : trialEndless(rules, trialIndex);
+  return usesAcademyPace(rules) ? withHardcorePace(trialEndless('normal', trialIndex), trialEndless('hardcore', trialIndex)) : trialEndless(rules, trialIndex);
 }
 
 export function sandboxConfig(mode: Mode, tier: number): DifficultyConfig {
@@ -273,14 +281,28 @@ function withDirector(classic: DifficultyConfig, rules: Rules, trialIndex: numbe
   // D-128: the unified Academy keeps Normal's bounded two-way adaptation.
   const mode: Mode = rules === 'hardcore' ? 'hardcore' : 'normal';
   const adaptive = kind === 'endless' ? 'up' : mode === 'hardcore' ? 'off' : 'both';
+  const academy = rules === 'academy';
   const director: DirectorSpec = {
     version: 2, mode, apprenticeship: apprenticeshipPosition(trialIndex), kind, referenceLength: averageWordLength(classic), adaptive,
-    ...(rules === 'academy' ? { pace: { ...ACADEMY_PACE } } : {}),
+    // D-130: the Academy's own rhythm (sharper peaks, real rests); word lengths are untouched.
+    ...(usesAcademyPace(rules) ? { pace: { ...ACADEMY_PACE } } : {}),
+    ...(academy ? { rhythm: { ...ACADEMY_TUNING.rhythm } } : {}),
   };
   const rest: DifficultyConfig = { ...classic };
   delete rest.wordLengthWeights;
+  // D-130: shorter, more intense encounters and a richer spell economy (Academy only).
+  const E = ACADEMY_TUNING.encounter;
+  const academyFields: Partial<DifficultyConfig> = academy
+    ? {
+        academy: academyRules(),
+        spellDropChance: classic.spellDropChance > 0 ? ACADEMY_TUNING.drops.chance : 0,
+        ...(classic.requiredWords ? { requiredWords: Math.max(8, Math.round(classic.requiredWords * E.quotaScale)) } : {}),
+        ...(classic.survivalMs ? { survivalMs: Math.round(classic.survivalMs * E.bossScale) } : {}),
+      }
+    : {};
   return {
     ...rest,
+    ...academyFields,
     // The director chooses lengths (soft windows with rare tails), so the generator holds every usable length.
     minWordLength: DIRECTOR_TUNING.lengths.library[0],
     maxWordLength: DIRECTOR_TUNING.lengths.library[1],
@@ -370,6 +392,11 @@ export const OPENING = {
   fell: { who: GW, text: 'The Ward fell, as it should here. Hands alone are not enough. That is what the Masters are for. The Chronomancer is waiting.' } as Line,
 };
 
+const withoutRhythm = (d: DirectorSpec): DirectorSpec => {
+  const { rhythm: _rhythm, ...rest } = d;
+  return rest;
+};
+
 /** The whole opening challenge as one run plan, with no spells anywhere in it. */
 export function openingRun(mode: Rules): RunPlan {
   const segments: RunSegment[] = OPENING_TUNING.path.map(([trial, level, words], i) => {
@@ -382,9 +409,11 @@ export function openingRun(mode: Rules): RunPlan {
       availableSpells: [],
       introducesSpell: null,
       spellDropChance: 0,
+      // D-130: the spell-free Opening Trial keeps the D-128 Academy pace and its own lengths: no rhythm, no spell rules.
+      academy: null,
       openingWords: i === 0 ? base.openingWords : 0,
       director: base.director
-        ? { ...base.director, adaptiveBounds: 'opening' as const, vocabulary: OPENING_TUNING.vocabulary[0] + (OPENING_TUNING.vocabulary[1] - OPENING_TUNING.vocabulary[0]) * (i / Math.max(1, OPENING_TUNING.path.length - 1)) }
+        ? { ...withoutRhythm(base.director), adaptiveBounds: 'opening' as const, vocabulary: OPENING_TUNING.vocabulary[0] + (OPENING_TUNING.vocabulary[1] - OPENING_TUNING.vocabulary[0]) * (i / Math.max(1, OPENING_TUNING.path.length - 1)) }
         : base.director,
     };
     return { config, phase: i >= OPENING_TUNING.masterFrom ? 'master' : 'learn' };

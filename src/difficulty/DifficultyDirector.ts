@@ -1,5 +1,6 @@
 import { SeededRandom } from '../core/Random';
 import type { FormationSpec } from './SpawnFormation';
+import type { AcademyRhythm } from './AcademyTuning';
 
 /**
  * TypeL Difficulty Director — the living, continuous version (D-102).
@@ -95,6 +96,13 @@ export interface DirectorSpec {
    * the mix and adaptation are unaffected. Absent = 1 and 1.
    */
   pace?: { spawn: number; fall: number };
+  /**
+   * D-130 Academy rhythm: sharper peaks and longer, deeper rests. Acts only on
+   * spawn timing, fall time and how many scrolls may share the field. The
+   * pressure that picks word lengths is computed without it, so the word-length
+   * progression and distribution are unchanged. Absent = the shared events.
+   */
+  rhythm?: AcademyRhythm;
 }
 
 export interface DirectorContext {
@@ -149,6 +157,10 @@ export interface Envelope {
   expectedLength: number;
   /** Multiplier for the classic spawn interval: length scaling × density × events × Endless growth. */
   spawnScale: number;
+  /** D-130 rhythm: fall-time multiplier already applied to `speedBands` (1 without a rhythm). */
+  fallScale: number;
+  /** D-130 rhythm: 0–1 depth of the current post-surge rest (0 without a rhythm). */
+  rest: number;
   /** Lowest spawn interval the engine may use (ms). */
   spawnFloorMs: number;
   /** Extra (or fewer) words allowed on the field right now. */
@@ -315,6 +327,14 @@ export const smoothstep = (x: number) => {
 export function convexRise(p: number, k: number): number {
   const t = clamp01(p);
   return k <= 0 ? t : (Math.exp(k * t) - 1) / (Math.exp(k) - 1);
+}
+/** D-130: a rest that is deepest just after the surge and eases out by `end`. */
+const restCurve = (x: number, start: number, end: number) => (x <= start || x >= end ? 0 : Math.cos((Math.PI / 2) * ((x - start) / (end - start))));
+/** D-130: scale every speed band's fall times, never below the readable minimum. */
+function scaleBands(bands: Record<SpeedBand, Range>, k: number, min: number): Record<SpeedBand, Range> {
+  if (k === 1) return bands;
+  const f = (r: Range): Range => [Math.max(min, r[0] * k), Math.max(min, r[1] * k)];
+  return { slow: f(bands.slow), medium: f(bands.medium), fast: f(bands.fast) };
 }
 /** A smooth 0 → 1 → 0 bump across [start, end]. */
 const window01 = (x: number, start: number, end: number) => (x <= start || x >= end ? 0 : Math.sin((Math.PI * (x - start)) / (end - start)));
@@ -551,11 +571,21 @@ export function validateDirectorSpec(raw: unknown): string[] {
     const pc = r.pace as Record<string, unknown> | null;
     if (!pc || !num(pc.spawn) || !num(pc.fall) || (pc.spawn as number) <= 0 || (pc.fall as number) <= 0) problems.push('director.pace must have positive spawn and fall');
   }
+  if (r.rhythm !== undefined) {
+    const rh = r.rhythm as Record<string, unknown> | null;
+    const keys = ['peakSpawn', 'peakExtraWords', 'peakFall', 'restStretch', 'restSpawn', 'restFall', 'restExtraWords'];
+    if (!rh || keys.some((k) => !num(rh[k]))) problems.push('director.rhythm must have numeric ' + keys.join(', '));
+    else if ((rh.peakFall as number) < 0 || (rh.peakFall as number) >= 0.6 || (rh.restStretch as number) < 1 || (rh.peakSpawn as number) < 0) problems.push('director.rhythm is out of range');
+  }
   if (r.adaptiveBounds !== undefined && r.adaptiveBounds !== 'run' && r.adaptiveBounds !== 'opening' && r.adaptiveBounds !== 'endless') problems.push('director.adaptiveBounds must be run, opening or endless');
   return problems;
 }
 
-interface EventEffect { boost: number; dip: number; spawn: number; extra: number; event: PressureEvent }
+interface EventEffect {
+  boost: number; dip: number; spawn: number; extra: number; event: PressureEvent;
+  /** D-130: fall-time multiplier and rest depth from the rhythm (1 and 0 without one). */
+  fall: number; rest: number;
+}
 
 /**
  * The stateful sampler for one engine. State: its own seeded streams, the
@@ -616,12 +646,17 @@ export class DifficultyDirector {
     let sStr = 0;
     let mStr = 0;
     let rec = 0;
+    // D-130: the rhythm's longer rest after each surge (spawn, fall and count only).
+    const rhythm = this.spec.rhythm;
+    const stretch = rhythm ? rhythm.restStretch : 1;
+    let rest = 0;
     const p = clamp01(ctx.progress);
     if (kind === 'boss') {
       const b = t.boss;
       for (const at of b.surges) {
         mStr = Math.max(mStr, window01(p, at, at + b.surgeLength));
         rec = Math.max(rec, window01(p, at + b.surgeLength, at + b.surgeLength + b.recoveryLength));
+        if (rhythm) rest = Math.max(rest, restCurve(p, at + b.surgeLength, at + b.surgeLength + b.recoveryLength * stretch));
       }
     }
     const endless = kind === 'endless';
@@ -635,10 +670,13 @@ export class DifficultyDirector {
       } else if (kind !== 'boss') {
         mStr = Math.max(mStr, window01(seconds, e.start, e.end) * e.intensity);
         rec = Math.max(rec, window01(seconds, e.end, e.recoveryEnd) * e.intensity);
+        if (rhythm) rest = Math.max(rest, restCurve(seconds, e.end, e.end + (e.recoveryEnd - e.end) * stretch) * e.intensity);
       }
     }
     sStr *= scale;
     mStr *= scale;
+    // D-130: inside a rest, short bursts do not compress spawning (the rest is a real breath).
+    const sArr = rhythm ? sStr * (1 - Math.min(1, rest)) : sStr;
     // D-114 Endless: after the physical limits, bursts keep getting denser (bounded).
     // D-113: bursts start gentler in the first apprenticeships (manageable opening, rising baseline).
     let burst = lerp(t.burstShare[0], t.burstShare[1], smoothstep(this.spec.apprenticeship));
@@ -654,13 +692,21 @@ export class DifficultyDirector {
       dip /= 1 + Math.max(0, L - endlessLevel(this.spec, 0, t));
     }
     const climax = kind === 'boss' && p >= t.boss.climaxFrom;
+    const peakSpawn = rhythm ? rhythm.peakSpawn : 1;
+    const peakExtra = rhythm ? rhythm.peakExtraWords : 1;
+    const restDepth = Math.min(1, rest);
+    const peak = Math.min(1, Math.max(sArr, mStr));
     return {
+      // Pressure (word lengths and the mix) never sees the rhythm.
       boost: Math.max(sb, mb) + 0.3 * Math.min(sb, mb),
       dip,
-      spawn: (1 - Math.min(t.endlessBurst.spawnCap, t.short.spawn * Math.min(1, sStr) * burst))
-        * (1 - Math.min(t.endlessBurst.spawnCap, t.major.spawn * Math.min(1, mStr) * burst)) * (1 + t.recovery.spawn * rec),
-      extra: t.short.extraWords * sStr + t.major.extraWords * mStr + t.recovery.extraWords * rec,
-      event: mStr > 0.05 ? 'surge' : climax ? 'climax' : sStr > 0.05 ? 'pressure' : rec > 0.05 ? 'recovery' : 'calm',
+      spawn: (1 - Math.min(t.endlessBurst.spawnCap, t.short.spawn * Math.min(1, sArr) * burst * peakSpawn))
+        * (1 - Math.min(t.endlessBurst.spawnCap, t.major.spawn * Math.min(1, mStr) * burst * peakSpawn)) * (1 + t.recovery.spawn * rec)
+        * (rhythm ? 1 + rhythm.restSpawn * restDepth : 1),
+      extra: (t.short.extraWords * sArr + t.major.extraWords * mStr) * peakExtra + t.recovery.extraWords * rec + (rhythm ? rhythm.restExtraWords * restDepth : 0),
+      event: mStr > 0.05 ? 'surge' : climax ? 'climax' : sStr > 0.05 ? 'pressure' : rec > 0.05 || restDepth > 0.05 ? 'recovery' : 'calm',
+      fall: rhythm ? (1 - rhythm.peakFall * peak) * (1 + rhythm.restFall * restDepth) : 1,
+      rest: restDepth,
     };
   }
 
@@ -703,7 +749,7 @@ export class DifficultyDirector {
     const mix = normalizeMix(raw.map((row, i) => row.map((v) => v * rowW[i]!)));
     const drift = spec.kind === 'run' || spec.kind === 'trial' ? clamp01(ctx.progress) : 1;
     const lengthWindow = lengthWindowAt({ apprenticeship: vocab, arcPosition: drift }, pressure, t, extraAbove);
-    const speedBands = speedBandsAt(spec, overdrive, t);
+    const speedBands = scaleBands(speedBandsAt(spec, overdrive, t), fx.fall, t.minFallSeconds);
     const mid = (lengthWindow.lo + lengthWindow.hi) / 2;
     let expectedLength = 0;
     LENGTH_BANDS.forEach((band, i) => {
@@ -715,11 +761,31 @@ export class DifficultyDirector {
       pressure, baseline, event: fx.event, mix, lengthWindow, speedBands, expectedLength,
       spawnScale: Math.pow(expectedLength / spec.referenceLength, t.letterRateMatch) * lerp(d0, d1, pressure) * fx.spawn * endlessSpawn
         * lerp(t.academyDensity[0], t.academyDensity[1], smoothstep(spec.apprenticeship)) * (spec.pace?.spawn ?? 1),
+      fallScale: fx.fall,
+      rest: fx.rest,
       spawnFloorMs: spec.kind === 'endless' ? t.endless.spawnFloorMs[spec.mode] : 120,
       extraWords: Math.round(fx.extra) + endlessExtra,
       referenceFallSeconds: (speedBands.medium[0] + speedBands.medium[1]) / 2,
       overdrive, endlessLevel: L, reliefReserve, reliefEvery,
     };
+  }
+
+  /**
+   * D-130: is a major surge about to start? `leadSeconds` ahead on the seeded
+   * timeline (run, Endless) or `leadProgress` ahead of a fixed boss swell.
+   * Never consumes a sampling draw.
+   */
+  surgeAhead(ctx: DirectorContext, leadSeconds: number, leadProgress = 0): boolean {
+    const kind = this.spec.kind;
+    if (kind === 'boss') {
+      const p = clamp01(ctx.progress);
+      return this.tuning.boss.surges.some((at) => at > p && at - p <= leadProgress);
+    }
+    if (kind === 'trial') return false;
+    const endless = kind === 'endless';
+    const seconds = endless ? Math.max(0, ctx.endlessSeconds ?? 0) : Math.max(0, ctx.seconds);
+    const schedule = endless ? this.endlessSchedule() : this.runEvents;
+    return schedule.between(seconds, seconds + leadSeconds).some((e) => e.kind === 'surge' && e.start > seconds && e.start <= seconds + leadSeconds);
   }
 
   /** Plan the next spawn. Exactly six draws, always in the same order. */

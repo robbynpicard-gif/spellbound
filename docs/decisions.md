@@ -1954,3 +1954,49 @@ _2026-12-04 · Implementation record under the owner's D-127 assignment · Every
   - **Records:** Casual records use a new key, `arcade:casual:curve-1`; the adaptive-era record is kept.
 - **Unchanged:** Arcane Trials (no `pace`; same profile), Ranked Arcade (`apprenticeshipEndless('hardcore', 9)`), Practice, spells, scoring, audiovisuals and developer controls. The battlefield progress line drops the word "Normal"; "Hardcore" still shows wherever the Hardcore flag is set.
 - **Verification:** `tests/unified-difficulty.test.ts` (11 tests), the full suite, and seeded simulations (`tools/unified-difficulty-report.ts`). Not human-playtested.
+
+
+### D-129 — Academy rebalance: immediate enjoyment, frequent spellcasting, progressive mastery (2026-12-05)
+_2026-12-05 · Owner-approved (owner assignment, 2026-12-05, recorded in substance by the implementing session) · Exact tuning Experimental for owner playtesting · Builds on D-127 · Supersedes, for the Academy only, the shared charge pool (D-048, D-057) · Preserves GAME-001, GAME-002, GAME-009, D-112, D-123_
+
+- Rebalance the Academy around immediate enjoyment, frequent spellcasting and progressive mastery.
+- Preserve the current word-length progression and distribution. Increase battlefield difficulty only through spawn frequency, descent speed and pressure patterns.
+- Create more pronounced pressure peaks and meaningful recovery periods. Spells should feel necessary, rewarding and tactically useful.
+- Substantially increase spell-scroll collection opportunities, including before major pressure peaks.
+- In the Academy, each learned spell has an independent maximum of eight charges, replacing the shared capacity restriction.
+- Explore shorter, more intense Academy encounters by adjusting quotas and examination durations where appropriate.
+- Preserve the spell-free Opening Trial, organic spell discovery, existing spell effects, scoring and progression.
+- Retain bounded difficulty adaptation without neutralizing the benefits of spellcasting.
+- Leave Arcade, Arcane Trials and Practice unchanged. Centralize the experimental tuning values.
+
+**Scope note (implementing session):** the owner sent this brief together with the D-127 assignment. "Leave Arcade unchanged" is read as the scope of this rebalance, so the D-127/D-128 Casual Arcade curve stands and this change does not touch Arcade further. **Recommended — not approved:** the owner should confirm this reading at the next playtest.
+
+
+### D-130 — Implementing D-129 (2026-12-05)
+_2026-12-05 · Implementation record under the owner's D-129 assignment · Every number: **Experimental** · Branch `dev/unified-difficulty-20261204` · Report: `academy-rebalance-report-2026-12-05.md`_
+
+- **Central tuning:** `ACADEMY_TUNING` in `src/difficulty/AcademyTuning.ts` holds every Academy value: the D-128 pace (moved here unchanged), the rhythm, drops, charge bank, encounter scales and adaptation. Arcade, Arcane Trials and Practice never read it.
+- **Rhythm** (`DirectorSpec.rhythm`, Academy apprenticeships and their Endless only):
+  - **Peaks:** event spawn compression ×1.8 (within the existing 75 % cap), extra scrolls together ×1.5, fall time up to 18 % shorter at full strength.
+  - **Rests:** the recovery after each surge lasts 2× longer. During it the spawn interval is up to 60 % longer, fall times up to 22 % longer, up to 2 fewer scrolls together, and short bursts do not compress spawning.
+  - **Word lengths:** the Director computes the pressure that picks lengths and the length × speed mix without the rhythm. Tests show the envelopes' pressure, mix, length window and planned lengths are identical with and without it.
+- **Spell economy** (`DifficultyConfig.academy`, set by `withDirector` for `'academy'` rules):
+  - **Drops:** the spell-scroll chance is 0.20 per spawn (was 0.144), wherever the classic level already dropped scrolls, so organic discovery is unchanged. In the 7 seconds before a major surge (or a fixed boss swell) it is 0.50. It is still one seeded draw per spawn, so replays line up. The engine asks the Director's new `surgeAhead`, which consumes no draws.
+  - **Bank:** each spell holds up to 8 charges independently (`GameEngine.spellBank`), with no shared pool and no trimming on a slip. A scroll for a full spell fizzles for the usual consolation points. The developer per-spell cap toggle (D-115) still applies on top. The shelf reads "up to 8 each".
+- **Adaptation:** the D-116 controller keeps its bounds and its two-way (Endless: up-only) mode. In the Academy every cast (not only the field-clearing spells) blocks any rise for 8 s (was 3 s). If a spell empties the field, the next scroll waits up to 1.6 s (was 0.65 s).
+- **Encounters:** Learn + Master quotas ×0.7 (at least 8 per checkpoint); Boss Examination timers ×0.8 (60–100 s → 48–80 s).
+- **Unchanged:**
+  - **Opening Trial:** keeps the D-128 pace with no rhythm and no spell rules.
+  - **Spells, scoring and progression:** unchanged. Spell effects, scoring, the spell order, learned spells, introduced spells and starting banks stay as they were.
+  - **Other modes:** Arcade (Casual curve and Ranked), Arcane Trials and Practice are unchanged.
+  - **Reference profiles:** `'normal'` and `'hardcore'` remain reference profiles. `'academy-d128'` (`ACADEMY_BASELINE_RULES`) recreates the pre-rebalance Academy for comparison only.
+- **Saves:** run ruleset `run-6`. Old checkpoints are discarded rather than replayed under new rules, and Academy records start a new table.
+- **Results** (seeded simulation, casting typist, controller on; see the report):
+  - apprenticeships are about 25–33 % shorter;
+  - surge arrivals are 7–55 % higher with fall times about 1.2 s shorter, while rest arrivals are 17–61 % lower;
+  - overall scrolls per minute are within −4 % to +18 %;
+  - spell scrolls are about 1.6–2.3× more frequent, and casts per minute are several times higher (up to 10×);
+  - mean word length is within 0.06 letters and the share of words of 3 letters or fewer within 3 points.
+  - Without casting, the same typist suffers far more breaches than before, so spells are now needed. With casting, breaches mostly fall.
+- **Verification:** `tests/academy-rebalance.test.ts` (16 tests: tuning flow, spell availability, charge limits, rhythm, adaptation, checkpoint restoration, encounter duration), updated `tests/unified-difficulty.test.ts`, the full suite, and `tools/academy-rebalance-report.ts`. Not human-playtested.
+
