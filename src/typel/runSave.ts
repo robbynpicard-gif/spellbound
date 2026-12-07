@@ -17,7 +17,8 @@ import type { Mode, StartPhase } from './apprenticeship';
  */
 const KEY = 'typel.activeRun.v1';
 /** Bump when the run's structure or generation changes: old saves are then discarded, never replayed wrongly. */
-export const RUN_RULESET = 'run-6';
+// D-132: run-7 (the spell loop changes drops, the bank and the event timeline; D-130 saves would replay wrongly).
+export const RUN_RULESET = 'run-7';
 
 /**
  * Records for the continuous ruleset are kept apart from the old level-based

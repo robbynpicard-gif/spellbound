@@ -28,6 +28,12 @@ export interface Typist {
    * documented policy sees a reason (see `castDecision`). Off = never casts.
    */
   casts?: boolean;
+  /**
+   * D-132: when the learned bank is low, prefer a spell scroll that is not
+   * about to land over the nearest word (the "seeking" half of the spell loop).
+   * Off = always the nearest word.
+   */
+  seeks?: boolean;
 }
 
 /** Realistic typists from 45 to 200 WPM: faster typists read and switch faster and err less, but never instantly. */
@@ -75,6 +81,10 @@ export interface SecondSample {
   impacts: number;
   /** D-116 controller offset (null when the controller is off). */
   offset: number | null;
+  /** D-132: charges held across the learned spells, as a share of what they can hold (null without a per-spell bank). */
+  bankFill: number | null;
+  /** D-132: learned spells with no charge left (null without a per-spell bank). */
+  emptySpells: number | null;
 }
 
 export type FailureCause = 'typing demand' | 'reaction and switching' | 'visual clutter' | 'none';
@@ -96,6 +106,8 @@ export interface RunReport {
   spellScrolls: number[];
   spellsCollected: number[];
   casts: { t: number; spell: SpellId }[];
+  /** D-132: scrolls collected for a spell that was already full (fizzled for consolation points). */
+  fizzles: number;
   /** Points paid by spells (Shock, Harvest), for the D-119 typing-first check. Typed points = score − this − Runes. */
   spellPoints: number;
   /** Rune points (fixed awards). */
@@ -184,7 +196,11 @@ export function simulate(o: SimOptions): RunReport {
   engine.events.on('wordSpawned', ({ word }) => {
     if (word.spell) spellScrolls.push(engine.state.tick / SIMULATION_HZ);
   });
-  engine.events.on('spellCollected', () => spellsCollected.push(engine.state.tick / SIMULATION_HZ));
+  let fizzles = 0;
+  engine.events.on('spellCollected', ({ stored }) => {
+    spellsCollected.push(engine.state.tick / SIMULATION_HZ);
+    if (!stored) fizzles++;
+  });
   engine.events.on('spellCast', ({ spell }) => casts.push({ t: engine.state.tick / SIMULATION_HZ, spell }));
   const arcadeLevels: RunReport['arcadeLevels'] = [];
   engine.events.on('arcadeLevelChanged', ({ level }) => arcadeLevels.push({ t: engine.state.tick / SIMULATION_HZ, level }));
@@ -234,6 +250,8 @@ export function simulate(o: SimOptions): RunReport {
         endlessLevel: snap?.envelope.endlessLevel ?? null, words: s.words.length, maxActive: pace.maxActiveWords, spawnMs: pace.spawnInterval,
         requiredCps: requiredCps(s.words, T.switchMs / 1000), overlaps: overlapPairs(s.words), combo: s.combo, rush: engine.volleyMultiplier,
         urgent: bp.urgent, workload: bp.workload, impacts: bp.impacts, offset: engine.pressureControl?.offset ?? null,
+        bankFill: bankFill(engine),
+        emptySpells: engine.spellBank ? engine.config.availableSpells.filter((id) => (s.spells[id] ?? 0) <= 0).length : null,
       });
     }
     if (wait > 0) {
@@ -260,7 +278,8 @@ export function simulate(o: SimOptions): RunReport {
       }
       continue;
     }
-    const target = [...s.words].sort((a, b) => b.y - a.y || a.id - b.id)[0];
+    const nearest = [...s.words].sort((a, b) => b.y - a.y || a.id - b.id)[0];
+    const target: WordStateLike | undefined = T.seeks && nearest && currentAim === null ? seekTarget(engine, T) ?? nearest : nearest;
     if (!target) {
       budget = 0;
       wait = ticks(T.reactionMs); // a new word must be read first
@@ -269,7 +288,7 @@ export function simulate(o: SimOptions): RunReport {
     // Typing only (D-111): the typist simply types the nearest word; no clicking or pinning.
     budget += cps / SIMULATION_HZ;
     while (budget >= 1 && engine.status === 'playing') {
-      const aimed = s.words.find((w) => w.id === (s.pinnedId ?? currentAim ?? target.id)) ?? target;
+      const aimed: WordStateLike = s.words.find((w) => w.id === (s.pinnedId ?? currentAim ?? target.id)) ?? target;
       currentAim = aimed.id;
       if (typo) {
         engine.backspace();
@@ -306,7 +325,7 @@ export function simulate(o: SimOptions): RunReport {
     endedIn: lost ? phase() : engine.status === 'won' ? 'cleared' : `${phase()} (time cap)`,
     seconds, endlessSeconds: endlessStart === null ? 0 : (engine.state.tick - endlessStart) / SIMULATION_HZ,
     score: engine.state.score, captured: st.completed, missed: st.missed, maxCombo: st.maxCombo, peakRush,
-    checkpoints, spellScrolls, spellsCollected, casts, spellPoints, runePoints: st.runePoints ?? 0, captureTimes, firsts,
+    checkpoints, spellScrolls, spellsCollected, casts, fizzles, spellPoints, runePoints: st.runePoints ?? 0, captureTimes, firsts,
     keystrokes: st.correctChars + st.errors + submits, spawns, timeline, failure: lost ? classifyFailure(timeline.slice(-12), T) : 'none', arcadeLevels,
   };
 }
@@ -340,6 +359,34 @@ export function castDecision(engine: GameEngine, t: Typist): string | null {
   if (engine.volleyMultiplier >= 2.5 && s.words.length >= 4 && has('harvest')) return 'harvest';
   return null;
 }
+
+/** D-132: charges held across the learned spells as a share of the per-spell bank (null where the shared pool applies). */
+export function bankFill(engine: GameEngine): number | null {
+  const bank = engine.spellBank;
+  const learned = engine.config.availableSpells;
+  if (!bank || learned.length === 0) return null;
+  return learned.reduce((a, id) => a + Math.min(bank, engine.state.spells[id] ?? 0), 0) / (bank * learned.length);
+}
+
+/**
+ * D-132 simulated seeking: with the bank at most half full, take a spell
+ * scroll for a spell that has room, if no other word is about to land and the
+ * scroll itself can be finished in time. A plain heuristic, not a model of good play.
+ */
+export function seekTarget(engine: GameEngine, t: Typist): WordStateLike | null {
+  const fill = bankFill(engine);
+  if (fill === null || fill > 0.5) return null;
+  const s = engine.state;
+  const bank = engine.spellBank ?? 0;
+  const cps = cpsOf(t);
+  const ttw = (w: WordStateLike) => (FIELD.height - w.y) / Math.max(1e-6, w.speed);
+  const need = (w: WordStateLike) => w.match.length / cps + t.switchMs / 1000;
+  if (s.words.some((w) => !w.spell && ttw(w) < need(w) + 1.5)) return null;
+  const room = (w: WordStateLike) => !!w.spell && (s.spells[w.spell] ?? 0) < bank;
+  return [...s.words].filter((w) => room(w) && ttw(w) > need(w)).sort((a, b) => ttw(a) - ttw(b))[0] ?? null;
+}
+
+type WordStateLike = GameEngine['state']['words'][number];
 
 /** Why the Ward fell, from the last ~12 s: too much to type, too little time per word, or an unreadable field. */
 export function classifyFailure(last: readonly SecondSample[], t: Typist): FailureCause {

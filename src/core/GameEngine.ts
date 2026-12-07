@@ -1257,13 +1257,20 @@ export class GameEngine {
     let dropChance = this.config.spellDropChance;
     const academy = this.config.academy;
     if (academy && dropChance > 0 && this.director) {
+      // D-132 depletion → seeking: the emptier the learned bank, the likelier a scroll carries a spell.
+      const emptiness = this.bankEmptiness(available);
+      if (academy.depletionDropBonus) dropChance = Math.min(1, dropChance + academy.depletionDropBonus * emptiness);
+      const ctx = this.directorContext();
       const total = this.config.survivalMs ?? 0;
-      const ahead = this.director.surgeAhead(this.directorContext(), academy.preSurgeSeconds, total > 0 ? (academy.preSurgeSeconds * 1000) / total : 0);
+      const ahead = this.director.surgeAhead(ctx, academy.preSurgeSeconds, total > 0 ? (academy.preSurgeSeconds * 1000) / total : 0);
       if (ahead) dropChance = Math.max(dropChance, academy.preSurgeDropChance);
+      // D-132: the rest after a surge is when scrolls come, so a player who just spent charges can go and get them.
+      // Only while there is room to fill: a full bank has nothing to seek.
+      if (academy.postSurgeDropChance && emptiness > 0 && this.director.envelope(ctx).event === 'recovery') dropChance = Math.max(dropChance, academy.postSurgeDropChance);
     }
     const spell =
       available.length > 0 && this.rng.chance(dropChance)
-        ? this.rng.weighted(dropWeights(available, this.config.introducesSpell) as Record<SpellId, number>)
+        ? this.rng.weighted(this.scrollWeights(available))
         : null;
 
     const word: WordState = {
@@ -1350,6 +1357,41 @@ export class GameEngine {
     this.emitProgress();
     if (word.spell) this.collect(word);
     this.checkQuota();
+  }
+
+  /**
+   * Which spell a scroll carries: the registry's weights (rarer spells lower,
+   * the spell being taught boosted). D-132: in an Academy bank, a spell that is
+   * already full counts only `fullSpellWeight` as much, so scrolls mostly
+   * refill what the player has spent. Unless every spell is full, its odds
+   * shrink but never vanish. Still one seeded draw.
+   */
+  private scrollWeights(available: readonly SpellId[]): Record<SpellId, number> {
+    const weights = dropWeights(available, this.config.introducesSpell) as Record<SpellId, number>;
+    const bank = this.config.academy?.spellBank;
+    const full = this.config.academy?.fullSpellWeight;
+    if (!bank || full === undefined) return weights;
+    const out = { ...weights };
+    for (const id of available) if ((this.s.spells[id] ?? 0) >= Math.min(bank, this.spellCaps?.[id] ?? Infinity)) out[id] = (out[id] ?? 0) * full;
+    // Every spell full (or a zero weight everywhere): keep the plain weights.
+    return Object.values(out).some((w) => w > 0) ? out : weights;
+  }
+
+  /**
+   * D-132: share (0–1) of the learned spells' bank that is empty. 0 without a
+   * per-spell bank. Reads only state the shelf shows the player.
+   */
+  private bankEmptiness(spells: readonly SpellId[]): number {
+    const bank = this.config.academy?.spellBank;
+    if (!bank || spells.length === 0) return 0;
+    let room = 0;
+    let held = 0;
+    for (const id of spells) {
+      const cap = Math.min(bank, this.spellCaps?.[id] ?? Infinity);
+      room += cap;
+      held += Math.min(cap, this.s.spells[id] ?? 0);
+    }
+    return room > 0 ? 1 - held / room : 0;
   }
 
   /** Claims a word's scroll. With a full pool it fizzles for consolation points. */

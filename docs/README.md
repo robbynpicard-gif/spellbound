@@ -4,9 +4,9 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-130
+Decision log current through: D-132
 
-## Current state (2026-12-05)
+## Current state (2026-12-07)
 
 - **Design source of truth:** [`production-bible.md`](production-bible.md),
   adopted by the owner on 2026-11-23 (D-106). How it maps to the code, plus
@@ -49,6 +49,13 @@ Decision log current through: D-130
   twice the spell scrolls with more before each surge, up to 8 charges per
   spell in the Academy, about 30 % shorter encounters, and adaptation that
   never takes back what a spell gave. The Opening Trial, Arcade, Arcane
+  Trials and Practice are unchanged.
+- **Spell loop (D-131, D-132; 2026-12-07):** shorter lulls (events and
+  surges closer together, rests a short breath) and the loop Pressure →
+  Casting → Depletion → Seeking: 4 charges per spell, scrolls more common
+  as the shelves empty and in the breath after a surge, mostly for spent
+  spells. Word lengths and overall difficulty unchanged in simulation.
+  Supersedes the "up to 8 charges" in the bullet above. Arcade, Arcane
   Trials and Practice are unchanged.
 - **Difficulty identity (D-113, D-114, Approved; tuning Experimental):**
   battlefield pressure first (simultaneous scrolls, descent speed, timing),
@@ -115,6 +122,7 @@ Every Markdown file in the repository root and `docs/` is listed here;
 | `docs/continuous-apprenticeship-2026-11-22.md` | The implemented continuous run, Director and Endless (D-102) |
 | `docs/immediate-gratification-report-2026-11-23.md` | Dated report: D-123 vocabulary and pressure tuning, the word-bank audit and before/after simulations (D-124) |
 | `docs/academy-rebalance-report-2026-12-05.md` | Dated report: the D-130 Academy rebalance against the D-128 baseline (seeded simulations) |
+| `docs/spell-loop-report-2026-12-07.md` | Dated report: the D-132 spell loop and shorter lulls against D-130 (seeded simulations) |
 | `docs/unified-difficulty-report-2026-12-04.md` | Dated report: unified Academy pace vs former Normal/Hardcore, and the Casual Arcade level curve (D-127, D-128) |
 | `docs/arcane-trial-prototype-report-2026-11-23.md` | Dated report: Arcane Trials audit, the Crosswind Trial prototype, the adaptation comparison and simulations (D-119, D-120) |
 | `docs/controlled-chaos-report-2026-11-23.md` | Dated report: D-115/D-116 implementation audit, removed legacy mechanics and controlled-chaos simulations (D-118) |
@@ -226,4 +234,14 @@ Owner-approved (D-129) and implemented (D-130). Every Academy tuning value lives
 - **Unchanged:** the Opening Trial, spell effects, scoring and progression, Arcade, Arcane Trials and Practice.
 
 Values Experimental; simulation-verified, not human-playtested. Report: [`academy-rebalance-report-2026-12-05.md`](academy-rebalance-report-2026-12-05.md).
+
+
+## The spell loop (D-131)
+Owner-approved direction (D-131), implemented in D-132. The Academy keeps its difficulty but loses its long lulls, and its spells follow one loop: **Pressure → Casting → Depletion → Seeking spell scrolls.**
+- **Pressure:** events and surges come closer together. The rest after a surge is a short breath, and peaks are slightly softer to compensate. Word lengths are unchanged.
+- **Casting → depletion:** each spell holds up to 4 charges.
+- **Seeking:** scrolls are rarer while the shelves are full and more common as they empty, especially in the breath after a surge. They mostly carry spells you have spent.
+- **Unchanged:** the Opening Trial, Arcade, Arcane Trials and Practice.
+
+Values Experimental; simulation-verified, not human-playtested. Report: [`spell-loop-report-2026-12-07.md`](spell-loop-report-2026-12-07.md).
 

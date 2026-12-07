@@ -150,6 +150,13 @@ Questions for the owner's first play of the Crosswind Trial:
 - Should the Opening Trial also get the new rhythm? It currently keeps the D-128 pace with the old events, by design (preserved).
 - Scope: is the D-127/D-128 Casual Arcade curve still wanted? D-129 said "leave Arcade unchanged", read here as the scope of the rebalance.
 
+**Q-38 · Spell loop playtest checks** (D-131, D-132)
+- Are the lulls now short enough, or too short? Events and surges are about 30 % closer together, and the breath after a surge lasts about 1.25× the old recovery.
+- Does the loop read in play: do players notice an empty shelf and go after scrolls in the breath after a surge? Should a scroll for an empty spell look different on the field? (Not built.)
+- Is 4 charges per spell right? It supersedes Q-37's question about 8.
+- Early apprenticeships (1–3): the synthetic typist rarely needs a spell there, so it barely casts. Do human players cast enough there to reach depletion, or should early pressure peaks lean harder on spells?
+- Scope (D-131): only section 1 of the owner's brief arrived. Should the loop also shape Arcade, Arcane Trials or Practice? The brief's "Spell Economy" and "Arcade 100" sections are still awaited.
+
 ## Resolved
 
 - **Q-29 · Should Arcane Trials adapt?** Fixed, seeded authored difficulty is the baseline; adaptation stays experimental (D-121).

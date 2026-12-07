@@ -11,7 +11,7 @@ import { averageWordLength, type DifficultyConfig } from '../difficulty/Difficul
 import { DIRECTOR_TUNING, type DirectorSpec, type EncounterKind } from '../difficulty/DifficultyDirector';
 import type { RunPlan, RunSegment } from '../core/GameEngine';
 import { endlessConfig, stageLevel, type StageMode } from '../difficulty/Stages';
-import { ACADEMY_TUNING, academyRules } from '../difficulty/AcademyTuning';
+import { ACADEMY_D130_TUNING, ACADEMY_TUNING, academyRules, type AcademyTuning } from '../difficulty/AcademyTuning';
 import type { SpellId } from '../gameplay/SpellManager';
 
 export type Mode = StageMode; // 'normal' | 'hardcore'
@@ -20,7 +20,7 @@ export type Mode = StageMode; // 'normal' | 'hardcore'
  * and 'hardcore' stay as the classic reference profiles (simulation, tests,
  * calibration); the player no longer chooses between them.
  */
-export type Rules = Mode | 'academy' | 'academy-d128';
+export type Rules = Mode | 'academy' | 'academy-d128' | 'academy-d130';
 /** The rules every player-facing Academy run uses (Opening Trial, apprenticeships, their Endless). */
 export const ACADEMY_RULES: Rules = 'academy';
 /**
@@ -29,7 +29,14 @@ export const ACADEMY_RULES: Rules = 'academy';
  * classic drop chance, full quotas and boss timers).
  */
 export const ACADEMY_BASELINE_RULES: Rules = 'academy-d128';
-const usesAcademyPace = (rules: Rules) => rules === 'academy' || rules === 'academy-d128';
+const usesAcademyPace = (rules: Rules) => rules === 'academy' || rules === 'academy-d128' || rules === 'academy-d130';
+/**
+ * D-132: the Academy as merged in D-130 (bank of 8, long rests, no depletion
+ * drops), kept only to measure the spell loop against. Never used in play.
+ */
+export const ACADEMY_D130_RULES: Rules = 'academy-d130';
+/** The tuning profile a ruleset plays with (null = not an Academy economy). */
+const academyTuningFor = (rules: Rules): AcademyTuning | null => (rules === 'academy' ? ACADEMY_TUNING : rules === 'academy-d130' ? ACADEMY_D130_TUNING : null);
 
 /** D-115 canonical curriculum (supersedes the 2026-11-20 order); spells are cumulative. */
 export const SPELL_ORDER: readonly SpellId[] = ['slow', 'barrier', 'wind', 'fire', 'ice', 'shock', 'alter', 'harvest'];
@@ -281,23 +288,22 @@ function withDirector(classic: DifficultyConfig, rules: Rules, trialIndex: numbe
   // D-128: the unified Academy keeps Normal's bounded two-way adaptation.
   const mode: Mode = rules === 'hardcore' ? 'hardcore' : 'normal';
   const adaptive = kind === 'endless' ? 'up' : mode === 'hardcore' ? 'off' : 'both';
-  const academy = rules === 'academy';
+  const tuning = academyTuningFor(rules);
   const director: DirectorSpec = {
     version: 2, mode, apprenticeship: apprenticeshipPosition(trialIndex), kind, referenceLength: averageWordLength(classic), adaptive,
     // D-130: the Academy's own rhythm (sharper peaks, real rests); word lengths are untouched.
     ...(usesAcademyPace(rules) ? { pace: { ...ACADEMY_PACE } } : {}),
-    ...(academy ? { rhythm: { ...ACADEMY_TUNING.rhythm } } : {}),
+    ...(tuning ? { rhythm: { ...tuning.rhythm } } : {}),
   };
   const rest: DifficultyConfig = { ...classic };
   delete rest.wordLengthWeights;
   // D-130: shorter, more intense encounters and a richer spell economy (Academy only).
-  const E = ACADEMY_TUNING.encounter;
-  const academyFields: Partial<DifficultyConfig> = academy
+  const academyFields: Partial<DifficultyConfig> = tuning
     ? {
-        academy: academyRules(),
-        spellDropChance: classic.spellDropChance > 0 ? ACADEMY_TUNING.drops.chance : 0,
-        ...(classic.requiredWords ? { requiredWords: Math.max(8, Math.round(classic.requiredWords * E.quotaScale)) } : {}),
-        ...(classic.survivalMs ? { survivalMs: Math.round(classic.survivalMs * E.bossScale) } : {}),
+        academy: academyRules(tuning),
+        spellDropChance: classic.spellDropChance > 0 ? tuning.drops.chance : 0,
+        ...(classic.requiredWords ? { requiredWords: Math.max(8, Math.round(classic.requiredWords * tuning.encounter.quotaScale)) } : {}),
+        ...(classic.survivalMs ? { survivalMs: Math.round(classic.survivalMs * tuning.encounter.bossScale) } : {}),
       }
     : {};
   return {

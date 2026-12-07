@@ -575,6 +575,7 @@ export function validateDirectorSpec(raw: unknown): string[] {
     const rh = r.rhythm as Record<string, unknown> | null;
     const keys = ['peakSpawn', 'peakExtraWords', 'peakFall', 'restStretch', 'restSpawn', 'restFall', 'restExtraWords'];
     if (!rh || keys.some((k) => !num(rh[k]))) problems.push('director.rhythm must have numeric ' + keys.join(', '));
+    else if (rh.eventGap !== undefined && !(num(rh.eventGap) && (rh.eventGap as number) >= 0.3 && (rh.eventGap as number) <= 2)) problems.push('director.rhythm.eventGap must be from 0.3 to 2');
     else if ((rh.peakFall as number) < 0 || (rh.peakFall as number) >= 0.6 || (rh.restStretch as number) < 1 || (rh.peakSpawn as number) < 0) problems.push('director.rhythm is out of range');
   }
   if (r.adaptiveBounds !== undefined && r.adaptiveBounds !== 'run' && r.adaptiveBounds !== 'opening' && r.adaptiveBounds !== 'endless') problems.push('director.adaptiveBounds must be run, opening or endless');
@@ -595,6 +596,7 @@ interface EventEffect {
 export class DifficultyDirector {
   private readonly rng: SeededRandom;
   private readonly runEvents: EventSchedule;
+  private readonly rhythmEvents: EventSchedule;
   /** D-120: the trial swell's seeded phase (fixed per seed, so a replay swells identically). */
   private readonly swellPhase: number;
   private endlessEvents: EventSchedule | null = null;
@@ -612,6 +614,11 @@ export class DifficultyDirector {
     if (problems.length) throw new Error(`Invalid director spec: ${problems.join('; ')}`);
     this.rng = new SeededRandom((seed ^ 0xd1ec7041) >>> 0);
     this.runEvents = new EventSchedule((seed ^ 0x5eed1234) >>> 0, tuning);
+    // D-132: the Academy rhythm can bring events and surges closer together (shorter lulls). That
+    // denser timeline drives arrivals, fall speed and the event shown; word-length pressure keeps
+    // reading `runEvents`, so the word-length progression and distribution never see the rhythm (D-129).
+    // Same seed: the same sequence of events, only closer together.
+    this.rhythmEvents = new EventSchedule((seed ^ 0x5eed1234) >>> 0, tuning, () => this.spec.rhythm?.eventGap ?? 1);
     this.swellPhase = new SeededRandom((seed ^ 0x7a1a7a1a) >>> 0).next();
   }
 
@@ -636,19 +643,21 @@ export class DifficultyDirector {
     return this.endlessEvents;
   }
 
-  /** Pure given the schedule: what the event timeline adds or takes away right now. */
-  private effects(ctx: DirectorContext): EventEffect {
+  /** The apprenticeship timeline that arrivals feel: the rhythm's denser one when its gap differs. */
+  private arrivalSchedule(): EventSchedule {
+    const gap = this.spec.rhythm?.eventGap ?? 1;
+    return gap !== 1 ? this.rhythmEvents : this.runEvents;
+  }
+
+  /** Raw event strengths on one timeline (before mode scaling). */
+  private strengths(ctx: DirectorContext, schedule: EventSchedule): { sStr: number; mStr: number; rec: number; rest: number } {
     const t = this.tuning;
     const kind = this.spec.kind;
-    const hard = this.spec.mode === 'hardcore';
-    const trial = kind === 'trial' ? this.spec.trial : undefined;
-    const scale = (hard ? t.hardcore.eventScale : 1) * (ctx.phase === 'learn' ? t.learnEventScale : 1) * (trial?.eventScale ?? 1);
+    const rhythm = this.spec.rhythm;
+    const stretch = rhythm ? rhythm.restStretch : 1;
     let sStr = 0;
     let mStr = 0;
     let rec = 0;
-    // D-130: the rhythm's longer rest after each surge (spawn, fall and count only).
-    const rhythm = this.spec.rhythm;
-    const stretch = rhythm ? rhythm.restStretch : 1;
     let rest = 0;
     const p = clamp01(ctx.progress);
     if (kind === 'boss') {
@@ -661,7 +670,6 @@ export class DifficultyDirector {
     }
     const endless = kind === 'endless';
     const seconds = endless ? Math.max(0, ctx.endlessSeconds ?? 0) : Math.max(0, ctx.seconds);
-    const schedule = endless ? this.endlessSchedule() : this.runEvents;
     for (const e of schedule.at(seconds)) {
       if (e.kind === 'pressure') {
         if (ctx.phase === 'learn' && e.tag < t.short.learnSkip) continue;
@@ -673,6 +681,30 @@ export class DifficultyDirector {
         if (rhythm) rest = Math.max(rest, restCurve(seconds, e.end, e.end + (e.recoveryEnd - e.end) * stretch) * e.intensity);
       }
     }
+    return { sStr, mStr, rec, rest };
+  }
+
+  /** Pure given the schedule: what the event timeline adds or takes away right now. */
+  private effects(ctx: DirectorContext): EventEffect {
+    const t = this.tuning;
+    const kind = this.spec.kind;
+    const hard = this.spec.mode === 'hardcore';
+    const trial = kind === 'trial' ? this.spec.trial : undefined;
+    const scale = (hard ? t.hardcore.eventScale : 1) * (ctx.phase === 'learn' ? t.learnEventScale : 1) * (trial?.eventScale ?? 1);
+    const rhythm = this.spec.rhythm;
+    const endless = kind === 'endless';
+    const seconds = endless ? Math.max(0, ctx.endlessSeconds ?? 0) : Math.max(0, ctx.seconds);
+    // Word-length pressure reads the shared timeline; arrivals read the rhythm's (D-132, identical without an eventGap).
+    const pressureSchedule = endless ? this.endlessSchedule() : this.runEvents;
+    const arrivalSchedule = endless ? pressureSchedule : this.arrivalSchedule();
+    const felt = this.strengths(ctx, arrivalSchedule);
+    const shared = arrivalSchedule === pressureSchedule ? felt : this.strengths(ctx, pressureSchedule);
+    let { sStr, mStr } = felt;
+    const { rec, rest } = felt;
+    const pS = shared.sStr * scale;
+    const pM = shared.mStr * scale;
+    const pRec = shared.rec;
+    const p = clamp01(ctx.progress);
     sStr *= scale;
     mStr *= scale;
     // D-130: inside a rest, short bursts do not compress spawning (the rest is a real breath).
@@ -684,9 +716,9 @@ export class DifficultyDirector {
       const over = Math.max(0, endlessLevel(this.spec, seconds, t) - endlessLevel(this.spec, 0, t));
       burst *= 1 + Math.min(t.endlessBurst.max, t.endlessBurst.perLevel * over);
     }
-    const sb = t.short.boost * sStr;
-    const mb = t.major.boost * mStr;
-    let dip = t.recovery.depth * rec * (hard ? t.hardcore.recoveryScale : 1) * (trial?.recoveryScale ?? 1);
+    const sb = t.short.boost * pS;
+    const mb = t.major.boost * pM;
+    let dip = t.recovery.depth * pRec * (hard ? t.hardcore.recoveryScale : 1) * (trial?.recoveryScale ?? 1);
     if (endless) {
       const L = endlessLevel(this.spec, seconds, t);
       dip /= 1 + Math.max(0, L - endlessLevel(this.spec, 0, t));
@@ -784,7 +816,7 @@ export class DifficultyDirector {
     if (kind === 'trial') return false;
     const endless = kind === 'endless';
     const seconds = endless ? Math.max(0, ctx.endlessSeconds ?? 0) : Math.max(0, ctx.seconds);
-    const schedule = endless ? this.endlessSchedule() : this.runEvents;
+    const schedule = endless ? this.endlessSchedule() : this.arrivalSchedule();
     return schedule.between(seconds, seconds + leadSeconds).some((e) => e.kind === 'surge' && e.start > seconds && e.start <= seconds + leadSeconds);
   }
 

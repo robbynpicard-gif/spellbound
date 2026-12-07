@@ -9,14 +9,19 @@ import { simulate, typistAt, type RunReport } from '../src/difficulty/DirectorSi
 import { PressureController } from '../src/difficulty/PressureController';
 import { SPELL_POOL_SIZE, totalCharges, type SpellId } from '../src/gameplay/SpellManager';
 import {
-  ACADEMY_BASELINE_RULES, ACADEMY_RULES, apprenticeshipEndless, apprenticeshipRun, BOSS_LEVEL, learnedSpells, openingRun, runSegmentConfig, sandboxRunConfig, trialLevel, TRIALS,
+  ACADEMY_BASELINE_RULES, ACADEMY_D130_RULES, ACADEMY_RULES, apprenticeshipEndless, apprenticeshipRun, BOSS_LEVEL, learnedSpells, openingRun, runSegmentConfig, sandboxRunConfig, trialLevel, TRIALS,
   type Rules,
 } from '../src/typel/apprenticeship';
 import { arcaneTrialConfig, CROSSWIND } from '../src/typel/arcaneTrials';
 import { defaultSandboxSettings, sandboxPracticeConfig } from '../src/typel/practice';
 import { startingBank } from '../src/typel/progression';
 
-/** D-129 (owner decision) and D-130 (implementation): the Academy rebalance. Every number is Experimental. */
+/**
+ * D-129 (owner decision) and D-130 (implementation): the Academy rebalance. Every number is Experimental.
+ * D-131/D-132 retuned the economy (bank, drops) and the rhythm's rests and gaps: claims about D-130's own
+ * numbers now run against the frozen `'academy-d130'` profile; structural claims run against the live Academy.
+ * The D-132 spell loop has its own tests in `tests/spell-loop.test.ts`.
+ */
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
 /** A perfect bot that also casts Slow when the field is crowded (so charges are spent and restored by replay). */
@@ -64,7 +69,7 @@ describe('D-130 centralized tuning flows into every Academy encounter', () => {
       }
     }
     const endless = apprenticeshipEndless(ACADEMY_RULES, 5);
-    expect(endless.academy?.spellBank).toBe(8);
+    expect(endless.academy?.spellBank).toBe(ACADEMY_TUNING.spellBank);
     expect(endless.director?.rhythm).toBeDefined();
   });
 
@@ -105,6 +110,7 @@ describe('D-130 spell availability', () => {
     const others: DifficultyConfig[] = [
       arcadeCurve(['slow', 'fire']).config(1), apprenticeshipEndless('hardcore', 9), arcaneTrialConfig(CROSSWIND),
       sandboxPracticeConfig(defaultSandboxSettings()), sandboxRunConfig('normal', 3), runSegmentConfig('normal', 5, 5), runSegmentConfig(ACADEMY_BASELINE_RULES, 5, 5),
+      runSegmentConfig('hardcore', 5, 5),
     ];
     for (const c of others) {
       expect(c.academy ?? null).toBeNull();
@@ -114,7 +120,8 @@ describe('D-130 spell availability', () => {
 
   it('spell scrolls are substantially more common, and most common just before a major peak (seeded simulation)', () => {
     for (const trial of [3, 7]) {
-      const [b, a] = [ACADEMY_BASELINE_RULES, ACADEMY_RULES].map((r) => [11, 22].map((seed) => casting(r, trial, seed)));
+      // D-130's own claim, on its frozen profile (D-132 ties drops to the bank instead: tests/spell-loop.test.ts).
+      const [b, a] = [ACADEMY_BASELINE_RULES, ACADEMY_D130_RULES].map((r) => [11, 22].map((seed) => casting(r, trial, seed)));
       const rate = (rs: RunReport[]) => mean(rs.map((r) => r.spellScrolls.length / (r.seconds / 60)));
       expect(rate(a!)).toBeGreaterThan(rate(b!) * 1.6);
       // The director reports surges ahead deterministically, without consuming draws.
@@ -133,17 +140,21 @@ describe('D-130 independent charge limits', () => {
     return { ...base, requiredWords: 400, availableSpells: ['slow'] as SpellId[], spellDropChance: 1 };
   };
 
-  it('each learned spell holds up to eight charges, independently of the others', () => {
-    const e = new GameEngine({ config: bankConfig(true), seed: 3, words: WORDS, experimentalScoring: true, initialSpells: { slow: 12, barrier: 8, wind: 8, fire: 2 } });
-    expect(e.state.spells.slow).toBe(8);
-    expect(e.state.spells.barrier).toBe(8);
-    expect(e.state.spells.wind).toBe(8);
-    expect(totalCharges(e.state.spells)).toBe(26);
-    expect(e.spellBank).toBe(8);
+  const B = ACADEMY_TUNING.spellBank;
+
+  it('each learned spell holds up to its bank of charges, independently of the others', () => {
+    const e = new GameEngine({ config: bankConfig(true), seed: 3, words: WORDS, experimentalScoring: true, initialSpells: { slow: 12, barrier: B, wind: B, fire: 2 } });
+    expect(e.state.spells.slow).toBe(B);
+    expect(e.state.spells.barrier).toBe(B);
+    expect(e.state.spells.wind).toBe(B);
+    expect(totalCharges(e.state.spells)).toBe(3 * B + 2);
+    expect(e.spellBank).toBe(B);
+    // The frozen D-130 profile still holds eight.
+    expect(runSegmentConfig(ACADEMY_D130_RULES, 2, 5).academy?.spellBank).toBe(8);
   });
 
   it('a full spell fizzles its scroll for points, and slips never cost charges', () => {
-    const e = new GameEngine({ config: bankConfig(true), seed: 4, words: WORDS, experimentalScoring: true, initialSpells: { barrier: 8 } });
+    const e = new GameEngine({ config: bankConfig(true), seed: 4, words: WORDS, experimentalScoring: true, initialSpells: { barrier: B } });
     const results: boolean[] = [];
     e.events.on('spellCollected', ({ stored }) => results.push(stored));
     // Capture without casting until Slow is full and has fizzled a few times.
@@ -156,15 +167,15 @@ describe('D-130 independent charge limits', () => {
       if (ch) e.typeChar(ch);
       if (s.input === target.match) e.submit();
     }
-    expect(e.state.spells.slow).toBe(8);
-    expect(e.state.spells.barrier).toBe(8);
-    expect(results.slice(0, 8).every(Boolean)).toBe(true);
+    expect(e.state.spells.slow).toBe(B);
+    expect(e.state.spells.barrier).toBe(B);
+    expect(results.slice(0, B).every(Boolean)).toBe(true);
     expect(results.filter((r) => !r).length).toBeGreaterThanOrEqual(3);
     // A wrong Enter (the old pool would trim here) keeps every charge.
     for (const ch of 'qzqz') e.typeChar(ch);
     e.submit();
-    expect(e.state.spells.slow).toBe(8);
-    expect(e.state.spells.barrier).toBe(8);
+    expect(e.state.spells.slow).toBe(B);
+    expect(e.state.spells.barrier).toBe(B);
   });
 
   it('outside the Academy the shared pool still applies', () => {
@@ -200,7 +211,9 @@ describe('D-130 pressure rhythm', () => {
   });
 
   it('peaks are denser and faster, rests sparser and slower, than the shared events', () => {
-    const spec = runSegmentConfig(ACADEMY_RULES, 6, 8).director!;
+    // Same event timeline on both sides (eventGap 1), so each moment compares like with like.
+    const live = runSegmentConfig(ACADEMY_RULES, 6, 8).director!;
+    const spec = { ...live, rhythm: { ...live.rhythm!, eventGap: 1 } };
     const { rhythm: _r, ...plain } = spec;
     const [a, b] = [new DifficultyDirector(spec, 21, counts), new DifficultyDirector(plain, 21, counts)];
     let peaks = 0;
@@ -213,7 +226,8 @@ describe('D-130 pressure rhythm', () => {
         expect(x.fallScale).toBeLessThan(1);
         expect(x.extraWords).toBeGreaterThanOrEqual(y.extraWords);
       }
-      if (x.rest > 0.3) {
+      // The core of a rest (D-132's rests are shallower, so a short event overlapping its edge may net out).
+      if (x.rest > 0.6) {
         rests++;
         expect(x.spawnScale).toBeGreaterThan(y.spawnScale);
         expect(x.fallScale).toBeGreaterThan(1);
@@ -224,8 +238,9 @@ describe('D-130 pressure rhythm', () => {
   });
 
   it('battlefield difficulty rises against the D-128 baseline, and word lengths stay put (seeded simulation)', () => {
+    // D-130's claim on its frozen profile; D-132's rhythm is compared with D-130 in tests/spell-loop.test.ts.
     for (const trial of [2, 6]) {
-      const [b, a] = [ACADEMY_BASELINE_RULES, ACADEMY_RULES].map((r) => [11, 22].map((seed) => casting(r, trial, seed)));
+      const [b, a] = [ACADEMY_BASELINE_RULES, ACADEMY_D130_RULES].map((r) => [11, 22].map((seed) => casting(r, trial, seed)));
       const spm = (rs: RunReport[]) => mean(rs.map((r) => r.spawns.length / (r.seconds / 60)));
       const fall = (rs: RunReport[]) => mean(rs.flatMap((r) => r.spawns.map((s) => s.fallSeconds)));
       const len = (rs: RunReport[]) => mean(rs.flatMap((r) => r.spawns.map((s) => s.length)));
@@ -267,7 +282,7 @@ describe('D-130 bounded adaptation that respects spells', () => {
 describe('D-130 checkpoint restoration and encounter duration', () => {
   it('a checkpoint save resumes the bank, the rhythm and the field exactly', () => {
     const run = apprenticeshipRun(ACADEMY_RULES, 4);
-    const opts: EngineOptions = { config: run.segments[0]!.config, run, seed: 31, words: WORDS, experimentalScoring: true, initialSpells: { slow: 8, barrier: 8, wind: 5, fire: 3 } };
+    const opts: EngineOptions = { config: run.segments[0]!.config, run, seed: 31, words: WORDS, experimentalScoring: true, initialSpells: { slow: 4, barrier: 4, wind: 3, fire: 1 } };
     const live = new GameEngine(opts);
     let saved: { tick: number; commands: Command[]; state: string } | null = null;
     live.events.on('checkpoint', ({ segment }) => {

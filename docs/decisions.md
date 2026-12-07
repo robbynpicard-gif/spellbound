@@ -2000,3 +2000,41 @@ _2026-12-05 · Implementation record under the owner's D-129 assignment · Every
   - Without casting, the same typist suffers far more breaches than before, so spells are now needed. With casting, breaches mostly fall.
 - **Verification:** `tests/academy-rebalance.test.ts` (16 tests: tuning flow, spell availability, charge limits, rhythm, adaptation, checkpoint restoration, encounter duration), updated `tests/unified-difficulty.test.ts`, the full suite, and `tools/academy-rebalance-report.ts`. Not human-playtested.
 
+
+### D-131 — Academy difficulty rhythm: shorter lulls and the spell loop (2026-12-07)
+_2026-12-07 · Owner-approved design direction (owner brief "TypeL — Difficulty Rhythm, Spell Economy and Arcade 100", section 1, recorded in substance by the implementing session) · All numerical tuning Experimental · Refines D-129 · Preserves GAME-001, GAME-002, GAME-009, D-112, D-123_
+
+- Human playtesting shows the overall Academy difficulty is good, but the lulls between exciting moments are too long.
+- The most enjoyable play is currently in Endless, where frequent spellcasting depletes reserves and creates an incentive to actively seek new spell scrolls.
+- Make this a fundamental part of TypeL's general spell-enabled gameplay loop: **Pressure → Casting → Depletion → Seeking spell scrolls.**
+
+**Scope note (implementing session):** only section 1 of the brief reached the session; the sections its title names ("Spell Economy" and "Arcade 100") did not arrive. This entry records only what was received. D-132 applies the loop to the Academy (its apprenticeships and their Endless), the spell-enabled mode section 1 is about. Arcade, Arcane Trials and Practice are unchanged until the remaining sections arrive. **Recommended — not approved:** the owner should confirm this scope and send the missing sections.
+
+
+### D-132 — Implementing D-131: the spell loop in the Academy (2026-12-07)
+_2026-12-07 · Implementation record under the owner's D-131 direction · Every number: **Experimental** · Branch `dev/apprenticeship-prototype-20261119` · Report: `spell-loop-report-2026-12-07.md` · Supersedes, for the Academy, D-130's bank of 8, its rest shape and its drop rule_
+
+- **Central tuning** (`src/difficulty/AcademyTuning.ts`): `ACADEMY_TUNING` holds the live values. `ACADEMY_D130_TUNING` freezes D-130 for comparison, used by the new `'academy-d130'` rules (`ACADEMY_D130_RULES`, simulation and tests only).
+- **Pressure (shorter lulls):**
+  - **Event gaps:** the new `AcademyRhythm.eventGap` (0.7) brings pressure events and surges closer together in Learn, Master and the boss's short events. Endless keeps its own shrinking gaps.
+  - **Rests:** the rest after a surge is a short breath: stretch 1.25× (was 2×), spawn up to 40 % slower (was 60 %), fall up to 12 % slower (was 22 %), 1 fewer scroll together (was 2).
+  - **Peaks:** slightly softer than D-130, spawn compression ×1.6 (was 1.8) and falls up to 14 % faster (was 18 %). This keeps the overall difficulty the owner liked, since peaks now come more often.
+  - **Word lengths:** the Director keeps two timelines from the same seed. The denser one drives arrivals, fall speed, the event shown and `surgeAhead`. Word-length pressure, the mix and planned lengths still read the original timeline, so they are identical with or without `eventGap` (tested).
+- **Casting → depletion:** each learned spell holds up to **4** charges (was 8), so a few casts empty it. Starting banks (3 of the taught spell, 1 of others) fit unchanged.
+- **Seeking:** still one seeded draw per spawn, so replays line up (`GameEngine.spawn`, `bankEmptiness`, `scrollWeights`).
+  - **Base chance:** 0.12 per spawn with a full bank, rising linearly to 0.24 when every learned spell is empty (`depletionDropBonus` 0.12).
+  - **After a surge:** at least 0.35 during the rest that follows it (`postSurgeDropChance`), but only while some learned spell has room.
+  - **Before a surge:** at least 0.35 in the 5 s before it (`preSurgeDropChance`; D-129 asked for scrolls before peaks; was 0.50 / 7 s).
+  - **Which spell:** a full spell is drawn at 0.2× its usual weight (`fullSpellWeight`), so scrolls mostly refill what was spent. With everything full, plain weights apply and the scroll fizzles for points as before.
+  - These rules read only charges the shelf shows; word generation is untouched (D-058).
+- **Player-facing:** the shelf reads "up to 4 each" (from the engine). The Codex's "Spell charges" rule describes the loop.
+- **Saves:** run ruleset `run-7`. D-130 checkpoints are discarded rather than replayed under new rules, and Academy records start a new table.
+- **Simulation tooling:** `DirectorSimulation` gains a seeking typist (`Typist.seeks`, `seekTarget`), `bankFill`, per-sample `bankFill`/`emptySpells` and `RunReport.fizzles`. The new `tools/spell-loop-report.ts` measures lulls and the loop.
+- **Results** (4 seeds, casting and seeking typist; see the report):
+  - **Lulls:** mean 5.8 → 3.6 s, longest (p90) 9 → 6 s, time in lulls 49 % → 36 %.
+  - **Difficulty:** clear rates unchanged in every row except Exam 9 at 60 WPM (25 % → 50 %).
+  - **Late exams:** 5–20 % more casts and fewer fizzled scrolls.
+  - **Early exams:** the synthetic typist rarely needs spells in Exams 1–3, so it barely casts there. Human playtest needed (Q-38).
+- **Unchanged:** the Opening Trial (spell-free, no rhythm), spell effects, scoring, progression, adaptation bounds and spell relief, encounter lengths, Arcade (Casual and Ranked), Arcane Trials and Practice.
+- **Verification:** `tests/spell-loop.test.ts` (11 tests), the updated `tests/academy-rebalance.test.ts` (D-130 claims now checked on its frozen profile), the full suite (`npm run check`), and `tools/spell-loop-report.ts`. Not human-playtested.
+
