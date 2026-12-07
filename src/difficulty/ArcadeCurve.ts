@@ -62,6 +62,8 @@ export interface ArcadeTuning {
    * (interpolated linearly, all nonzero). Null = the classic weights and chance (D-128).
    */
   spells: { dropChance: number; start: Readonly<Record<SpellId, number>>; end: Readonly<Record<SpellId, number>> } | null;
+  /** D-136: charges each spell may hold on its own (owner: 8 per spell). Null = the shared pool (D-128 profile). */
+  spellBank?: number | null;
 }
 
 /** D-128 as merged (2026-12-04): 30-level ramp, then +2 % per level, no end. Frozen for comparison only. */
@@ -108,6 +110,7 @@ export const ARCADE_TUNING: ArcadeTuning = {
   },
   openingWords: 3,
   variation: { spawn: 0.18, fall: 0.1, periods: [23, 9] },
+  spellBank: 8,
   spells: {
     dropChance: 0.144,
     // Owner-proposed shares (D-133), in the canonical Academy order.
@@ -234,7 +237,7 @@ export function arcadeLevelConfig(level: number, spells: readonly SpellId[], t: 
     escalation: null,
   }]);
   const weights2 = arcadeSpellWeights(level, t);
-  return { ...config!, level, ...(weights2 ? { spellDropWeights: weights2 } : {}) };
+  return { ...config!, level, ...(weights2 ? { spellDropWeights: weights2 } : {}), ...(t.spellBank ? { spellBank: t.spellBank } : {}) };
 }
 
 /** What the engine needs to run the curve. */

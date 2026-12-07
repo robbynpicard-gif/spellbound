@@ -7,7 +7,7 @@ import {
   arcadeVariation, shareAtMost, type ArcadeTuning,
 } from '../src/difficulty/ArcadeCurve';
 import type { SpellId } from '../src/gameplay/SpellManager';
-import { SPELL_ORDER } from '../src/typel/apprenticeship';
+import { apprenticeshipEndless, SPELL_ORDER } from '../src/typel/apprenticeship';
 import { arcadeLine } from '../src/typel/arcadeHud';
 
 /** D-133 (owner brief §2) and D-135 (implementation): Casual Arcade — The Hundred Levels. Every number is Experimental. */
@@ -194,8 +194,44 @@ describe('D-135 the battlefield is continuous across levels, and level 100 ends 
 
 describe('D-135 records and other modes', () => {
   it('records use a new table; Ranked keeps its prototype profile', () => {
-    expect(app).toMatch(/'arcade:casual:hundred-1'/);
+    expect(app).toMatch(/'arcade:casual:hundred-2'/);
     expect(app).toMatch(/apprenticeshipEndless\('hardcore', 9, spells\)/);
     expect(app).toMatch(/'arcade:ranked:prototype'/);
+  });
+});
+
+describe('D-136: Arcade holds up to 8 charges per spell', () => {
+  const all = [...SPELL_ORDER] as SpellId[];
+
+  it('every level carries an 8-per-spell bank; the frozen D-128 profile and Ranked keep the shared pool', () => {
+    const curve = arcadeCurve(all);
+    for (const level of [1, 2, 37, 99, 100]) expect(curve.config(level).spellBank).toBe(8);
+    expect(arcadeLevelConfig(5, all, ARCADE_D128_TUNING).spellBank ?? null).toBeNull();
+    expect(apprenticeshipEndless('hardcore', 9, all).spellBank ?? null).toBeNull();
+  });
+
+  it('fills each spell to 8 independently, fizzles the ninth, and never trims on a slip', () => {
+    const curve = arcadeCurve(all);
+    const config = { ...curve.config(1), instabilityPerMiss: 0, availableSpells: ['slow', 'barrier'] as SpellId[], spellDropChance: 1, spellDropWeights: { slow: 1, barrier: 1 } };
+    const e = new GameEngine({ config, arcade: curve, words: WORDS, seed: 7, experimentalScoring: true });
+    expect(e.spellBank).toBe(8);
+    let fizzles = 0;
+    e.events.on('spellCollected', ({ stored }) => { if (!stored) fizzles++; });
+    for (let i = 0; i < 60 * 900 && (fizzles < 4 || e.state.spells.slow < 8 || e.state.spells.barrier < 8) && e.status === 'playing'; i++) {
+      e.step();
+      if (i % 3) continue;
+      const s = e.state;
+      const t = [...s.words].sort((a, b) => b.y - a.y)[0];
+      if (!t) continue;
+      const ch = t.match[s.input.length];
+      if (ch) e.typeChar(ch);
+      if (s.input === t.match) e.submit();
+    }
+    expect(e.state.spells.slow).toBe(8);
+    expect(e.state.spells.barrier).toBe(8);
+    expect(fizzles).toBeGreaterThanOrEqual(4);
+    for (const ch of 'qzqz') e.typeChar(ch);
+    e.submit();
+    expect(e.state.spells.slow + e.state.spells.barrier).toBe(16);
   });
 });
