@@ -85,7 +85,7 @@ describe('Unified Academy (D-127/D-128)', () => {
   });
 });
 
-describe('Casual Arcade universal curve (D-127/D-128)', () => {
+describe('Casual Arcade universal curve (D-127/D-128; now The Hundred Levels, D-135)', () => {
   it('cumulative score thresholds rise and map back to levels', () => {
     expect(arcadeThreshold(1)).toBe(0);
     expect(arcadeThreshold(2)).toBe(ARCADE_TUNING.firstStep);
@@ -101,7 +101,7 @@ describe('Casual Arcade universal curve (D-127/D-128)', () => {
 
   it('pressure only ever increases with level, and never past the readability floors', () => {
     let prev = arcadePace(1);
-    for (let l = 2; l <= 120; l++) {
+    for (let l = 2; l <= (ARCADE_TUNING.maxLevel ?? 120); l++) {
       const p = arcadePace(l);
       expect(p.demandWpm).toBeGreaterThan(prev.demandWpm);
       expect(p.fallSeconds).toBeLessThanOrEqual(prev.fallSeconds);
@@ -140,7 +140,7 @@ describe('Casual Arcade universal curve (D-127/D-128)', () => {
   });
 
   it('the engine climbs a level when the score crosses its threshold, deterministically', () => {
-    const tuning = { ...ARCADE_TUNING, firstStep: 40, stepGrowth: 1.1 };
+    const tuning = { ...ARCADE_TUNING, firstStep: 40, stepGrowth: 1.1, stepIncrement: 0 };
     const play = () => {
       const curve = arcadeCurve([], tuning);
       const e = new GameEngine({ config: curve.config(1), arcade: curve, words: WORDS, seed: 7, experimentalScoring: true });

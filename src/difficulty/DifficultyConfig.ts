@@ -44,6 +44,11 @@ export interface DifficultyConfig {
   /** Chance (0–1) that a newly spawned word carries a spell scroll. */
   spellDropChance: number;
   /**
+   * D-135: which spell a scroll carries, as relative weights (only spells in
+   * `availableSpells` count). Absent = the registry's weights. Arcade sets it.
+   */
+  spellDropWeights?: Partial<Record<SpellId, number>> | null;
+  /**
    * Highest word complexity allowed (see wordComplexity: rare letters,
    * consonant clusters, names). Omit for no limit. Early levels keep this low.
    */
@@ -180,6 +185,14 @@ export function validateLevels(data: unknown): DifficultyConfig[] {
     else for (const id of raw.availableSpells) if (!isSpellId(id)) fail(`unknown spell "${String(id)}"`);
     if (!isNum(raw.spellDropChance) || raw.spellDropChance < 0 || raw.spellDropChance > 1)
       fail('spellDropChance must be between 0 and 1');
+    if (raw.spellDropWeights !== undefined && raw.spellDropWeights !== null) {
+      const w = raw.spellDropWeights as Record<string, unknown>;
+      if (typeof w !== 'object') fail('spellDropWeights must be an object');
+      else for (const [id, v] of Object.entries(w)) {
+        if (!isSpellId(id)) fail(`unknown spell "${id}" in spellDropWeights`);
+        if (!isNum(v) || (v as number) < 0) fail(`spellDropWeights.${id} must be a number ≥ 0`);
+      }
+    }
     if (raw.maxComplexity !== undefined && raw.maxComplexity !== null && (!isNum(raw.maxComplexity) || raw.maxComplexity < 0))
       fail('maxComplexity must be a number ≥ 0');
     if (raw.introducesSpell !== undefined && raw.introducesSpell !== null) {

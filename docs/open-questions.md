@@ -153,11 +153,25 @@ Questions for the owner's first play of the Crosswind Trial:
 **Q-38 · Spell loop playtest checks** (D-131, D-132)
 - Are the lulls now short enough, or too short? Events and surges are about 30 % closer together, and the breath after a surge lasts about 1.25× the old recovery.
 - Does the loop read in play: do players notice an empty shelf and go after scrolls in the breath after a surge? Should a scroll for an empty spell look different on the field? (Not built.)
-- Is 4 charges per spell right? It supersedes Q-37's question about 8.
+- Is 4 charges per spell right? Superseded: D-133 kept 8 (see Q-39).
 - Early apprenticeships (1–3): the synthetic typist rarely needs a spell there, so it barely casts. Do human players cast enough there to reach depletion, or should early pressure peaks lean harder on spells?
-- Scope (D-131): only section 1 of the owner's brief arrived. Should the loop also shape Arcade, Arcane Trials or Practice? The brief's "Spell Economy" and "Arcade 100" sections are still awaited.
+
+**Q-39 · Academy spell loop with the 8-charge bank** (D-133, D-134)
+- Do human players now cast about every 10–15 s of engaged play? The synthetic typist does from Exam 7 (every 7–11 s) but not in Exams 1–5.
+- Stockpiling: in Exams 1–3 the synthetic bank sits ≥ 75 % full most of the time and most claimed scrolls fizzle. If human play shows the same, which lever should come first: a smaller early bank, sharper early peaks, or a lower drop chance while full? (D-132's tested engine options are still available.)
+- Are the lulls short enough now (mean about 3.6 s), and are the shorter, shallower recoveries still a breath?
+- Is a 5 s post-cast relief and an 800 ms idle pause right within the owner's ranges?
+
+**Q-40 · The Hundred Levels playtest checks** (D-133, D-135)
+- Do the thresholds (5,000 + 250 per level) pace a run well? Simulated typists spend about 0.3–1.5 minutes per level, and runs last 27–44 minutes. Is that too long for an arcade run?
+- Is level 100 out of reach but the climb still motivating? Simulated typists: 120 WPM reach about level 55, and 240 WPM about level 92.
+- Arcade keeps the shared charge pool (8 → 12) with all eight spells. Simulated casting is low (0.7–2.3 per minute). Should Arcade use per-spell banks like the Academy?
+- Readability at levels 80–100 (fall times 3–5 s, up to 15–16 scrolls on the field).
+- Do the in-level swells (±18 % arrivals, ±10 % descent) read as organic?
 
 ## Resolved
+
+- **Q-38 scope · Should the loop shape modes beyond the Academy?** Resolved by D-133: the loop is general to spell-enabled play. Arcade was redesigned as The Hundred Levels; Ranked, Arcane Trials and Practice stay unchanged.
 
 - **Q-29 · Should Arcane Trials adapt?** Fixed, seeded authored difficulty is the baseline; adaptation stays experimental (D-121).
 - **Q-30 · Who should the Crosswind Trial stop?** 90 WPM is the initial calibration reference, not a requirement; challenge tiers deferred (D-121).

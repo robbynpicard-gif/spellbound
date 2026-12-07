@@ -42,7 +42,7 @@ by anything.
 | Progress, records, Runes, settings storage (schema v2: D-115 apprenticeship order, migrated by spell; `unlockAll`, `spellCaps` options) | `src/typel/prefs.ts` (`typel.progress.v1`), `src/typel/progression.ts`, `src/storage/legacyKeys.ts` | Live | Implemented, Verified (migration functions) | `tests/legacyKeys.test.ts`, `tests/academy-progression.test.ts` | D-099, D-118 |
 | Scoring: letters × 10 × Combo × Rush (All-In removed from play by D-115; multiplier plumbing stays at 1) | `src/gameplay/ScoringSystem.ts` (`arcaneScore`), `GameEngine.ts` (`experimentalScoring`) | Live | Implemented, Verified | `tests/PreviewScoring.test.ts`, `tests/canonical-spells.test.ts` | D-059, D-061, D-084, D-115 |
 | Arcane Rush (player text renamed in D-111; code identifiers still say Volley until M1b) | `src/gameplay/ArcaneVolley.ts`, `src/gameplay/TemporalFlow.ts` | Live | Implemented, Experimental thresholds | `src/gameplay/ArcaneVolley.test.ts`, `src/gameplay/TemporalFlow.test.ts` | D-059, D-060, D-067–D-072, D-086 |
-| Shared charge pool (8 → 12 with clean captures) everywhere except the Academy; **Academy: each spell holds up to 4 independently (D-132; D-130 had 8; `DifficultyConfig.academy.spellBank`)**; optional D-115 per-spell caps (`SPELL_CAP_CANDIDATES`, Options toggle, off by default) | `src/gameplay/SpellManager.ts`, `GameEngine.ts` `shrinkPool`, `collect`, `spellBank` | Live | Implemented, Verified; caps and bank Experimental | `tests/spells.test.ts`, `tests/canonical-spells.test.ts`, `tests/academy-rebalance.test.ts`, `tests/spell-loop.test.ts` | D-048, D-057, D-115, D-129, D-130, D-132 |
+| Shared charge pool (8 → 12 with clean captures) everywhere except the Academy; **Academy: each spell holds up to 8 independently (D-130, kept by D-134; D-132 briefly had 4; `DifficultyConfig.academy.spellBank`)**; optional D-115 per-spell caps (`SPELL_CAP_CANDIDATES`, Options toggle, off by default) | `src/gameplay/SpellManager.ts`, `GameEngine.ts` `shrinkPool`, `collect`, `spellBank` | Live | Implemented, Verified; caps and bank Experimental | `tests/spells.test.ts`, `tests/canonical-spells.test.ts`, `tests/academy-rebalance.test.ts`, `tests/spell-loop.test.ts` | D-048, D-057, D-115, D-129, D-130, D-132, D-134 |
 | Spell effects: the eight D-115 identities, order Slow, Barrier, Wind, Fire, Ice, Shock, Alter, Harvest | `src/spells/SpellRegistry.ts`, `GameEngine.ts` (`BARRIER_TUNING`, `WIND_TUNING`, `windGust`, `burnAllWords`, `chainLightning`, `transmute`, `harvestAll`), rule text in `src/data/spells.json` | Live | Implemented, Verified; values Experimental | `tests/canonical-spells.test.ts`, `tests/spells.test.ts`, `tests/typel-prototype.test.ts` | D-077, D-079, D-080, D-085, D-115, D-118 |
 | Fire Combustion Chain (zero points), Shock chain (guaranteed cluster, diminishing uncapped jumps) | `src/gameplay/SpellChains.ts` (`FIRE_TUNING`, `SHOCK_TUNING`) | Live | Implemented, Verified; values Experimental | `tests/typel-prototype.test.ts`, `tests/canonical-spells.test.ts` | D-079, D-080, D-115, D-118 |
 | Ward; Wind scars and All-In wager **removed from play** (D-115); `WardScar.ts` kept for the legacy campaign and old saves | `src/gameplay/WardScar.ts`, `src/gameplay/InstabilityManager.ts` | Live (Ward only) | Ward Implemented; All-In Superseded (D-115) | `tests/wind-apprenticeship.test.ts` | D-083, D-084, D-115 |
@@ -116,8 +116,8 @@ by anything.
   - `ACADEMY_RULES`, `ACADEMY_PACE`, `withHardcorePace`, `classicFor` and `endlessFor` in `src/typel/apprenticeship.ts`;
   - the optional `DirectorSpec.pace` (spawn and fall multipliers) in `src/difficulty/DifficultyDirector.ts`;
   - in `src/typel/app.ts`, `showApprenticeship`, `launchOpening`, `launchRun` and `enterEndless` always use `ACADEMY_RULES`, with no Hardcore switch;
-  - the run ruleset was `run-5`; it became `run-6` (D-130) and is now `run-7` (D-132) (`src/typel/runSave.ts`).
-- **Casual Arcade curve:**
+  - the run ruleset was `run-5`; it became `run-6` (D-130), `run-7` (D-132) and is now `run-8` (D-134) (`src/typel/runSave.ts`).
+- **Casual Arcade curve** (superseded by The Hundred Levels, D-135; kept as `ARCADE_D128_TUNING`):
   - `ARCADE_TUNING`, `arcadeThreshold`, `arcadeLevelFor`, `arcadePace`, `arcadeLengthWeights`, `arcadeLevelConfig` and `arcadeCurve` in `src/difficulty/ArcadeCurve.ts`;
   - the engine's `arcade` option, `arcadeLevel` getter and `arcadeLevelChanged` event (`src/core/GameEngine.ts`, `src/core/GameEvents.ts`);
   - the HUD level line and level-up flourish in `src/typel/render/PlayScene.ts` (`PlaySetup.arcade`);
@@ -147,8 +147,9 @@ by anything.
 - **Simulation:** `tools/academy-rebalance-report.ts`.
 - **Report:** `academy-rebalance-report-2026-12-05.md`.
 
-## Spell loop (D-131)
-**Implemented (D-132); Verified by tests and seeded simulation; values Experimental; not human-playtested. Not deployed until the preview stamp shows the commit.**
+## Spell loop (D-131, D-133)
+**Implemented (D-132, re-tuned by D-134); Verified by tests and seeded simulation; values Experimental; not human-playtested. D-132 was preview verified at `7f6defd`; D-134 is deployed with D-135.**
+- **D-134 live values:** the bank holds 8 per spell; supply is a steady 0.22 per spawn with 0.32 in the 5 s before a surge; recovery stretch is 1.0, spawn +25 %, fall +8 %, −1 scroll; relief 5 s; idle 800 ms; peaks ×1.6 / 14 % / ×1.5; `eventGap` 0.7. D-132's need-driven rules are engine capabilities, off in play. `ACADEMY_D132_TUNING` and `'academy-d132'` are frozen for comparison. Saves use `run-8`.
 - **Tuning:** `ACADEMY_TUNING` (live) and `ACADEMY_D130_TUNING` (frozen comparison) in `src/difficulty/AcademyTuning.ts`. `ACADEMY_D130_RULES` (`'academy-d130'`) in `src/typel/apprenticeship.ts` builds the comparison profile.
 - **Pressure:** `AcademyRhythm.eventGap`. In `src/difficulty/DifficultyDirector.ts`, `rhythmEvents` and `arrivalSchedule` give a denser timeline that drives arrivals, fall, the event label and `surgeAhead`. `strengths` and `effects` keep word-length pressure on `runEvents`.
 - **Economy** (`src/core/GameEngine.ts`):
@@ -156,10 +157,29 @@ by anything.
   - `bankEmptiness`;
   - `scrollWeights`, where full spells are drawn at `fullSpellWeight`.
   - The rules live on `DifficultyConfig.academy` (`depletionDropBonus`, `postSurgeDropChance`, `fullSpellWeight`, validated by `validateAcademyRules`).
-- **Player-facing:** the Codex rule "Spell charges" (`src/typel/app.ts`) and the shelf's "up to 4 each".
-- **Saves:** run ruleset `run-7`.
-- **Unchanged:** the Opening Trial, Arcade, Arcane Trials, Practice, spell effects, scoring and adaptation.
+- **Player-facing:** the Codex rule "Spell charges" (`src/typel/app.ts`) and the shelf's "up to 8 each" (from the engine's bank).
+- **Saves:** run ruleset `run-8` (D-134).
+- **Unchanged:** the Opening Trial, Arcane Trials, Practice, spell effects, scoring and adaptation bounds.
 - **Tests:** `tests/spell-loop.test.ts`; `tests/academy-rebalance.test.ts` (D-130 claims on the frozen profile).
 - **Simulation:** `tools/spell-loop-report.ts` (seeking typist: `Typist.seeks`, `seekTarget`, `bankFill` in `src/difficulty/DirectorSimulation.ts`).
-- **Report:** `spell-loop-report-2026-12-07.md`.
+- **Reports:** `spell-loop-report-2026-12-07.md` (D-132), `difficulty-rhythm-and-arcade-report-2026-12-07.md` (D-134).
+
+## Casual Arcade — The Hundred Levels (D-133)
+**Implemented (D-135); Verified by tests and seeded simulation; values Experimental; not human-playtested.**
+- **Curve:** `ARCADE_TUNING` (`maxLevel`, `stepIncrement`, `variation` and `spells` fields), `arcadeThreshold`, `arcadeLevelFor`, `arcadeSpellWeights`, `arcadeVariation`, `arcadePace`, `arcadeLevelConfig` and `arcadeCurve` in `src/difficulty/ArcadeCurve.ts`. `ARCADE_D128_TUNING` is the frozen comparison.
+- **Engine** (`src/core/GameEngine.ts`):
+  - `pace` applies the in-level variation;
+  - `scrollWeights` reads `DifficultyConfig.spellDropWeights`;
+  - `spawn` gives Arcade scrolls fair landing and no overtaking;
+  - `syncArcadeLevel` and `syncArcadeTo` handle level changes and victory;
+  - getters `arcadeLevel` (with `maxLevel`) and `arcadeMaxLevel`; event `arcadeCleared` (`src/core/GameEvents.ts`).
+- **Config:** `spellDropWeights` in `src/difficulty/DifficultyConfig.ts` (validated).
+- **Player-facing:**
+  - the HUD line `arcadeLine` (`src/typel/arcadeHud.ts`) and the level-up flourish (`src/typel/render/PlayScene.ts`);
+  - `showArcade` and `startArcade` in `src/typel/app.ts`: all eight spells, the record key `arcade:casual:hundred-1` and the victory screen;
+  - the Codex rule "The Hundred Levels".
+- **Unchanged:** Ranked Arcade (`apprenticeshipEndless('hardcore', 9)`), Arcane Trials and Practice.
+- **Tests:** `tests/arcade-hundred.test.ts`; `tests/unified-difficulty.test.ts`.
+- **Simulation:** `tools/arcade-hundred-report.ts`. The simulation harness gains an `onEngine` hook and `RunReport.spellScrollsLost`.
+- **Report:** `difficulty-rhythm-and-arcade-report-2026-12-07.md`.
 

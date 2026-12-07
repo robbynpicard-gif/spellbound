@@ -1,12 +1,12 @@
 /**
- * D-132 report: the spell loop (Pressure → Casting → Depletion → Seeking).
+ * D-132/D-134 report: the spell loop (Pressure → Casting → Depletion → Seeking → Replenishment).
  *
  * Seeded simulations of the REAL engine. The synthetic typist casts learned
  * spells by the documented `castDecision` policy and, when its bank is at most
  * half full, seeks spell scrolls (`seekTarget`). The pressure controller is on,
  * as in play. Each apprenticeship starts with its real starting bank.
  *
- * Compares the D-130 Academy (`'academy-d130'`) with the current Academy
+ * Compares the D-130 Academy (`'academy-d130'`) with the current Academy (D-134)
  * (`'academy'`), and shows the Academy's Endless (first three minutes) as the
  * owner's reference for the loop.
  *
@@ -44,6 +44,14 @@ export function lulls(r: RunReport): number[] {
 
 export interface LoopSummary {
   cleared: number;
+  capturesPerMin: number;
+  /** Scrolls that stored a charge or fizzled, and spell scrolls lost to the Ward, per minute. */
+  acquiredPerMin: number;
+  lostScrollsPerMin: number;
+  /** Share of time the learned bank was at least 75 % full (stockpiling). */
+  stockShare: number;
+  /** Low-pressure stretches (lulls) per minute. */
+  lullsPerMin: number;
   minutes: number;
   meanLull: number;
   p90Lull: number;
@@ -66,6 +74,11 @@ export function summarizeLoop(runs: RunReport[]): LoopSummary {
   const step = (r: RunReport) => (r.timeline.length > 1 ? r.timeline[1]!.t - r.timeline[0]!.t : 0.5);
   return {
     cleared: runs.filter((r) => r.status === 'won').length / runs.length,
+    capturesPerMin: per((r) => r.captured),
+    acquiredPerMin: per((r) => r.spellsCollected.length),
+    lostScrollsPerMin: per((r) => r.spellScrollsLost),
+    stockShare: fills.length ? fills.filter((v) => v >= 0.75).length / fills.length : NaN,
+    lullsPerMin: per((r) => lulls(r).length),
     minutes: mean(runs.map((r) => r.seconds / 60)),
     meanLull: mean(all),
     p90Lull: percentile(all, 0.9),
@@ -97,25 +110,34 @@ export function runEndless(rules: Rules, trial: number, wpm: number, seed: numbe
   });
 }
 
-const row = (label: string, b: LoopSummary, a: LoopSummary) =>
-  `| ${label} | ${f(b.cleared * 100, 0)}% → ${f(a.cleared * 100, 0)}% | ${f(b.minutes)} → ${f(a.minutes)} | ${f(b.meanLull)} → ${f(a.meanLull)} | ${f(b.p90Lull)} → ${f(a.p90Lull)} | ${f(b.lullShare * 100, 0)}% → ${f(a.lullShare * 100, 0)}% | ${f(b.castsPerMin)} → ${f(a.castsPerMin)} | ${f(b.collectedPerMin)} → ${f(a.collectedPerMin)} | ${f(b.fizzleShare * 100, 0)}% → ${f(a.fizzleShare * 100, 0)}% | ${f(b.meanFill * 100, 0)}% → ${f(a.meanFill * 100, 0)}% | ${f(b.emptyShare * 100, 0)}% → ${f(a.emptyShare * 100, 0)}% | ${f(b.breaches, 1)} → ${f(a.breaches, 1)} |`;
+const pct = (v: number) => `${f(v * 100, 0)}%`;
+const pair = (b: number, a: number, g: (v: number) => string) => `${g(b)} → ${g(a)}`;
+const row = (label: string, b: LoopSummary, a: LoopSummary) => [
+  label, pair(b.cleared, a.cleared, pct), pair(b.minutes, a.minutes, (v) => f(v)),
+  pair(b.lullsPerMin, a.lullsPerMin, (v) => f(v)), pair(b.meanLull, a.meanLull, (v) => f(v)), pair(b.p90Lull, a.p90Lull, (v) => f(v)), pair(b.lullShare, a.lullShare, pct),
+  pair(b.capturesPerMin, a.capturesPerMin, (v) => f(v, 0)), pair(b.castsPerMin, a.castsPerMin, (v) => f(v)), pair(b.acquiredPerMin, a.acquiredPerMin, (v) => f(v)),
+  pair(b.fizzleShare, a.fizzleShare, pct), pair(b.lostScrollsPerMin, a.lostScrollsPerMin, (v) => f(v)),
+  pair(b.emptyShare, a.emptyShare, pct), pair(b.lowShare, a.lowShare, pct), pair(b.stockShare, a.stockShare, pct), pair(b.breaches, a.breaches, (v) => f(v)),
+].join(' | ').replace(/^/, '| ').concat(' |');
 
-const HEADER = '| Exam · WPM | Cleared | Minutes | Mean lull s | Longest lulls (p90) s | Time in lulls | Casts/min | Charges gained/min | Scrolls that fizzled | Mean bank fill | Time with a learned spell empty | Breaches |\n|---|---|---|---|---|---|---|---|---|---|---|---|';
+const HEADER = '| Exam · WPM | Cleared | Minutes | Lulls/min | Mean lull s | p90 lull s | Time in lulls | Captures/min | Casts/min | Scrolls claimed/min | Claimed for a full spell | Spell scrolls lost/min | Time a learned spell is empty | Time bank ≤ 25 % | Time bank ≥ 75 % | Breaches |\n' + '|---'.repeat(16) + '|';
+
+export const BASELINE: Rules = ACADEMY_D130_RULES;
 
 if (import.meta.main) {
-  console.log(`## Academy apprenticeships: D-130 → D-132 (${SEEDS.length} seeds, casting and seeking typist, controller on)\n`);
+  console.log(`## Academy apprenticeships: D-130 → current (${SEEDS.length} seeds, casting and seeking typist, controller on)\n`);
   console.log(HEADER);
   for (const trial of TRIALS_SHOWN)
     for (const wpm of SPEEDS) {
-      const [b, a] = [ACADEMY_D130_RULES, ACADEMY_RULES].map((rules) => summarizeLoop(SEEDS.map((seed) => runLoop(rules, trial, wpm, seed))));
+      const [b, a] = [BASELINE, ACADEMY_RULES].map((rules) => summarizeLoop(SEEDS.map((seed) => runLoop(rules, trial, wpm, seed))));
       console.log(row(`${trial} · ${wpm}`, b!, a!));
       console.error(`trial ${trial} @ ${wpm} done`);
     }
-  console.log(`\n## Reference: the Academy's Endless, first 3 minutes: D-130 → D-132\n`);
+  console.log(`\n## Reference: the Academy's Endless, first 3 minutes: D-130 → current\n`);
   console.log(HEADER);
   for (const trial of TRIALS_SHOWN.filter((t) => t >= 3))
     for (const wpm of SPEEDS.slice(1, 3)) {
-      const [b, a] = [ACADEMY_D130_RULES, ACADEMY_RULES].map((rules) => summarizeLoop(SEEDS.map((seed) => runEndless(rules, trial, wpm, seed))));
+      const [b, a] = [BASELINE, ACADEMY_RULES].map((rules) => summarizeLoop(SEEDS.map((seed) => runEndless(rules, trial, wpm, seed))));
       console.log(row(`${trial} · ${wpm}`, b!, a!));
     }
 }

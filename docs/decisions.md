@@ -2038,3 +2038,104 @@ _2026-12-07 · Implementation record under the owner's D-131 direction · Every 
 - **Unchanged:** the Opening Trial (spell-free, no rhythm), spell effects, scoring, progression, adaptation bounds and spell relief, encounter lengths, Arcade (Casual and Ranked), Arcane Trials and Practice.
 - **Verification:** `tests/spell-loop.test.ts` (11 tests), the updated `tests/academy-rebalance.test.ts` (D-130 claims now checked on its frozen profile), the full suite (`npm run check`), and `tools/spell-loop-report.ts`. Not human-playtested.
 
+
+### D-133 — Difficulty rhythm, spell economy and Arcade — The Hundred Levels (2026-12-07)
+_2026-12-07 · Owner-approved (owner brief "TypeL — Difficulty Rhythm, Spell Economy and Arcade 100", received in full; recorded in substance) · All numerical tuning Experimental · Completes D-131 (which recorded only §1's opening) · Supersedes D-127's Casual Arcade curve · Preserves GAME-001, GAME-002, GAME-009, D-107, D-108, D-115, D-123_
+
+**Philosophy:** *Easy to type. Hard to keep up. Magic to survive. Satisfying to master.*
+
+**1 · Academy difficulty refinement.**
+- **Problem and model:** the overall Academy difficulty is good, but the lulls between exciting moments are too long. Make Endless's loop fundamental to spell-enabled play: **Pressure → Casting → Depletion → Seeking spell scrolls → Replenishment → Pressure.**
+- **Initial experiments:**
+  - recovery duration ×1.0 (was 2.0);
+  - recovery spawn-interval increase 20–30 % (was 60 %);
+  - recovery fall-time increase 5–10 % (was 22 %);
+  - recovery active-scroll reduction at most 1 (was 2);
+  - post-cast adaptive relief 4–6 s (was 8);
+  - post-clear idle pause 0.65–0.9 s (was 1.6).
+- **Pressure:** more frequent meaningful peaks without substantially higher maximum intensity. Preserve vocabulary progression, encounter lengths and overall difficulty as closely as possible. Favour recovery earned through typing and spells over prolonged artificial recovery.
+- **Spell supply:** a more consistent supply instead of excessive pre-surge replenishment. Encourage frequent casting (initially about one cast every 10–15 s of engaged play) without mandatory casts. Players should regularly run low and value new scrolls. No guaranteed emergency drops or artificial depletion.
+- **Bank:** retain existing capacity initially, and measure whether stockpiling undermines the loop.
+- **Opening Trial:** stays spell-free.
+
+**2 · Arcade — The Hundred Levels** (replaces the Casual Arcade curve).
+- **Levels:** exactly 100. All eight spells from level 1, independent of Academy progress; charges only from scroll captures.
+- **Score:** each level has a point requirement, and cumulative score advances (several levels at once where legitimate). Show the current level, the next requirement and progress toward it.
+- **Continuity:** the battlefield is continuous, with no Ward restoration, clearing, spell refill, Combo or Rush reset at transitions. No adaptation.
+- **Ending:** level 100 should be practically impossible even for an exceptional typist. Clearing it is an exceptional victory; losing the Ward ends the run.
+- **Difficulty:** one linear baseline over all 100 levels (replacing the 30-level ramp and later escalation), with bounded, seeded variation of spawn frequency and descent within each level.
+- **Words:** D-123 continues. Early levels are mostly short words, longer words grow gradually, and short words stay meaningful at level 100. Coordinate vocabulary, spawn, descent and density. Preserve readability, avoid unavoidable simultaneous breaches, and never invalidate existing trajectories at a transition.
+- **Spell-scroll mix:** every spell is nonzero throughout. The distribution shifts linearly in the canonical order, from SLOW 30 / BARRIER 25 / WIND 20 / FIRE 9 / ICE 7 / SHOCK 4 / ALTER 3 / HARVEST 2 % at level 1 to 9 / 9 / 10 / 12 / 13 / 15 / 14 / 18 % at level 100. Overall frequency is tunable on its own.
+- **Thresholds:** linearly increasing steps, initially 5,000 points for level 1 and +250 for each later level. Calibrate against actual scoring.
+
+**3 · Preserve:**
+- spell identities and casting; scoring, Combo and Rush formulas;
+- Academy progression and bounded adaptation; typing-only play; audiovisuals;
+- Ranked Arcade (separate, unchanged); Arcane Trials and Practice; developer controls; seeded determinism and replay.
+
+Version affected records and saves.
+
+**4 · Verify and report:**
+- **Pressure:** low-pressure periods; captures per minute.
+- **Spells:** casts and acquisitions; low reserves; stockpiling and wasted scrolls.
+- **Survival:** breaches and survival across abilities.
+- **Arcade:** level progression and time per level; actual spell distribution; escalation over 100 levels; whether exceptional simulated typists reach or clear level 100.
+- **Honesty:** distinguish automated verification from human playtesting.
+
+**5 · Shared context and deployment:** update the Production Bible, decision register, system map, open questions and docs. Deploy to the development preview only; do not modify stable production.
+
+**Note (implementing session):** D-131/D-132 were built from §1's opening only. Two of their choices conflict with the full brief: a bank of 4, and drops driven by need. Both are superseded by D-134.
+
+
+### D-134 — Implementing D-133 §1: Academy rhythm and steady spell supply (2026-12-07)
+_2026-12-07 · Implementation record under D-133 · Every number: **Experimental** · Branch `dev/apprenticeship-prototype-20261119` · Report: `difficulty-rhythm-and-arcade-report-2026-12-07.md` · Supersedes D-132's bank of 4, its need-driven drops and its rest values_
+
+- **Tuning** (`ACADEMY_TUNING`, `src/difficulty/AcademyTuning.ts`). `ACADEMY_D132_TUNING` freezes D-132 for comparison (`'academy-d132'` rules, never in play).
+- **Recovery** (the owner's ranges):
+  - the rest after a surge lasts as long as the shared recovery (stretch 1.0, was 2.0 in D-130);
+  - spawn up to 25 % slower (was 60 %);
+  - fall up to 8 % slower (was 22 %);
+  - at most 1 fewer scroll (was 2).
+- **Relief and idle:** post-cast relief 5 s (was 8); post-clear idle pause 800 ms (was 1,600).
+- **Peaks:** more frequent, through D-132's denser timeline (`eventGap` 0.7). They are no stronger than D-130's: spawn compression ×1.6 (D-130 1.8), falls up to 14 % faster (D-130 18 %), extra scrolls ×1.5 (same). Word-length pressure still reads the original timeline (tested).
+- **Supply:** a steady 0.22 per spawn (D-130 0.20); at least 0.32 in the 5 s before a surge (D-130 0.50 for 7 s). D-132's depletion bonus, post-surge boost and full-spell down-weighting stay in the engine but are off here. No emergency drops.
+- **Bank:** 8 charges per spell (D-130's capacity), as D-133 asks, so stockpiling can be measured.
+- **Unchanged:** encounter lengths, pace, adaptation bounds, the Opening Trial, spell effects and scoring.
+- **Codex:** the "Spell charges" rule describes the loop with 8 charges.
+- **Saves:** run ruleset `run-8`.
+- **Results** (seeded simulation; see the report):
+  - lulls are shorter in every row (mean 5.8 → 3.6 s, p90 9 → 6 s, time in lulls 49 % → 36 %);
+  - clears are unchanged or better, and minutes and captures per minute are unchanged;
+  - from Exam 7 the typist casts every 7–11 s;
+  - **in Exams 1–5 it casts far less, and the bank stockpiles (≥ 75 % full 70–90 % of the time in Exams 1–3).** This is the measurement D-133 asked for. Not acted on, pending the owner (Q-39).
+- **Verification:**
+  - `tests/spell-loop.test.ts` (reworked: D-134 values, D-132 capability on its frozen profile);
+  - `tests/academy-rebalance.test.ts`; the full suite; `tools/spell-loop-report.ts` (now with captures, acquisitions, lost scrolls and stockpiling).
+  - Not human-playtested.
+
+
+### D-135 — Implementing D-133 §2: Arcade — The Hundred Levels (2026-12-07)
+_2026-12-07 · Implementation record under D-133 · Every number: **Experimental** · Branch `dev/apprenticeship-prototype-20261119` · Report: `difficulty-rhythm-and-arcade-report-2026-12-07.md` · Supersedes D-128's Casual curve (kept as `ARCADE_D128_TUNING` for comparison)_
+
+- **Curve** (`ARCADE_TUNING`, `src/difficulty/ArcadeCurve.ts`):
+  - **Levels:** `maxLevel` 100; one linear baseline over all 100 levels, with no later escalation.
+  - **Demand:** 28 → 280 gameplay WPM. Fall time 14 → 3 s; 5 → 16 scrolls on the field. The 260 ms spawn floor and 3 s fall floor are unchanged.
+  - **Word lengths:** D-128's start and end tables, now spread over 100 levels. Words of 3 letters or fewer: 78 % at level 1, 21 % at level 100.
+  - **Thresholds:** `arcadeThreshold` takes `stepIncrement`, giving steps of 5,000 + 250 × (level − 1). Clearing level 100 takes 1,737,500 points. `arcadeLevelFor` returns 101 once the last level is cleared, and can cross several levels at once.
+- **Variation:** `arcadeVariation` returns seeded, bounded multipliers on spawn interval (±18 %) and fall time (±10 %) from two slow waves (23 s and 9 s). It is a pure function of time and seed, applied in `GameEngine.pace`.
+- **Spells:**
+  - **Availability:** all eight from level 1 (`startArcade`). Charges come only from scrolls, in the existing shared pool.
+  - **Mix:** `arcadeSpellWeights` interpolates the owner table linearly and keeps every spell above zero. It reaches the engine through the new `DifficultyConfig.spellDropWeights` (used by `scrollWeights`). Overall frequency is `ARCADE_TUNING.spells.dropChance` (0.144).
+- **Continuity and fairness:**
+  - **Level changes:** a level change swaps only the config for future spawns. Scrolls on the field keep their speeds, and Ward, charges, Combo and Rush carry on (tested).
+  - **Fair spawning:** Arcade scrolls now get the Director's fair-landing and no-overtaking rules (`fairSpeed`, `overtakes`), so no two scrolls are made to land together.
+- **Victory:** clearing the last level emits `arcadeCleared` and ends the run `'won'`. The results read "all one hundred levels cleared".
+- **HUD:** `arcadeLine` (`src/typel/arcadeHud.ts`) shows the level, the next requirement and progress ("Level 12 of 100 · 61% to 90,000"). The level-up flourish shows "Level N of 100". The menu and Codex describe The Hundred Levels.
+- **Records:** new key `arcade:casual:hundred-1`. The adaptive-era and D-128 tables are kept and never compared.
+- **Unchanged:** Ranked Arcade (`apprenticeshipEndless('hardcore', 9)`), Arcane Trials and Practice.
+- **Results** (seeded simulation; see the report):
+  - no typist clears level 100 (240 WPM: level 92 on average, best 95; 200 WPM: 85; 120 WPM: 55; 60 WPM: 29);
+  - runs last 27–44 minutes, with about 0.3–1.5 minutes per level;
+  - the spell mix that fell matches the table.
+- **Verification:** `tests/arcade-hundred.test.ts` (14 tests); updated `tests/unified-difficulty.test.ts`; the full suite; `tools/arcade-hundred-report.ts`. Not human-playtested.
+

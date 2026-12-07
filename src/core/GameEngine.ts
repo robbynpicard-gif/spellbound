@@ -569,6 +569,11 @@ export class GameEngine {
       pace = { ...pace, spawnInterval: pace.spawnInterval * wave.spawnFactor,
         maxActiveWords: Math.max(4, Math.min(16, pace.maxActiveWords + wave.extraWords)) };
     }
+    // D-135 Arcade: arrivals and descent breathe within each level (bounded, seeded, a pure function of time).
+    if (this.arcade?.variation) {
+      const v = this.arcade.variation((this.s.tick * SIMULATION_STEP_MS) / 1000, this.seed);
+      pace = { ...pace, spawnInterval: pace.spawnInterval * v.spawn, fallSpeed: pace.fallSpeed / v.fall };
+    }
     if (this.director) {
       // Director (D-097): per-word speeds come from its joint plan, so the
       // pace's fall speed is only a reference. Spawn interval keeps every
@@ -749,6 +754,7 @@ export class GameEngine {
     if (remaining !== null && remaining <= 0) return this.end('won');
 
     this.syncArcadeLevel();
+    if (s.status !== 'playing') return;
     this.tickPacing();
 
     if (this.controller && s.tick % PRESSURE_CONTROL.sampleTicks === 0) {
@@ -1223,10 +1229,12 @@ export class GameEngine {
     const [minX, maxX] = SpawnFormation.band(step?.side ?? null, this.field.sideMargin + halfWidth, this.field.width - this.field.sideMargin - halfWidth, this.formationSpec?.band ?? 1);
     const H = this.field.height;
     let speed = plan ? H / plan.fallSeconds : this.spawnSpeed(fallSpeed);
-    if (plan) speed = this.fairSpeed(speed, startY);
+    // D-135: Arcade scrolls get the same landing and overtaking fairness as Director scrolls.
+    const fair = !!plan || (this.arcade?.maxLevel ?? null) !== null;
+    if (fair) speed = this.fairSpeed(speed, startY);
     // Would the new scroll catch word w before w reaches the Ward? (D-113: no overtaking through text.)
     const overtakes = (w: WordState): boolean => {
-      if (!plan || w.speed <= 0 || speed <= w.speed || w.y <= startY) return false;
+      if (!fair || w.speed <= 0 || speed <= w.speed || w.y <= startY) return false;
       return (w.y - startY) / (speed - w.speed) < (H - w.y) / w.speed;
     };
     // Keep the spawn cadence and word count unchanged. Prefer a clear lane
@@ -1367,7 +1375,10 @@ export class GameEngine {
    * shrink but never vanish. Still one seeded draw.
    */
   private scrollWeights(available: readonly SpellId[]): Record<SpellId, number> {
-    const weights = dropWeights(available, this.config.introducesSpell) as Record<SpellId, number>;
+    // D-135: a config's own weights (Arcade's level-by-level mix) replace the registry's.
+    const own = this.config.spellDropWeights;
+    const fromOwn = own ? Object.fromEntries(available.map((id) => [id, own[id] ?? 0])) as Record<SpellId, number> : null;
+    const weights = fromOwn && Object.values(fromOwn).some((w) => w > 0) ? fromOwn : dropWeights(available, this.config.introducesSpell) as Record<SpellId, number>;
     const bank = this.config.academy?.spellBank;
     const full = this.config.academy?.fullSpellWeight;
     if (!bank || full === undefined) return weights;
@@ -1473,15 +1484,34 @@ export class GameEngine {
   }
 
   /** D-128 Casual Arcade: the current level and the cumulative score that reaches the next one. Null elsewhere. */
-  get arcadeLevel(): { level: number; nextAt: number; previousAt: number } | null {
+  get arcadeLevel(): { level: number; nextAt: number; previousAt: number; maxLevel: number | null } | null {
     if (!this.arcade) return null;
-    return { level: this.arcadeLevelNow, nextAt: this.arcade.threshold(this.arcadeLevelNow + 1), previousAt: this.arcade.threshold(this.arcadeLevelNow) };
+    return { level: this.arcadeLevelNow, nextAt: this.arcade.threshold(this.arcadeLevelNow + 1), previousAt: this.arcade.threshold(this.arcadeLevelNow), maxLevel: this.arcade.maxLevel ?? null };
+  }
+
+  /** D-135: the Arcade's last level (null without an end, or outside Arcade). */
+  get arcadeMaxLevel(): number | null {
+    return this.arcade?.maxLevel ?? null;
   }
 
   /** D-128: move up the Arcade curve when the score has crossed the next threshold (never down). */
   private syncArcadeLevel(): void {
     if (!this.arcade) return;
-    const level = this.arcade.levelFor(this.s.score);
+    const reached = this.arcade.levelFor(this.s.score);
+    const max = this.arcade.maxLevel ?? null;
+    // D-135: clearing the last level wins the run (the field is left as it is).
+    if (max !== null && reached > max) {
+      if (this.arcadeLevelNow < max) this.syncArcadeTo(max);
+      this.events.emit('arcadeCleared', { level: max, score: this.s.score });
+      this.end('won');
+      return;
+    }
+    this.syncArcadeTo(reached);
+  }
+
+  /** Moves the Arcade curve up to `level` (never down); the field, Ward, charges, Combo and Rush carry on unchanged. */
+  private syncArcadeTo(level: number): void {
+    if (!this.arcade) return;
     if (level <= this.arcadeLevelNow) return;
     const config = this.arcade.config(level);
     const lengthsChanged = config.minWordLength !== this.config.minWordLength || config.maxWordLength !== this.config.maxWordLength

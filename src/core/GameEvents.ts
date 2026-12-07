@@ -93,6 +93,8 @@ export interface GameEvents {
   manaPoolChanged: { size: number; lost: number; charges: SpellCharges };
   /** D-128 Casual Arcade: the score reached a new level (`nextAt` = cumulative score for the one after). */
   arcadeLevelChanged: { level: number; previous: number; nextAt: number };
+  /** D-135: the last Arcade level was cleared; the run is won. */
+  arcadeCleared: { level: number; score: number };
   /** A boss timer ran out: clear the remaining words to finish (D-057). */
   windDown: Record<string, never>;
   spellCast: { spell: SpellId; charges: SpellCharges };

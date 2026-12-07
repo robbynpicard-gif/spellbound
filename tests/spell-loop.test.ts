@@ -1,50 +1,73 @@
 import { describe, expect, it } from 'vitest';
 import { GameEngine } from '../src/core/GameEngine';
 import { WORDS } from '../src/data/wordList';
-import { ACADEMY_D130_TUNING, ACADEMY_TUNING, validateAcademyRules } from '../src/difficulty/AcademyTuning';
+import { ACADEMY_D130_TUNING, ACADEMY_D132_TUNING, ACADEMY_TUNING, validateAcademyRules } from '../src/difficulty/AcademyTuning';
 import type { DifficultyConfig } from '../src/difficulty/DifficultyConfig';
 import { DifficultyDirector, type DirectorContext } from '../src/difficulty/DifficultyDirector';
 import type { SpellId } from '../src/gameplay/SpellManager';
-import { ACADEMY_D130_RULES, ACADEMY_RULES, apprenticeshipEndless, openingRun, runSegmentConfig } from '../src/typel/apprenticeship';
+import { ACADEMY_D130_RULES, ACADEMY_D132_RULES, ACADEMY_RULES, apprenticeshipEndless, openingRun, runSegmentConfig } from '../src/typel/apprenticeship';
 import { lulls, runLoop, summarizeLoop } from '../tools/spell-loop-report';
 
 /**
- * D-131 (owner decision) and D-132 (implementation): the spell loop
- * Pressure → Casting → Depletion → Seeking spell scrolls. Every number is Experimental.
+ * The spell loop. D-131/D-132 first built it (bank of 4, need-driven drops); the owner's full
+ * brief (D-133) re-tuned it in D-134: Pressure → Casting → Depletion → Seeking spell scrolls →
+ * Replenishment → Pressure, with D-130's bank of 8, the owner's recovery and relief values and a
+ * steady supply. D-132's need-driven drop rules stay in the engine (tested on its frozen profile)
+ * but are off in the live Academy. Every number is Experimental.
  */
 const counts = { 2: 40, 3: 80, 4: 120, 5: 150, 6: 150, 7: 120, 8: 90, 9: 60, 10: 40, 11: 20, 12: 10 };
 
-describe('D-132 tuning flows into the Academy and nowhere else', () => {
-  it('apprenticeships and their Endless carry the loop rules; the frozen D-130 profile does not', () => {
+describe('D-134 tuning flows into the Academy and nowhere else', () => {
+  it('apprenticeships and their Endless carry the D-134 rules: bank of 8, steady drops, owner relief values', () => {
     for (const c of [runSegmentConfig(ACADEMY_RULES, 4, 6), runSegmentConfig(ACADEMY_RULES, 9, 13), apprenticeshipEndless(ACADEMY_RULES, 5)]) {
-      expect(c.academy?.spellBank).toBe(ACADEMY_TUNING.spellBank);
-      expect(c.academy?.depletionDropBonus).toBe(ACADEMY_TUNING.drops.depletionBonus);
-      expect(c.academy?.postSurgeDropChance).toBe(ACADEMY_TUNING.drops.postSurgeChance);
-      expect(c.academy?.fullSpellWeight).toBe(ACADEMY_TUNING.drops.fullSpellWeight);
+      expect(c.academy?.spellBank).toBe(8);
+      expect(c.academy?.depletionDropBonus).toBeUndefined();
+      expect(c.academy?.postSurgeDropChance).toBeUndefined();
+      expect(c.academy?.fullSpellWeight).toBeUndefined();
+      expect(c.academy?.spellReliefSeconds).toBeGreaterThanOrEqual(4);
+      expect(c.academy?.spellReliefSeconds).toBeLessThanOrEqual(6);
+      expect(c.academy?.spellIdlePauseMs).toBeGreaterThanOrEqual(650);
+      expect(c.academy?.spellIdlePauseMs).toBeLessThanOrEqual(900);
       expect(c.director?.rhythm?.eventGap).toBe(ACADEMY_TUNING.rhythm.eventGap);
       expect(validateAcademyRules(c.academy)).toEqual([]);
     }
     const old = runSegmentConfig(ACADEMY_D130_RULES, 4, 6);
     expect(old.academy?.spellBank).toBe(ACADEMY_D130_TUNING.spellBank);
-    expect(old.academy?.depletionDropBonus).toBeUndefined();
-    expect(old.academy?.postSurgeDropChance).toBeUndefined();
-    expect(old.academy?.fullSpellWeight).toBeUndefined();
     expect(openingRun(ACADEMY_RULES).segments.every((s) => (s.config.academy ?? null) === null && s.config.director?.rhythm === undefined)).toBe(true);
   });
 
-  it('a smaller bank than D-130, so a few casts empty a spell', () => {
-    expect(ACADEMY_TUNING.spellBank).toBeLessThan(ACADEMY_D130_TUNING.spellBank);
-    expect(ACADEMY_TUNING.spellBank).toBeGreaterThanOrEqual(3);
+  it('follows the owner-proposed recovery shape and keeps peaks no stronger than D-130', () => {
+    const r = ACADEMY_TUNING.rhythm;
+    expect(r.restStretch).toBe(1);
+    expect(r.restSpawn).toBeGreaterThanOrEqual(0.2);
+    expect(r.restSpawn).toBeLessThanOrEqual(0.3);
+    expect(r.restFall).toBeGreaterThanOrEqual(0.05);
+    expect(r.restFall).toBeLessThanOrEqual(0.1);
+    expect(r.restExtraWords).toBeGreaterThanOrEqual(-1);
+    expect(r.peakSpawn).toBeLessThanOrEqual(ACADEMY_D130_TUNING.rhythm.peakSpawn);
+    expect(r.peakFall).toBeLessThanOrEqual(ACADEMY_D130_TUNING.rhythm.peakFall);
+    expect(r.peakExtraWords).toBeLessThanOrEqual(ACADEMY_D130_TUNING.rhythm.peakExtraWords);
+    // A steadier supply: a higher base chance, and a smaller jump before a surge than D-130.
+    expect(ACADEMY_TUNING.drops.chance).toBeGreaterThanOrEqual(ACADEMY_D130_TUNING.drops.chance);
+    expect(ACADEMY_TUNING.drops.preSurgeChance / ACADEMY_TUNING.drops.chance).toBeLessThan(ACADEMY_D130_TUNING.drops.preSurgeChance / ACADEMY_D130_TUNING.drops.chance);
+    expect(ACADEMY_TUNING.encounter).toEqual(ACADEMY_D130_TUNING.encounter);
+  });
+
+  it('the frozen D-132 profile keeps its need-driven rules for comparison', () => {
+    const c = runSegmentConfig(ACADEMY_D132_RULES, 4, 6);
+    expect(c.academy?.spellBank).toBe(ACADEMY_D132_TUNING.spellBank);
+    expect(c.academy?.depletionDropBonus).toBe(ACADEMY_D132_TUNING.drops.depletionBonus);
+    expect(c.academy?.fullSpellWeight).toBe(ACADEMY_D132_TUNING.drops.fullSpellWeight);
   });
 
   it('rejects out-of-range loop rules', () => {
-    const rules = runSegmentConfig(ACADEMY_RULES, 4, 6).academy!;
+    const rules = runSegmentConfig(ACADEMY_D132_RULES, 4, 6).academy!;
     expect(validateAcademyRules({ ...rules, depletionDropBonus: 1.5 })).not.toEqual([]);
     expect(validateAcademyRules({ ...rules, fullSpellWeight: -1 })).not.toEqual([]);
   });
 });
 
-describe('D-132 pressure: shorter lulls, same word lengths', () => {
+describe('D-132/D-134 pressure: shorter lulls, same word lengths', () => {
   const ctxs = (): DirectorContext[] => Array.from({ length: 600 }, (_, i) => ({ progress: i / 600, seconds: i * 0.5, phase: 'master' as const }));
   const quiet = (d: DifficultyDirector) => ctxs().filter((c) => ['calm', 'recovery'].includes(d.envelope(c).event)).length;
 
@@ -77,10 +100,10 @@ describe('D-132 pressure: shorter lulls, same word lengths', () => {
   });
 });
 
-describe('D-132 depletion → seeking: the scroll economy follows the bank', () => {
+describe('D-132 engine capability (frozen D-132 profile): need-driven drops', () => {
   const spells: SpellId[] = ['slow', 'fire', 'ice'];
   /** A battlefield nobody types on, with no Ward damage, so it runs long enough to count scrolls. */
-  const field = (): DifficultyConfig => ({ ...runSegmentConfig(ACADEMY_RULES, 3, 6), requiredWords: 100_000, instabilityPerMiss: 0, availableSpells: spells, introducesSpell: null });
+  const field = (): DifficultyConfig => ({ ...runSegmentConfig(ACADEMY_D132_RULES, 3, 6), requiredWords: 100_000, instabilityPerMiss: 0, availableSpells: spells, introducesSpell: null });
   const scrolls = (initial: Partial<Record<SpellId, number>>, seed: number) => {
     const e = new GameEngine({ config: field(), seed, words: WORDS, experimentalScoring: true, initialSpells: initial });
     const carried: (SpellId | null)[] = [];
@@ -88,7 +111,7 @@ describe('D-132 depletion → seeking: the scroll economy follows the bank', () 
     for (let i = 0; i < 60 * 240 && e.status === 'playing'; i++) e.step();
     return carried;
   };
-  const B = ACADEMY_TUNING.spellBank;
+  const B = ACADEMY_D132_TUNING.spellBank;
 
   it('an empty bank sees clearly more spell scrolls than a full one', () => {
     const share = (xs: (SpellId | null)[]) => xs.filter(Boolean).length / Math.max(1, xs.length);
@@ -109,15 +132,18 @@ describe('D-132 depletion → seeking: the scroll economy follows the bank', () 
   });
 });
 
-describe('D-132 the loop in seeded simulation (casting and seeking typist)', () => {
-  it('lulls are much shorter than D-130, clears are unchanged and the typist casts at least as much', () => {
+describe('D-134 the loop in seeded simulation (casting and seeking typist)', () => {
+  it('lulls are much shorter than D-130, clears are unchanged and casting holds up', () => {
     for (const [trial, wpm] of [[5, 90], [7, 120]] as const) {
       const [b, a] = [ACADEMY_D130_RULES, ACADEMY_RULES].map((r) => summarizeLoop([11, 22].map((seed) => runLoop(r, trial, wpm, seed))));
       expect(a!.meanLull).toBeLessThan(b!.meanLull * 0.75);
       expect(a!.p90Lull).toBeLessThan(b!.p90Lull);
+      expect(a!.lullShare).toBeLessThan(b!.lullShare);
       expect(a!.cleared).toBe(b!.cleared);
-      expect(a!.castsPerMin).toBeGreaterThan(b!.castsPerMin * 0.9);
+      expect(a!.castsPerMin).toBeGreaterThan(b!.castsPerMin * 0.75);
       expect(a!.breaches).toBeLessThanOrEqual(b!.breaches + 2);
+      // Encounter lengths are preserved.
+      expect(Math.abs(a!.minutes - b!.minutes)).toBeLessThan(b!.minutes * 0.1);
     }
   }, 120_000);
 

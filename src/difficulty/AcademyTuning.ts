@@ -84,54 +84,63 @@ export const ACADEMY_D130_TUNING: AcademyTuning = {
 };
 
 /**
- * The live Academy. D-131/D-132 turn the D-130 economy into one loop:
- * Pressure → Casting → Depletion → Seeking spell scrolls.
+ * D-132 as first merged (2026-12-07): bank of 4 and need-driven drops. Frozen
+ * for comparison only (`'academy-d132'` rules); superseded by D-134.
+ */
+export const ACADEMY_D132_TUNING: AcademyTuning = {
+  pace: { spawn: 0.82, fall: 0.87 },
+  rhythm: { peakSpawn: 1.6, peakExtraWords: 1.5, peakFall: 0.14, restStretch: 1.25, restSpawn: 0.4, restFall: 0.12, restExtraWords: -1, eventGap: 0.7 },
+  drops: { chance: 0.12, depletionBonus: 0.12, postSurgeChance: 0.35, preSurgeChance: 0.35, preSurgeSeconds: 5, fullSpellWeight: 0.2 },
+  spellBank: 4,
+  encounter: { quotaScale: 0.7, bossScale: 0.8 },
+  adaptation: { spellReliefSeconds: 8, spellIdlePauseMs: 1600 },
+};
+
+/**
+ * The live Academy (D-133 owner brief, D-134 implementation). One loop:
+ * Pressure → Casting → Depletion → Seeking spell scrolls → Replenishment → Pressure.
  *
- * - Pressure comes often: events and surges sit closer together and the rests
- *   after surges are short breaths, not lulls.
- * - Casting depletes: each spell holds fewer charges, so a few casts empty it.
- * - Seeking pays: the emptier the bank, the likelier a scroll carries a spell,
- *   and the rest after a surge is when scrolls come (the moment to go and get them).
+ * - Pressure comes often: events and surges sit closer together, and the
+ *   recovery after a surge is short and shallow. Peaks are no more intense
+ *   than D-130's; relief comes from typing and spells, not long artificial rests.
+ * - Casting depletes: spells are needed often, and the bank keeps D-130's
+ *   capacity (8 per spell) so stockpiling can be measured (D-133).
+ * - Seeking and replenishment: a steady spell-scroll supply, with only a modest
+ *   rise before a surge. No emergency drops tied to an empty bank.
  */
 export const ACADEMY_TUNING: AcademyTuning = {
   /** D-128: Director-level pace multipliers (lower = faster). Unchanged. */
   pace: { spawn: 0.82, fall: 0.87 },
-  /**
-   * D-132: events and surges come closer together and the rest after a surge
-   * is a short breath (no long lull). Peaks are slightly softer than D-130 so
-   * the overall difficulty stays where playtesting liked it.
-   */
+  /** D-134: owner-proposed recovery values; events closer together; peaks no stronger than D-130. */
   rhythm: {
     peakSpawn: 1.6,
     peakExtraWords: 1.5,
     peakFall: 0.14,
-    restStretch: 1.25,
-    restSpawn: 0.4,
-    restFall: 0.12,
+    restStretch: 1,
+    restSpawn: 0.25,
+    restFall: 0.08,
     restExtraWords: -1,
     eventGap: 0.7,
   },
   /**
-   * D-132 spell-scroll economy. Per spawn: chance + depletionBonus × (share of
-   * the learned bank that is empty): 0.12 with a full bank, 0.24 with an empty
-   * one. During a surge's rest, while any learned spell has room: at least
-   * postSurgeChance. Just before a surge: at least preSurgeChance (D-129).
+   * D-134: a steady supply. Per spawn: `chance`. In the few seconds before a
+   * surge: at least `preSurgeChance` (D-129 wanted scrolls before peaks; D-133
+   * wants it modest). The D-132 need-driven rules are off.
    */
   drops: {
-    chance: 0.12,
-    depletionBonus: 0.12,
-    postSurgeChance: 0.35,
-    preSurgeChance: 0.35,
+    chance: 0.22,
+    depletionBonus: 0,
+    postSurgeChance: 0,
+    preSurgeChance: 0.32,
     preSurgeSeconds: 5,
-    /** Scrolls mostly refill what was spent: a full spell is drawn at this share of its usual weight. */
-    fullSpellWeight: 0.2,
+    fullSpellWeight: 1,
   },
-  /** D-132: each learned spell holds up to this many charges (D-130: 8). */
-  spellBank: 4,
-  /** D-130: shorter, more intense encounters. Unchanged. */
+  /** D-133: keep D-130's capacity initially and measure stockpiling. */
+  spellBank: 8,
+  /** D-130: shorter, more intense encounters. Unchanged (D-133: preserve encounter lengths). */
   encounter: { quotaScale: 0.7, bossScale: 0.8 },
-  /** D-130: adaptation that never takes back what a spell gave. Unchanged. */
-  adaptation: { spellReliefSeconds: 8, spellIdlePauseMs: 1600 },
+  /** D-134: owner-proposed relief after a cast (4–6 s) and idle pause after a clear (0.65–0.9 s). */
+  adaptation: { spellReliefSeconds: 5, spellIdlePauseMs: 800 },
 };
 
 /** The per-run rules every Academy apprenticeship and its Endless carry. */

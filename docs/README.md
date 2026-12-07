@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-132
+Decision log current through: D-135
 
 ## Current state (2026-12-07)
 
@@ -57,6 +57,15 @@ Decision log current through: D-132
   spells. Word lengths and overall difficulty unchanged in simulation.
   Supersedes the "up to 8 charges" in the bullet above. Arcade, Arcane
   Trials and Practice are unchanged.
+- **Difficulty rhythm and The Hundred Levels (D-133–D-135; 2026-12-07):**
+  the owner's full brief. **Academy:** shorter, shallower recoveries and
+  more frequent peaks (lulls about 40 % shorter, difficulty unchanged in
+  simulation), a steady scroll supply, and the 8-charge bank kept while
+  stockpiling is measured. This supersedes the bank of 4 and the need-driven
+  drops in the bullet above. **Casual Arcade** is now The Hundred Levels:
+  100 levels on one linear curve, all eight spells from level 1, a shifting
+  scroll mix, steps of 5,000 points + 250 per level, and victory at level
+  100. Ranked Arcade, Arcane Trials and Practice are unchanged.
 - **Difficulty identity (D-113, D-114, Approved; tuning Experimental):**
   battlefield pressure first (simultaneous scrolls, descent speed, timing),
   word length later. Academy masters the chaos, Arcane Trials survive it,
@@ -122,7 +131,8 @@ Every Markdown file in the repository root and `docs/` is listed here;
 | `docs/continuous-apprenticeship-2026-11-22.md` | The implemented continuous run, Director and Endless (D-102) |
 | `docs/immediate-gratification-report-2026-11-23.md` | Dated report: D-123 vocabulary and pressure tuning, the word-bank audit and before/after simulations (D-124) |
 | `docs/academy-rebalance-report-2026-12-05.md` | Dated report: the D-130 Academy rebalance against the D-128 baseline (seeded simulations) |
-| `docs/spell-loop-report-2026-12-07.md` | Dated report: the D-132 spell loop and shorter lulls against D-130 (seeded simulations) |
+| `docs/spell-loop-report-2026-12-07.md` | Dated report: the D-132 spell loop and shorter lulls against D-130 (seeded simulations); its tuning is superseded by D-134 |
+| `docs/difficulty-rhythm-and-arcade-report-2026-12-07.md` | Dated report: the D-134 Academy rhythm and spell supply against D-130, and D-135 Arcade — The Hundred Levels (seeded simulations) |
 | `docs/unified-difficulty-report-2026-12-04.md` | Dated report: unified Academy pace vs former Normal/Hardcore, and the Casual Arcade level curve (D-127, D-128) |
 | `docs/arcane-trial-prototype-report-2026-11-23.md` | Dated report: Arcane Trials audit, the Crosswind Trial prototype, the adaptation comparison and simulations (D-119, D-120) |
 | `docs/controlled-chaos-report-2026-11-23.md` | Dated report: D-115/D-116 implementation audit, removed legacy mechanics and controlled-chaos simulations (D-118) |
@@ -237,11 +247,21 @@ Values Experimental; simulation-verified, not human-playtested. Report: [`academ
 
 
 ## The spell loop (D-131)
-Owner-approved direction (D-131), implemented in D-132. The Academy keeps its difficulty but loses its long lulls, and its spells follow one loop: **Pressure → Casting → Depletion → Seeking spell scrolls.**
+Owner-approved direction (D-131), implemented in D-132. **Superseded in part by D-133/D-134:** the bank is back to 8 and drops are steady, not need-driven (see the D-133 section below). The Academy keeps its difficulty but loses its long lulls, and its spells follow one loop: **Pressure → Casting → Depletion → Seeking spell scrolls.**
 - **Pressure:** events and surges come closer together. The rest after a surge is a short breath, and peaks are slightly softer to compensate. Word lengths are unchanged.
 - **Casting → depletion:** each spell holds up to 4 charges.
 - **Seeking:** scrolls are rarer while the shelves are full and more common as they empty, especially in the breath after a surge. They mostly carry spells you have spent.
 - **Unchanged:** the Opening Trial, Arcade, Arcane Trials and Practice.
 
 Values Experimental; simulation-verified, not human-playtested. Report: [`spell-loop-report-2026-12-07.md`](spell-loop-report-2026-12-07.md).
+
+
+## Difficulty rhythm and The Hundred Levels (D-133)
+Owner-approved (D-133). Implemented for the Academy in D-134 and for Arcade in D-135.
+- **Loop:** Pressure → Casting → Depletion → Seeking spell scrolls → Replenishment → Pressure.
+- **Academy:** recoveries are short and shallow and peaks come more often (no stronger than D-130). Scrolls arrive steadily. The bank keeps 8 per spell while stockpiling is measured.
+- **Casual Arcade — The Hundred Levels:** exactly 100 levels on one linear baseline, with all eight spells from level 1 and a scroll mix that moves from foundational to advanced spells. Cumulative score steps start at 5,000 and add 250 per level. Arrivals breathe within each level, and the field is continuous. There is no adaptation, and clearing level 100 wins.
+- **Unchanged:** Ranked Arcade, Arcane Trials and Practice.
+
+Values Experimental; simulation-verified, not human-playtested. Report: [`difficulty-rhythm-and-arcade-report-2026-12-07.md`](difficulty-rhythm-and-arcade-report-2026-12-07.md).
 

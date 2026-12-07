@@ -108,6 +108,8 @@ export interface RunReport {
   casts: { t: number; spell: SpellId }[];
   /** D-132: scrolls collected for a spell that was already full (fizzled for consolation points). */
   fizzles: number;
+  /** D-134: spell scrolls that reached the Ward uncaptured (a lost opportunity). */
+  spellScrollsLost: number;
   /** Points paid by spells (Shock, Harvest), for the D-119 typing-first check. Typed points = score − this − Runes. */
   spellPoints: number;
   /** Rune points (fixed awards). */
@@ -172,11 +174,14 @@ export interface SimOptions {
   initialSpells?: Partial<Record<SpellId, number>>;
   /** D-128 Casual Arcade curve (classic pace; `config` must be its level 1). */
   arcade?: ArcadeCurve;
+  /** D-135: inspect the engine before the run starts (extra event listeners for reports). */
+  onEngine?: (engine: GameEngine) => void;
 }
 
 export function simulate(o: SimOptions): RunReport {
   const config = o.plan ? o.plan.segments[0]!.config : o.config!;
   const engine = new GameEngine({ config, run: o.plan, seed: o.seed, words: o.words, hardcore: o.hardcore, experimentalScoring: true, pressureControl: o.pressureControl, initialSpells: o.initialSpells, arcade: o.arcade });
+  o.onEngine?.(engine);
   const hands = new SeededRandom((o.seed ^ 0x7a9e57) >>> 0);
   const spawns: SpawnSample[] = [];
   const timeline: SecondSample[] = [];
@@ -197,6 +202,13 @@ export function simulate(o: SimOptions): RunReport {
     if (word.spell) spellScrolls.push(engine.state.tick / SIMULATION_HZ);
   });
   let fizzles = 0;
+  let spellScrollsLost = 0;
+  engine.events.on('wordMissed', ({ word }) => {
+    if (word.spell) spellScrollsLost++;
+  });
+  engine.events.on('wordBlocked', ({ word }) => {
+    if (word.spell) spellScrollsLost++;
+  });
   engine.events.on('spellCollected', ({ stored }) => {
     spellsCollected.push(engine.state.tick / SIMULATION_HZ);
     if (!stored) fizzles++;
@@ -325,7 +337,7 @@ export function simulate(o: SimOptions): RunReport {
     endedIn: lost ? phase() : engine.status === 'won' ? 'cleared' : `${phase()} (time cap)`,
     seconds, endlessSeconds: endlessStart === null ? 0 : (engine.state.tick - endlessStart) / SIMULATION_HZ,
     score: engine.state.score, captured: st.completed, missed: st.missed, maxCombo: st.maxCombo, peakRush,
-    checkpoints, spellScrolls, spellsCollected, casts, fizzles, spellPoints, runePoints: st.runePoints ?? 0, captureTimes, firsts,
+    checkpoints, spellScrolls, spellsCollected, casts, fizzles, spellScrollsLost, spellPoints, runePoints: st.runePoints ?? 0, captureTimes, firsts,
     keystrokes: st.correctChars + st.errors + submits, spawns, timeline, failure: lost ? classifyFailure(timeline.slice(-12), T) : 'none', arcadeLevels,
   };
 }

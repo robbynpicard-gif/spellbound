@@ -29,6 +29,7 @@ import { buildWorld, KA, PaintedHands, placeRack, placeRibbon, placed, preloadKe
 import { voice } from '../voice';
 import { MOCKERY, PRAISE, RUNE_CALLOUTS, SPECIAL, type VoiceLine } from '../voiceLines';
 import type { RuneDef } from '../../gameplay/runes/RuneCatalogue';
+import { arcadeLine } from '../arcadeHud';
 
 export interface Carry {
   spells: SpellCharges;
@@ -918,7 +919,10 @@ export class TypeLPlayScene extends Phaser.Scene {
       this.runRunes();
     });
     ev.on('arcadeLevelChanged', ({ level, nextAt }) => {
-      this.phaseFlourish(`Level ${level}`, `Faster now · next level at ${nextAt.toLocaleString()}`);
+      // D-135: the last level names the victory it leads to.
+      const max = this.engine.arcadeMaxLevel;
+      const sub = max !== null && level >= max ? `The last level · clear ${nextAt.toLocaleString()} to win` : `Faster now · next level at ${nextAt.toLocaleString()}`;
+      this.phaseFlourish(max !== null ? `Level ${level} of ${max}` : `Level ${level}`, sub);
       sound.rune(1);
     });
     ev.on('checkpoint', ({ segment, phase, previousPhase }) => {
@@ -1272,7 +1276,7 @@ export class TypeLPlayScene extends Phaser.Scene {
     const line = this.setup.practice
       ? `${this.paused ? 'Paused · ' : ''}${e.state.completed} captured · ${e.state.missed} lost · ${Object.values(sc).reduce((a, b) => a + b, 0)} spells`
       : arcade
-        ? `Level ${arcade.level} · next level at ${arcade.nextAt.toLocaleString()}`
+        ? arcadeLine(arcade, e.state.score)
         : `${this.setup.hardcore ? 'Hardcore · ' : ''}${progress}`;
     if (this.progressText.text !== line) {
       this.progressText.setText(line);
