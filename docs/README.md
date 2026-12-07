@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-135
+Decision log current through: D-136
 
 ## Current state (2026-12-07)
 
@@ -66,6 +66,9 @@ Decision log current through: D-135
   100 levels on one linear curve, all eight spells from level 1, a shifting
   scroll mix, steps of 5,000 points + 250 per level, and victory at level
   100. Ranked Arcade, Arcane Trials and Practice are unchanged.
+- **Arcade charges (D-136; 2026-12-07):** The Hundred Levels holds up to 8
+  charges per spell, as the Academy does, instead of a shared pool of 8.
+  Ranked Arcade keeps the shared pool. Casual records start a new table.
 - **Difficulty identity (D-113, D-114, Approved; tuning Experimental):**
   battlefield pressure first (simultaneous scrolls, descent speed, timing),
   word length later. Academy masters the chaos, Arcane Trials survive it,
@@ -262,6 +265,7 @@ Owner-approved (D-133). Implemented for the Academy in D-134 and for Arcade in D
 - **Academy:** recoveries are short and shallow and peaks come more often (no stronger than D-130). Scrolls arrive steadily. The bank keeps 8 per spell while stockpiling is measured.
 - **Casual Arcade — The Hundred Levels:** exactly 100 levels on one linear baseline, with all eight spells from level 1 and a scroll mix that moves from foundational to advanced spells. Cumulative score steps start at 5,000 and add 250 per level. Arrivals breathe within each level, and the field is continuous. There is no adaptation, and clearing level 100 wins.
 - **Unchanged:** Ranked Arcade, Arcane Trials and Practice.
+- **D-136:** The Hundred Levels holds up to 8 charges per spell instead of a shared pool.
 
 Values Experimental; simulation-verified, not human-playtested. Report: [`difficulty-rhythm-and-arcade-report-2026-12-07.md`](difficulty-rhythm-and-arcade-report-2026-12-07.md).
 

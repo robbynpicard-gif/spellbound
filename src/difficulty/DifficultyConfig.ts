@@ -49,6 +49,11 @@ export interface DifficultyConfig {
    */
   spellDropWeights?: Partial<Record<SpellId, number>> | null;
   /**
+   * D-136: charges each spell may hold on its own (no shared pool). Arcade sets
+   * it; the Academy sets it through `academy.spellBank`. Absent = shared pool.
+   */
+  spellBank?: number | null;
+  /**
    * Highest word complexity allowed (see wordComplexity: rare letters,
    * consonant clusters, names). Omit for no limit. Early levels keep this low.
    */
@@ -193,6 +198,8 @@ export function validateLevels(data: unknown): DifficultyConfig[] {
         if (!isNum(v) || (v as number) < 0) fail(`spellDropWeights.${id} must be a number ≥ 0`);
       }
     }
+    if (raw.spellBank !== undefined && raw.spellBank !== null && (!isNum(raw.spellBank) || raw.spellBank < 1 || !Number.isInteger(raw.spellBank)))
+      fail('spellBank must be a whole number ≥ 1');
     if (raw.maxComplexity !== undefined && raw.maxComplexity !== null && (!isNum(raw.maxComplexity) || raw.maxComplexity < 0))
       fail('maxComplexity must be a number ≥ 0');
     if (raw.introducesSpell !== undefined && raw.introducesSpell !== null) {

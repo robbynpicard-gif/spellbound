@@ -365,8 +365,8 @@ export class GameEngine {
       easy = null; // a word list with no short words: Alter only shortens
     }
     this.easyGenerator = easy;
-    const bank = options.config.academy?.spellBank;
-    // D-130: an Academy bank holds each spell independently (no shared pool to trim to).
+    const bank = options.config.spellBank ?? options.config.academy?.spellBank;
+    // D-130/D-136: a per-spell bank (Academy, Arcade) holds each spell independently (no shared pool to trim to).
     this.s = createInitialState(this.poolOverride ? rawCharges(options.initialSpells) : bank ? bankCharges(options.initialSpells, bank) : sanitizeCharges(options.initialSpells), this.instability.value);
     this.carried = (options.initialWords ?? []).map((w) => ({ ...w, isTarget: false, typed: 0 }));
     this.s.combo = carried;
@@ -612,9 +612,9 @@ export class GameEngine {
   private carried: WordState[] = [];
 
   /** How many charges fit right now: the base pool, widened by a clean run (D-057). */
-  /** D-130: charges each spell may hold in an Academy bank; null where the shared pool applies. */
+  /** D-130/D-136: charges each spell may hold on its own (Academy, Arcade); null where the shared pool applies. */
   get spellBank(): number | null {
-    return this.config.academy?.spellBank ?? null;
+    return this.config.spellBank ?? this.config.academy?.spellBank ?? null;
   }
 
   get poolLimit(): number {
@@ -1409,8 +1409,8 @@ export class GameEngine {
   private collect(word: WordState): void {
     const s = this.s;
     const spell = word.spell!;
-    const bank = this.config.academy?.spellBank;
-    // D-130: an Academy bank fills each spell independently up to its own maximum.
+    const bank = this.spellBank;
+    // D-130/D-136: a per-spell bank fills each spell independently up to its own maximum.
     const stored = bank
       ? s.spells[spell] < Math.min(bank, this.spellCaps?.[spell] ?? Infinity) && (s.spells[spell]++, true)
       : addCharge(s.spells, spell, this.poolLimit, this.spellCaps);
@@ -1611,8 +1611,8 @@ export class GameEngine {
     const s = this.s;
     if (s.manaStreak === 0) return;
     s.manaStreak = 0;
-    // D-130: an Academy bank has no shared pool, so a slip never costs charges.
-    if (this.config.academy?.spellBank) {
+    // D-130/D-136: a per-spell bank has no shared pool, so a slip never costs charges.
+    if (this.spellBank) {
       this.events.emit('manaPoolChanged', { size: this.poolLimit, lost: 0, charges: { ...s.spells } });
       return;
     }

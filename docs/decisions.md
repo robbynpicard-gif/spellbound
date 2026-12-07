@@ -2139,3 +2139,18 @@ _2026-12-07 · Implementation record under D-133 · Every number: **Experimental
   - the spell mix that fell matches the table.
 - **Verification:** `tests/arcade-hundred.test.ts` (14 tests); updated `tests/unified-difficulty.test.ts`; the full suite; `tools/arcade-hundred-report.ts`. Not human-playtested.
 
+
+### D-136 — Arcade holds up to 8 charges per spell (2026-12-07)
+_2026-12-07 · Owner-approved (owner message, 2026-12-07: "Arcade mode has a 8 total spell scroll stack. it should be 8 stack per spell") · Value Experimental · Supersedes, for Casual Arcade (The Hundred Levels), D-135's shared pool · Answers Q-40's charge-pool question · Preserves GAME-001, D-058, D-115_
+
+- **Rule:** in The Hundred Levels each spell holds up to 8 charges of its own, as in the Academy (D-130, D-134). The shared pool (8 → 12 with clean captures) no longer applies there, and a typing slip never trims charges. A scroll for a full spell fizzles for the usual consolation points.
+- **Implementation:**
+  - `DifficultyConfig.spellBank` (validated, whole number ≥ 1), set on every level by `arcadeLevelConfig` from `ARCADE_TUNING.spellBank` (8) in `src/difficulty/ArcadeCurve.ts`;
+  - `GameEngine.spellBank` reads `config.spellBank`, falling back to `config.academy.spellBank`; `collect`, `shrinkPool` and the starting charges use it;
+  - the Academy's need-driven drop rules (`bankEmptiness`, `fullSpellWeight`) stay Academy-only;
+  - the shelf reads "up to 8 each" from the engine; the Codex rules on spell charges and The Hundred Levels say so.
+- **Scope (implementing session):** "Arcade mode" is read as Casual Arcade, The Hundred Levels. D-133 keeps Ranked Arcade separate and unchanged, so Ranked keeps the shared pool. **Recommended — not approved:** the owner should say if Ranked should change too.
+- **Unchanged:** the scroll mix and drop chance, thresholds, pace, spell effects, scoring, the frozen `ARCADE_D128_TUNING` (shared pool), Ranked Arcade, Arcane Trials, Practice and the Academy.
+- **Records:** Casual records move to `arcade:casual:hundred-2`; `hundred-1` (shared pool) is kept and never compared.
+- **Verification:** `tests/arcade-hundred.test.ts` (2 new tests: every level carries the bank, D-128 and Ranked do not; each spell fills to 8 on its own, the ninth fizzles, and a slip keeps all charges) and the full suite. The simulation figures in D-135 assumed the shared pool and were not re-run. Not human-playtested.
+

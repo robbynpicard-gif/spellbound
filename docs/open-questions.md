@@ -165,11 +165,13 @@ Questions for the owner's first play of the Crosswind Trial:
 **Q-40 · The Hundred Levels playtest checks** (D-133, D-135)
 - Do the thresholds (5,000 + 250 per level) pace a run well? Simulated typists spend about 0.3–1.5 minutes per level, and runs last 27–44 minutes. Is that too long for an arcade run?
 - Is level 100 out of reach but the climb still motivating? Simulated typists: 120 WPM reach about level 55, and 240 WPM about level 92.
-- Arcade keeps the shared charge pool (8 → 12) with all eight spells. Simulated casting is low (0.7–2.3 per minute). Should Arcade use per-spell banks like the Academy?
+- ~~Should Arcade use per-spell banks like the Academy?~~ Answered by D-136 (8 per spell in The Hundred Levels). Still open: should Ranked Arcade follow?
 - Readability at levels 80–100 (fall times 3–5 s, up to 15–16 scrolls on the field).
 - Do the in-level swells (±18 % arrivals, ±10 % descent) read as organic?
 
 ## Resolved
+
+- **Q-40 (charge pool) · Should Arcade use per-spell banks?** Resolved by D-136: The Hundred Levels holds up to 8 charges per spell. Ranked Arcade keeps the shared pool pending the owner.
 
 - **Q-38 scope · Should the loop shape modes beyond the Academy?** Resolved by D-133: the loop is general to spell-enabled play. Arcade was redesigned as The Hundred Levels; Ranked, Arcane Trials and Practice stay unchanged.
 
