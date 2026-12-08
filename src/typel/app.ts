@@ -2,6 +2,7 @@
  * TypeL prototype app (D-085): menus and mode flow. Production `main` is not
  * affected; this is the dev preview's entry point.
  */
+import { SCROLL_VARIETY_ORDER, type ScrollVarietyId } from '../gameplay/ScrollVariety';
 import type Phaser from 'phaser';
 import type { GameResult } from '../core/GameEvents';
 import type { GameStats } from '../gameplay/ScoringSystem';
@@ -29,7 +30,7 @@ import { RUNE_CALLOUTS, SPECIAL } from './voiceLines';
 import { TIER_NAMES, tierOf, TRIUMPHS } from './triumphs';
 import { trialText, typingStats } from './typingTrial';
 import {
-  cleanSandboxSettings, countWords, defaultSandboxSettings, SANDBOX_LIMITS, sandboxPracticeConfig, sandboxStartingBank, unlimitedSpells, WpmTracker,
+  cleanSandboxSettings, cleanVarieties, countWords, defaultSandboxSettings, SANDBOX_LIMITS, sandboxPracticeConfig, sandboxStartingBank, unlimitedSpells, WpmTracker,
   type LengthProfile, type SandboxSettings,
 } from './practice';
 
@@ -829,6 +830,24 @@ export class TypeLApp {
       c.addEventListener('change', () => (set(c.checked), apply(), this.sandboxPanel()));
       return el('label', { class: 't-audio' }, c, el('span', null, label));
     };
+    // D-157: Armored and Double-Point scrolls, each with its own chance; 0 isolates the other.
+    const varietyRange = (label: string, id: ScrollVarietyId) => {
+      const lim = SANDBOX_LIMITS.variety;
+      const out = el('b', null, `${st.varieties[id]}%`);
+      const input = el('input', { type: 'range', min: lim.min, max: lim.max, step: lim.step, value: st.varieties[id], 'aria-label': `${label} chance` }) as HTMLInputElement;
+      input.addEventListener('input', () => {
+        st.varieties = cleanVarieties({ ...st.varieties, [id]: Number(input.value) }, id);
+        out.textContent = `${st.varieties[id]}%`;
+        apply();
+      });
+      input.addEventListener('change', () => this.sandboxPanel());
+      return el('label', { class: 't-setting' }, el('span', null, label), input, out);
+    };
+    const isolate = (id: ScrollVarietyId | null) => {
+      st.varieties = Object.fromEntries(SCROLL_VARIETY_ORDER.map((v) => [v, v === id ? Math.max(st.varieties[v], 50) : 0])) as Record<ScrollVarietyId, number>;
+      apply();
+      this.sandboxPanel();
+    };
     const lengthBtns = (['short', 'mixed', 'long'] as LengthProfile[]).map((l) =>
       btn(l === 'short' ? 'Short (2–4)' : l === 'mixed' ? 'Mixed (2–8)' : 'Long (5–10)', () => ((st.lengths = l), apply(), this.sandboxPanel()), st.lengths === l ? 'primary small' : 'small'));
     const spellRows = SPELL_ORDER.map((id) => el('div', { class: 't-spellrow' },
@@ -871,6 +890,11 @@ export class TypeLApp {
           check('Progressive escalation (pace rises as you capture)', () => st.escalation, (v) => (st.escalation = v)),
           check('Spell scrolls can drop', () => st.drops, (v) => (st.drops = v)),
           check('Scoring (score, Combo and Arcane Rush)', () => st.scoring, (v) => (st.scoring = v)),
+          el('h3', null, 'Scroll varieties · on scrolls without a spell'),
+          varietyRange('Armored (type it twice)', 'armored'),
+          varietyRange('Double-Point (×2 base)', 'double'),
+          el('div', { class: 't-row' }, el('span', { class: 't-small' }, 'Only'),
+            btn('Armored', () => isolate('armored'), 'small'), btn('Double-Point', () => isolate('double'), 'small'), btn('None', () => isolate(null), 'small')),
           el('label', { class: 't-setting' }, el('span', null, 'Seed (used on Start or Reset)'), seedInput)),
         el('div', null,
           el('h3', null, 'Spells · type the name and Enter'),

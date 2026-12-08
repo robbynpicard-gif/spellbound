@@ -8,6 +8,7 @@ import { FIELD } from '../core/GameConfig';
 import type { DifficultyConfig } from '../difficulty/DifficultyConfig';
 import { SPELL_DROP_CHANCE } from '../difficulty/Stages';
 import type { SpellCharges, SpellId } from '../gameplay/SpellManager';
+import { SCROLL_VARIETY_ORDER, type ScrollVarietyId } from '../gameplay/ScrollVariety';
 import { sandboxConfig, SPELL_ORDER } from './apprenticeship';
 
 // ───────────────────────── Sandbox ─────────────────────────
@@ -32,12 +33,18 @@ export interface SandboxSettings {
   scoring: boolean;
   /** A fixed seed replays the same sky; null = a new one each start. */
   seed: number | null;
+  /**
+   * D-157: percent chance (0–100) that a scroll without a spell is each variety.
+   * Independent controls; set one to 0 to isolate the other. Together at most 100.
+   */
+  varieties: Record<ScrollVarietyId, number>;
 }
 
 export const SANDBOX_LIMITS = {
   spawnMs: { min: 300, max: 4000, step: 100 },
   fallSeconds: { min: 3, max: 20, step: 1 },
   maxActive: { min: 1, max: 16, step: 1 },
+  variety: { min: 0, max: 100, step: 5 },
 } as const;
 
 /** Word-length profiles (relative weights by letters). Short follows D-123's early vocabulary. */
@@ -64,7 +71,20 @@ export function defaultSandboxSettings(): SandboxSettings {
     drops: false,
     scoring: true,
     seed: null,
+    varieties: { armored: 0, double: 0 },
   };
+}
+
+/**
+ * D-157: varieties kept within 0–100 each and 100 together. `keep` names the one
+ * just changed: if the two add up to more than 100, the other one gives way.
+ */
+export function cleanVarieties(v: Partial<Record<ScrollVarietyId, number>> | undefined, keep: ScrollVarietyId = 'armored'): Record<ScrollVarietyId, number> {
+  const lim = SANDBOX_LIMITS.variety;
+  const out = Object.fromEntries(SCROLL_VARIETY_ORDER.map((id) => [id, clampTo(Number(v?.[id] ?? 0) || 0, lim)])) as Record<ScrollVarietyId, number>;
+  const other = SCROLL_VARIETY_ORDER.find((id) => id !== keep)!;
+  if (out[keep] + out[other] > lim.max) out[other] = lim.max - out[keep];
+  return out;
 }
 
 const clampTo = (v: number, r: { min: number; max: number }) => Math.min(r.max, Math.max(r.min, Math.round(v)));
@@ -77,6 +97,7 @@ export function cleanSandboxSettings(s: SandboxSettings): SandboxSettings {
     fallSeconds: clampTo(s.fallSeconds, SANDBOX_LIMITS.fallSeconds),
     maxActive: clampTo(s.maxActive, SANDBOX_LIMITS.maxActive),
     lengths: s.lengths in LENGTH_PROFILES ? s.lengths : 'short',
+    varieties: cleanVarieties(s.varieties),
   };
 }
 
@@ -107,6 +128,10 @@ export function sandboxPracticeConfig(settings: SandboxSettings): DifficultyConf
     escalation: s.escalation ? { ...SANDBOX_ESCALATION } : undefined,
     availableSpells: enabledSpells(s),
     spellDropChance: s.drops ? SPELL_DROP_CHANCE : 0,
+    // D-157: Armored and Double-Point scrolls appear only where a config asks for them (the Sandbox, for now).
+    scrollVarieties: SCROLL_VARIETY_ORDER.some((id) => s.varieties[id] > 0)
+      ? Object.fromEntries(SCROLL_VARIETY_ORDER.map((id) => [id, s.varieties[id] / 100]))
+      : undefined,
     introducesSpell: null,
     director: undefined,
     openingWords: 0,

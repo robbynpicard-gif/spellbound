@@ -974,6 +974,29 @@ export class TypeLAudio {
     }
   }
 
+  /** D-157: an Armored scroll's armor breaks: a thud, a bright metal clang, a crack and falling shards. */
+  armorBreak(): void {
+    if (!this.ok) return;
+    const t = this.now;
+    const out = this.bus('sfx');
+    this.osc('sine', 95, t, 0.12, 0.35, out, 60);
+    // an inharmonic clang (bell-metal partials), slightly detuned as it rings
+    this.osc('triangle', 523, t, 0.38, 0.08, out, 508);
+    this.osc('sine', 1397, t, 0.3, 0.045, out, 1372);
+    this.osc('sine', 2238, t, 0.22, 0.022, out, 2205);
+    this.noiseHit(t, 0.06, 'highpass', 2600, 1, 0.2, out);
+    for (let i = 0; i < 4; i++) this.noiseHit(t + 0.06 + i * 0.045, 0.02, 'bandpass', 4200 + i * 650, 3, 0.06, out);
+  }
+
+  /** D-157: a Double-Point capture: after the usual bell, two bright chimes an octave apart. */
+  doublePoints(): void {
+    if (!this.ok) return;
+    const t = this.now + 0.07;
+    const out = this.bus('sfx');
+    this.bell(midi(91), t, 0.05, out);
+    this.bell(midi(103), t + 0.09, 0.035, out);
+  }
+
   /** Enter on a wrong word: a crumpled sheet. */
   wrongEntry(): void {
     if (!this.ok) return;

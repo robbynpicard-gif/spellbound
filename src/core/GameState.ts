@@ -38,6 +38,8 @@ export interface GameState {
   combo: number;
   maxCombo: number;
   completed: number;
+  /** D-157: armor layers broken by correct submissions (the scroll stayed on the field). */
+  armorBroken: number;
   missed: number;
   correctChars: number;
   errors: number;
@@ -115,6 +117,7 @@ export function createInitialState(spells: SpellCharges = emptyCharges(), instab
     combo: 0,
     maxCombo: 0,
     completed: 0,
+    armorBroken: 0,
     missed: 0,
     correctChars: 0,
     errors: 0,
