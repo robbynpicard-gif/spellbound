@@ -42,9 +42,10 @@ import {
   trimToPool,
   consumeCharge,
   emptyCharges,
-  isSpellId,
   sanitizeCharges,
   SPELL_IDS,
+  CAST_WORD_LIST,
+  spellForCastWord,
   type SpellCharges,
   type SpellId,
 } from '../gameplay/SpellManager';
@@ -1005,11 +1006,12 @@ export class GameEngine {
       return;
     }
 
-    // 2. A spell name: cast it.
-    if (isSpellId(input)) {
+    // 2. A cast word (D-143: CAST_WORDS, e.g. "block" casts Barrier): cast it.
+    const spell = spellForCastWord(input);
+    if (spell) {
       const cleanSpell = !s.entryTypo;
       this.resetInput(true);
-      return this.castSpell(input, cleanSpell);
+      return this.castSpell(spell, cleanSpell);
     }
 
     // 3. Anything else is an incomplete or misspelled word:
@@ -1114,7 +1116,7 @@ export class GameEngine {
 
   private isValid(input: string): boolean {
     if (input === '') return true;
-    return this.candidates(input).length > 0 || SPELL_IDS.some((id) => id.startsWith(input));
+    return this.candidates(input).length > 0 || CAST_WORD_LIST.some((w) => w.startsWith(input));
   }
 
   /**
@@ -1134,7 +1136,7 @@ export class GameEngine {
       // ("star" beats a lower "starlight" once "star" is fully typed).
       if (matches.length > 0) target = pinned ?? this.exactMatch(input) ?? mostUrgent(matches);
       // Typing a spell name: no word is being aimed at.
-      else if (SPELL_IDS.some((id) => id.startsWith(input))) target = pinned;
+      else if (CAST_WORD_LIST.some((w) => w.startsWith(input))) target = pinned;
       // Plain mistake: keep showing the word that was being attempted.
       else target = this.target;
     }

@@ -1,10 +1,35 @@
 /**
  * Spell ids in the canonical Academy order (D-115): the order the
  * apprenticeships teach them. It is a curriculum, not a power ranking. The id
- * is the cast word: type it and press Enter to cast.
+ * is internal (saves, records, art); the word a player types is CAST_WORDS.
  */
 export const SPELL_IDS = ['slow', 'barrier', 'wind', 'fire', 'ice', 'shock', 'alter', 'harvest'] as const;
 export type SpellId = (typeof SPELL_IDS)[number];
+
+/**
+ * D-143 (owner): the word typed (then Enter) to cast each spell. The id stays
+ * internal, so saves, records and art are unaffected; only Barrier's cast word
+ * differs from its id. Falling words may not equal, start with, or be the start
+ * of any of these (src/data/wordList.ts).
+ */
+export const CAST_WORDS: Readonly<Record<SpellId, string>> = {
+  slow: 'slow', barrier: 'block', wind: 'wind', fire: 'fire', ice: 'ice', shock: 'shock', alter: 'alter', harvest: 'harvest',
+};
+
+/** Every cast word, in curriculum order. */
+export const CAST_WORD_LIST: readonly string[] = SPELL_IDS.map((id) => CAST_WORDS[id]);
+
+const BY_CAST_WORD = new Map<string, SpellId>(SPELL_IDS.map((id) => [CAST_WORDS[id], id]));
+
+/** The spell `typed` casts (case-insensitive), or null if it is not exactly a cast word. */
+export function spellForCastWord(typed: string): SpellId | null {
+  return BY_CAST_WORD.get(typed.toLowerCase()) ?? null;
+}
+
+/** The cast word in capitals, as the game shows it ("BLOCK"). */
+export function castLabel(id: SpellId): string {
+  return CAST_WORDS[id].toUpperCase();
+}
 
 export type SpellCharges = Record<SpellId, number>;
 

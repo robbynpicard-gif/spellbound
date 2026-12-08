@@ -16,6 +16,7 @@ import type { DifficultyConfig } from '../../difficulty/DifficultyConfig';
 import { isSurvival } from '../../difficulty/DifficultyConfig';
 import type { GameStats } from '../../gameplay/ScoringSystem';
 import type { SpellCharges, SpellId } from '../../gameplay/SpellManager';
+import { castLabel } from '../../gameplay/SpellManager';
 import type { GameState } from '../../core/GameState';
 import type { WordState } from '../../gameplay/Word';
 import { RUNE_BY_ID } from '../../gameplay/runes/RuneCatalogue';
@@ -828,7 +829,7 @@ export class TypeLPlayScene extends Phaser.Scene {
       this.burst(tip.x, tip.y, hexNum(SPELL_HUE[spell]), 18);
       this.castFromShelf(spell);
       this.pressSpellKey(spell);
-      this.callout(cx, 140, spell.toUpperCase(), SPELL_HUE[spell], 44, '#1a0630');
+      this.callout(cx, 140, castLabel(spell), SPELL_HUE[spell], 44, '#1a0630');
     });
     ev.on('spellFizzled', ({ spell }) => {
       sound.fizzle();

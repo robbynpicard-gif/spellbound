@@ -15,7 +15,7 @@ import {
 import { arcaneTrialConfig, CROSSWIND, type TrialAdaptation } from './arcaneTrials';
 import { lockReason, openingUnlocked, repertoire, startingBank, trialUnlocked } from './progression';
 import { levelCompleteTitle, type ArcadeLevelSummary } from './arcadeLevelBreak';
-import { SPELL_CAP_CANDIDATES } from '../gameplay/SpellManager';
+import { CAST_WORDS, castLabel, SPELL_CAP_CANDIDATES } from '../gameplay/SpellManager';
 import { arcadeCurve } from '../difficulty/ArcadeCurve';
 import { clearRun, loadRun, RUN_RULESET, runRecordKey, saveRun, type SavedRun } from './runSave';
 import { sound, type AudioSettings } from './audio';
@@ -419,7 +419,7 @@ export class TypeLApp {
           el('div', { class: 't-trial-glyph' }, t.spell ? SPELL_GLYPH[t.spell] : '✶'),
           el('div', { class: 't-trial-body' },
             el('h3', null, `${t.index}. ${t.title}`),
-            el('p', null, `${t.master}${t.spell ? ` · learn ${t.spell.toUpperCase()}` : ' · every spell'} · boss: ${t.bossName}`),
+            el('p', null, `${t.master}${t.spell ? ` · learn ${castLabel(t.spell)}` : ' · every spell'} · boss: ${t.bossName}`),
             el('p', { class: 't-small' }, !open ? `🔒 ${lockReason(this.mode, t.index)}` : done.has(t.index) ? `Completed ✓ · best ${best?.toLocaleString() ?? '—'}` : best ? `Best ${best.toLocaleString()}` : 'Not yet completed'),
           ),
           el('div', { class: 't-trial-go' }, open ? btn(done.has(t.index) ? 'Replay' : 'Begin', () => this.beginTrial(t.index, pick.value as StartPhase), 'primary small') : null, open ? pick : null),
@@ -526,7 +526,7 @@ export class TypeLApp {
     const s = SPELLS[spell];
     return el('div', { class: 't-spellcard', style: `--hue:${SPELL_HUE[spell]}` },
       el('span', { class: 't-spellglyph' }, SPELL_GLYPH[spell]),
-      el('div', null, el('h3', null, `${s.book.toUpperCase()} · type “${spell}”`), el('p', null, s.description)));
+      el('div', null, el('h3', null, `${s.book.toUpperCase()} · type “${CAST_WORDS[spell]}”`), el('p', null, s.description)));
   }
 
   /** One engine for the whole apprenticeship. Checkpoints happen inside the game; only the end of the run leaves it. */
@@ -832,7 +832,7 @@ export class TypeLApp {
     const lengthBtns = (['short', 'mixed', 'long'] as LengthProfile[]).map((l) =>
       btn(l === 'short' ? 'Short (2–4)' : l === 'mixed' ? 'Mixed (2–8)' : 'Long (5–10)', () => ((st.lengths = l), apply(), this.sandboxPanel()), st.lengths === l ? 'primary small' : 'small'));
     const spellRows = SPELL_ORDER.map((id) => el('div', { class: 't-spellrow' },
-      el('span', { class: 't-spellname', style: `color:${SPELL_HUE[id]}` }, `${SPELL_GLYPH[id] ?? ''} ${id.toUpperCase()}`),
+      el('span', { class: 't-spellname', style: `color:${SPELL_HUE[id]}` }, `${SPELL_GLYPH[id] ?? ''} ${castLabel(id)}`),
       check('enabled', () => st.spells[id].enabled, (v) => (st.spells[id].enabled = v)),
       st.spells[id].enabled ? check('unlimited', () => st.spells[id].unlimited, (v) => (st.spells[id].unlimited = v)) : null));
     const seedInput = el('input', { type: 'text', inputmode: 'numeric', value: st.seed ?? '', placeholder: 'random', class: 't-seed', 'aria-label': 'Seed' }) as HTMLInputElement;
@@ -986,15 +986,15 @@ export class TypeLApp {
       body = el('div', { class: 't-codex' },
         h3('Score'), p('Each captured word pays letters × 10 × Combo × Arcane Rush, rounded once. Shock pays base × Combo; Harvest pays base × Combo × Rush and spends the Rush; Fire pays nothing. Runes pay small fixed points on top. Nothing else multiplies your score.'),
         p('In the Apprenticeship the machine shows your total and each word’s base, Combo and Rush, but never the exact points a single capture earned: that stays a mystery. The Sandbox shows them for practice.'),
-        h3('Precision Combo'), p('Every perfectly typed capture adds 1 (Ice Focus adds more). Every 10 Combo raises the multiplier by ×1. A typo, a wrong Enter or a missed word breaks it. Nothing protects it from a slip: Barrier guards the Ward, not your hands.'),
+        h3('Precision Combo'), p('Every perfectly typed capture adds 1 (Ice Focus adds more). Every 10 Combo raises the multiplier by ×1. A typo, a wrong Enter or a missed word breaks it. Nothing protects it from a slip: Block guards the Ward, not your hands.'),
         h3('Arcane Rush'), p('Your flow state. Your first perfect capture opens a timing window (the gold bar on the Rush column); a second inside it starts the Rush at ×1.2. Keep capturing in time and it climbs +0.2 per capture to ×5 (Mastery), then +0.1 per ever-harder step. Longer words get longer windows. An empty field pauses the window. Slow gives it 25% more time. Harvest spends it.'),
         h3('Catch it!'), p('Submitting a wrong word sends the word you meant into a plunge. Most plunges are brisk, some urgent, and now and then one is desperate. Catch it before it reaches the Ward to earn Saving Grace (Daring Rescue for the fastest). Another wrong submission on a plunging word makes it fall faster still. A wrong letter you fix with Backspace never causes a plunge.'),
         h3('Backspace'), p('Backspace un-inks letters from the paper and the scroll. Fixing a slip is always allowed; the slip itself still broke your Combo.'),
-        h3('The Ward'), p('Scrolls that reach the bottom crack the Ward. At 0% you fall. Barrier layers stop breaches for a few seconds. Nothing heals the Ward during a run; the Academy restores it at every checkpoint.'),
-        h3('The Academy'), p('The Opening Trial comes first, with no spells. Then each apprenticeship teaches one spell, in this order: Slow, Barrier, Wind, Fire, Ice, Shock, Alter, Harvest, then the Final Examination with all eight. Clearing an apprenticeship opens the next one. There is one campaign for everyone: the sky is busy from the first scroll. Replaying an earlier apprenticeship keeps its difficulty, but every spell you have earned can drop there.'),
+        h3('The Ward'), p('Scrolls that reach the bottom crack the Ward. At 0% you fall. Block layers stop breaches for a few seconds. Nothing heals the Ward during a run; the Academy restores it at every checkpoint.'),
+        h3('The Academy'), p('The Opening Trial comes first, with no spells. Then each apprenticeship teaches one spell, in this order: Slow, Block, Wind, Fire, Ice, Shock, Alter, Harvest, then the Final Examination with all eight. Clearing an apprenticeship opens the next one. There is one campaign for everyone: the sky is busy from the first scroll. Replaying an earlier apprenticeship keeps its difficulty, but every spell you have earned can drop there.'),
         h3('Spell charges'), p('Claim a spell scroll by typing its word. In the Academy and in The Fifty Levels each spell holds up to 8 charges of its own. Every run starts with an empty shelf: charges come only from the spell scrolls you claim. Pressure comes often, spells answer it, shelves run low, and spell scrolls fall steadily for you to chase and refill them: that is the rhythm of TypeL. They are a little more common just before a big surge. A scroll for a full spell fizzles for a few points. Elsewhere (Ranked Arcade, Arcane Trials) all spells share one pool of charges.'),
         h3('Adaptation'), p('In every mode, spells are cast by typing their names and pressing Enter. The Academy adapts within limits: it watches your pace, accuracy and how close scrolls get, and adds or eases pressure inside each examination’s bounds, so the field stays busy without becoming unfair. After you cast a spell it adds no pressure for several seconds, so the room a spell makes is yours to enjoy. In the first apprenticeships it never smooths a surge away: it can ease, but only so far, and a big surge is meant to be answered with the spell you are learning. Casual Arcade never adapts: everyone climbs the same levels, and only your score moves you up them.'),
-        h3('The Fifty Levels'), p('Casual Arcade is one climb of exactly fifty levels. All eight spells can fall from the first level, and their scrolls are your only source of charges, up to 8 for each spell; early on they are mostly Slow, Barrier and Wind, and later ones lean toward Shock, Alter and Harvest without ever losing the others. Your total score raises the level: the first level asks 10,250 points and each one after asks 1,000 more, and a big score can carry you through several at once. When a level is cleared the game pauses and shows how you did; after Continue you get a few seconds to read the field before the next level begins. The current level, the next requirement and your progress toward it are always shown. The sky never resets between levels; it just keeps getting quicker, busier and wordier, and two- and three-letter words never disappear. Every level breathes: arrivals rise and fall, and every quarter-minute or so a swell brings a rush of quicker scrolls, the moment for a spell. Spell scrolls are plentiful in the first levels and grow scarcer as you climb, so charges at the top are worth weighing. Losing the Ward ends the run. Clearing the fiftieth level is an exceptional victory.'),
+        h3('The Fifty Levels'), p('Casual Arcade is one climb of exactly fifty levels. All eight spells can fall from the first level, and their scrolls are your only source of charges, up to 8 for each spell; early on they are mostly Slow, Block and Wind, and later ones lean toward Shock, Alter and Harvest without ever losing the others. Your total score raises the level: the first level asks 10,250 points and each one after asks 1,000 more, and a big score can carry you through several at once. When a level is cleared the game pauses and shows how you did; after Continue you get a few seconds to read the field before the next level begins. The current level, the next requirement and your progress toward it are always shown. The sky never resets between levels; it just keeps getting quicker, busier and wordier, and two- and three-letter words never disappear. Every level breathes: arrivals rise and fall, and every quarter-minute or so a swell brings a rush of quicker scrolls, the moment for a spell. Spell scrolls are plentiful in the first levels and grow scarcer as you climb, so charges at the top are worth weighing. Losing the Ward ends the run. Clearing the fiftieth level is an exceptional victory.'),
         h3('One continuous examination'), p('Each apprenticeship is a single run in three phases: Learn (meet the spell and build momentum), Master (more frequent and overlapping pressure), and the Boss Examination, which builds to its climax in the final seconds. Nothing resets between them: your score, Combo and Arcane Rush carry through, and so does the field. Endless follows the boss if you wish; it never stops getting harder.'),
         h3('Difficulty'), p('The challenge is the battlefield: how many scrolls fall at once, how fast, and how close together they arrive. Easy to type, hard to keep up: the Opening Trial and the first apprenticeships use mostly two- and three-letter words, with the odd four-letter one, so captures, Combo and Arcane Rush come quickly. Longer words arrive gradually (6 and up by Harvest), and short words never disappear. Two scrolls on the field never share the same word. Pressure changes often: brief bursts every few seconds and bigger surges every half-minute or so. In the Academy the surges hit harder (more scrolls, sooner and faster) and each is followed by a real breather: fewer, slower scrolls for several seconds. Scrolls are spaced so two rarely reach the Ward at the same instant. The first apprenticeships keep their short words but bring surges sooner and harder, so the spell you are learning earns its place. Later apprenticeships start higher and fill the sky faster. In the Academy and its Endless the pressure also responds to how you are playing; the same seed and the same play still give exactly the same game. Every number behind this is an experimental prototype value.'),
         h3('Rune sequences'), p('Some Runes belong to spells. Casting opens that spell’s opportunity window; only what you type inside it counts. Casting alone never earns a Rune.'),
@@ -1003,7 +1003,7 @@ export class TypeLApp {
     } else if (tab === 'spells') {
       body = el('div', { class: 't-codex' }, ...SPELL_ORDER.map((id) => el('div', { class: 't-spellcard', style: `--hue:${SPELL_HUE[id]}` },
         el('span', { class: 't-spellglyph' }, SPELL_GLYPH[id]),
-        el('div', null, el('h3', null, `${SPELLS[id].book.toUpperCase()} · type “${id}”`), el('p', null, SPELLS[id].description)))));
+        el('div', null, el('h3', null, `${SPELLS[id].book.toUpperCase()} · type “${CAST_WORDS[id]}”`), el('p', null, SPELLS[id].description)))));
     } else if (tab === 'runes') {
       const have = prefs.data.runes;
       const groups = ['typing', 'wordplay', 'spellcraft', 'participation'] as const;
@@ -1057,7 +1057,7 @@ export class TypeLApp {
       this.audioControls(),
       el('label', { class: 't-audio' }, rm, el('span', null, 'Reduced motion (no shakes, tilts or large bursts)')),
       el('label', { class: 't-audio' }, ua, el('span', null, 'Playtesting: unlock every apprenticeship and every spell')),
-      el('label', { class: 't-audio' }, caps, el('span', null, 'Experiment: per-spell bank caps (Slow 4, Barrier 2, Wind 2, Fire 3, Ice 2, Shock 2, Alter 2, Harvest 1)')),
+      el('label', { class: 't-audio' }, caps, el('span', null, 'Experiment: per-spell bank caps (Slow 4, Block 2, Wind 2, Fire 3, Ice 2, Shock 2, Alter 2, Harvest 1)')),
       el('div', { class: 't-row' },
         btn('Back', () => this.showTitle(), 'primary'),
         btn('Reset prototype progress', () => {

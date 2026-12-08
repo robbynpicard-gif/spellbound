@@ -211,3 +211,12 @@ by anything.
 - **Empty banks:** `startingBank` returns `{}` (`src/typel/progression.ts`); `CROSSWIND.startingBank` is `{}` (`src/typel/arcaneTrials.ts`). Run ruleset `run-10`.
 - **Tests:** `tests/arcade-fifty.test.ts`.
 
+## Cast words (D-142)
+**Implemented (D-143); Verified by tests.**
+- **Table:** `CAST_WORDS`, `CAST_WORD_LIST`, `spellForCastWord` and `castLabel` in `src/gameplay/SpellManager.ts`. Barrier → "block"; the others equal their ids.
+- **Matching:** `GameEngine.applySubmit`, `isValid` and `retarget`, plus `TypingConsole` (older game).
+- **Word bank:** `clashesWithCastWord` (`src/data/wordList.ts`) and `src/data/words.json` (bloc, block and blockade removed).
+- **Labels:** `src/typel/app.ts` (Codex, spell card, Academy menu, shelf list), `PlayScene` cast callout, `spells.json` book "Block".
+- **Saves:** run ruleset `run-11`.
+- **Tests:** `tests/cast-words.test.ts`.
+

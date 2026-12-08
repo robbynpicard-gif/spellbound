@@ -262,4 +262,5 @@ After completion:
   - **Casual Arcade:** the same difficulty scaling, condensed into **50 levels** (supersedes D-133's 100). Play pauses at each level's end for a level-complete box with the level's statistics, then a short get-ready moment before the next level.
   - **Starting banks:** no run in any mode starts with spell charges; charges come only from claimed spell scrolls.
   - Implementation: D-140.
+- **2026-12-08 · D-142:** **The cast words are SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST** (refines GAME-001). Barrier is cast by typing BLOCK. The word bank keeps no word that equals, starts with or begins a cast word. Implementation: D-143.
 

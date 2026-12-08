@@ -12,9 +12,9 @@
   {
     "id": "barrier",
     "name": "Arcane Shield",
-    "book": "Barrier",
+    "book": "Block",
     "summary": "2 layers block Ward breaches for 7 s.",
-    "description": "Raises 2 shield layers for 7 seconds. Each layer stops one scroll that reaches the Ward: it does no harm and costs no Combo. Barrier protects the Ward only; a typo still costs your Combo and Arcane Rush. Casting again refreshes the shield to 2 layers and 7 seconds; it never stacks higher. Prototype values.",
+    "description": "Raises 2 shield layers for 7 seconds. Each layer stops one scroll that reaches the Ward: it does no harm and costs no Combo. Block protects the Ward only; a typo still costs your Combo and Arcane Rush. Casting again refreshes the shield to 2 layers and 7 seconds; it never stacks higher. Prototype values.",
     "dropWeight": 4,
     "blocks": 2
   },
