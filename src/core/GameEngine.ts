@@ -431,8 +431,8 @@ export class GameEngine {
       return;
     }
     const kind = spec.adaptiveBounds ?? (spec.kind === 'endless' ? 'endless' : 'run');
-    if (this.controller) this.controller.setBounds(mode, kind, spec.apprenticeship);
-    else this.controller = new PressureController(mode, kind, spec.apprenticeship);
+    if (this.controller) this.controller.setBounds(mode, kind, spec.apprenticeship, spec.adaptation);
+    else this.controller = new PressureController(mode, kind, spec.apprenticeship, spec.adaptation);
   }
 
   /** D-120: an Arcane Trial's formation runs on its own stream, so other encounters keep their placement. */
@@ -572,7 +572,13 @@ export class GameEngine {
     // D-135 Arcade: arrivals and descent breathe within each level (bounded, seeded, a pure function of time).
     if (this.arcade?.variation) {
       const v = this.arcade.variation((this.s.tick * SIMULATION_STEP_MS) / 1000, this.seed);
-      pace = { ...pace, spawnInterval: pace.spawnInterval * v.spawn, fallSpeed: pace.fallSpeed / v.fall };
+      // D-138: swells add scrolls together; arrivals never beat the curve's floor.
+      pace = {
+        ...pace,
+        spawnInterval: Math.max(this.arcade.spawnFloorMs ?? 0, pace.spawnInterval * v.spawn),
+        fallSpeed: Math.min(this.arcade.fallFloorSeconds ? this.field.height / this.arcade.fallFloorSeconds : Infinity, pace.fallSpeed / v.fall),
+        maxActiveWords: Math.min(16, pace.maxActiveWords + (v.extra ?? 0)),
+      };
     }
     if (this.director) {
       // Director (D-097): per-word speeds come from its joint plan, so the
@@ -600,6 +606,7 @@ export class GameEngine {
       endlessSeconds: ((this.s.tick - (this.endlessStartedTick ?? 0)) * SIMULATION_STEP_MS) / 1000,
       phase: info?.phase,
       bias: this.controller?.effect().pressureBias ?? 0,
+      fallScale: this.controller?.effect().fallScale ?? 1,
     };
   }
 
@@ -758,9 +765,11 @@ export class GameEngine {
     this.tickPacing();
 
     if (this.controller && s.tick % PRESSURE_CONTROL.sampleTicks === 0) {
+      // D-138: where the spec asks, the controller holds (does not ease) through an authored surge.
+      const surge = this.director?.holdsSurges ? this.director.envelope(this.directorContext()).event === 'surge' : false;
       this.controller.sample({
         tick: s.tick, correctChars: s.correctChars, errors: s.errors, missed: s.missed, words: s.words,
-        time: { slowFactor: s.slowFactor, slowStacks: s.slowStacks.length, frozen: s.freezeTicks > 0 },
+        time: { slowFactor: s.slowFactor, slowStacks: s.slowStacks.length, frozen: s.freezeTicks > 0 }, surge,
       });
     }
 

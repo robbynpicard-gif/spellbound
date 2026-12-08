@@ -1,3 +1,4 @@
+import { ACADEMY_TUNING, academyExamProfile } from '../src/difficulty/AcademyTuning';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GameEngine } from '../src/core/GameEngine';
@@ -34,7 +35,9 @@ describe('Unified Academy (D-127/D-128)', () => {
         const h = trialLevel('hardcore', trial, level);
         expect(a.director?.mode).toBe('normal');
         expect(a.director?.adaptive).toBe('both');
-        expect(a.director?.pace).toEqual(ACADEMY_PACE);
+        // D-128's pace is the base; D-138 makes Exams 1–5 a little faster on top of it.
+        expect(a.director?.pace).toEqual(academyExamProfile(ACADEMY_TUNING, trial).pace);
+        if (trial >= 6) expect(a.director?.pace).toEqual(ACADEMY_PACE);
         expect(a.instabilityPerMiss).toBe(n.instabilityPerMiss);
         expect(a.errorAcceleration).toBe(n.errorAcceleration);
         expect(a.spawnInterval).toBe(h.spawnInterval);

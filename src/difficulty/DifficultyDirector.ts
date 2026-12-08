@@ -67,6 +67,18 @@ export type Mix = readonly [readonly [number, number, number], readonly [number,
 type Range = readonly [number, number];
 
 /** The serializable description of one encounter. Lives on DifficultyConfig.director. */
+/** D-138: per-encounter adjustments to the D-116 controller. Every field is optional. */
+export interface AdaptationProfile {
+  /** The controller may ease no lower than this (raises the bounds' `lo`; never lowers it). */
+  easeFloor?: number;
+  /** Fall time × exp(−this · offset): speed only, never word lengths. */
+  fallGain?: number;
+  /** No easing while an authored surge is on (a breach still eases at once). */
+  holdSurges?: boolean;
+  /** The share of the player's typing rate the field aims to demand (shared value 0.6). */
+  target?: number;
+}
+
 export interface DirectorSpec {
   version: 2;
   mode: DirectorMode;
@@ -88,6 +100,11 @@ export interface DirectorSpec {
   adaptive?: 'both' | 'up' | 'off';
   /** Which authored bounds the controller uses. Defaults from `kind`. */
   adaptiveBounds?: 'run' | 'opening' | 'endless';
+  /**
+   * D-138: how bounded adaptation behaves in the early apprenticeships, so it
+   * cannot keep players from ever needing magic. Absent = the shared behaviour.
+   */
+  adaptation?: AdaptationProfile;
   /** D-120: required when kind is 'trial'. */
   trial?: TrialProfile;
   /**
@@ -118,6 +135,8 @@ export interface DirectorContext {
   opening?: boolean;
   /** D-116: the pressure controller's bias, added to the event-driven pressure (bounded by the controller). */
   bias?: number;
+  /** D-138: the controller's fall-time multiplier (speed only; word lengths never see it). Absent = 1. */
+  fallScale?: number;
 }
 
 export type PressureEvent = 'calm' | 'pressure' | 'surge' | 'recovery' | 'climax';
@@ -579,6 +598,17 @@ export function validateDirectorSpec(raw: unknown): string[] {
     else if ((rh.peakFall as number) < 0 || (rh.peakFall as number) >= 0.6 || (rh.restStretch as number) < 1 || (rh.peakSpawn as number) < 0) problems.push('director.rhythm is out of range');
   }
   if (r.adaptiveBounds !== undefined && r.adaptiveBounds !== 'run' && r.adaptiveBounds !== 'opening' && r.adaptiveBounds !== 'endless') problems.push('director.adaptiveBounds must be run, opening or endless');
+  if (r.adaptation !== undefined) {
+    const a = r.adaptation as Record<string, unknown> | null;
+    const inRange = (v: unknown, lo: number, hi: number) => v === undefined || (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi);
+    if (!a || typeof a !== 'object') problems.push('director.adaptation must be an object');
+    else {
+      if (!inRange(a.easeFloor, -1, 0)) problems.push('director.adaptation.easeFloor must be a number from -1 to 0');
+      if (!inRange(a.fallGain, 0, 1)) problems.push('director.adaptation.fallGain must be a number from 0 to 1');
+      if (!inRange(a.target, 0.3, 1)) problems.push('director.adaptation.target must be a number from 0.3 to 1');
+      if (a.holdSurges !== undefined && typeof a.holdSurges !== 'boolean') problems.push('director.adaptation.holdSurges must be true or false');
+    }
+  }
   return problems;
 }
 
@@ -781,7 +811,7 @@ export class DifficultyDirector {
     const mix = normalizeMix(raw.map((row, i) => row.map((v) => v * rowW[i]!)));
     const drift = spec.kind === 'run' || spec.kind === 'trial' ? clamp01(ctx.progress) : 1;
     const lengthWindow = lengthWindowAt({ apprenticeship: vocab, arcPosition: drift }, pressure, t, extraAbove);
-    const speedBands = scaleBands(speedBandsAt(spec, overdrive, t), fx.fall, t.minFallSeconds);
+    const speedBands = scaleBands(speedBandsAt(spec, overdrive, t), fx.fall * (ctx.fallScale ?? 1), t.minFallSeconds);
     const mid = (lengthWindow.lo + lengthWindow.hi) / 2;
     let expectedLength = 0;
     LENGTH_BANDS.forEach((band, i) => {
@@ -800,6 +830,11 @@ export class DifficultyDirector {
       referenceFallSeconds: (speedBands.medium[0] + speedBands.medium[1]) / 2,
       overdrive, endlessLevel: L, reliefReserve, reliefEvery,
     };
+  }
+
+  /** D-138: whether the controller should hold (not ease) through authored surges. */
+  get holdsSurges(): boolean {
+    return this.spec.adaptation?.holdSurges === true;
   }
 
   /**

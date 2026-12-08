@@ -51,7 +51,7 @@ describe('D-116 pressure controller (unit)', () => {
     expect(up.snapshot.offset).toBe(0);
     const off = new PressureController('off', 'run', 0);
     feed(off, 0, 60 * 60, field(1), 10);
-    expect(off.effect()).toEqual({ spawnScale: 1, extraWords: 0, pressureBias: 0 });
+    expect(off.effect()).toEqual({ spawnScale: 1, extraWords: 0, pressureBias: 0, fallScale: 1 });
   });
 
   it('holds steady inside its dead band (no oscillation on a balanced field)', () => {

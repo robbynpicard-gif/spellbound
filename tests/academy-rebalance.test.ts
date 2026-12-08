@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameEngine, type Command, type EngineOptions } from '../src/core/GameEngine';
 import { WORDS } from '../src/data/wordList';
-import { ACADEMY_TUNING } from '../src/difficulty/AcademyTuning';
+import { ACADEMY_TUNING, academyExamProfile } from '../src/difficulty/AcademyTuning';
 import { arcadeCurve } from '../src/difficulty/ArcadeCurve';
 import type { DifficultyConfig } from '../src/difficulty/DifficultyConfig';
 import { DifficultyDirector, type DirectorContext } from '../src/difficulty/DifficultyDirector';
@@ -39,6 +39,12 @@ function drive(engine: GameEngine, maxTicks: number): void {
     }
     const target = [...s.words].sort((a, b) => b.y - a.y || a.id - b.id)[0];
     if (!target) continue;
+    // A newer scroll can become the nearest mid-word: clear the stale prefix first (as a player would).
+    if (s.input && !target.match.startsWith(s.input)) {
+      engine.backspace();
+      wait = 1;
+      continue;
+    }
     const ch = target.match[s.input.length];
     if (ch) engine.typeChar(ch);
     if (s.input === target.match) {
@@ -61,11 +67,17 @@ describe('D-130 centralized tuning flows into every Academy encounter', () => {
     for (const trial of [1, 4, 9]) {
       for (const level of [2, 8, BOSS_LEVEL]) {
         const c = runSegmentConfig(ACADEMY_RULES, trial, level);
-        expect(c.director?.rhythm).toEqual(ACADEMY_TUNING.rhythm);
-        expect(c.director?.pace).toEqual(ACADEMY_TUNING.pace);
+        // D-138: each Exam plays its profile (the early ones more intense; from Exam 6 the base values).
+        const exam = academyExamProfile(ACADEMY_TUNING, trial);
+        expect(c.director?.rhythm).toEqual(exam.rhythm);
+        expect(c.director?.pace).toEqual(exam.pace);
         expect(c.academy?.spellBank).toBe(ACADEMY_TUNING.spellBank);
         expect(c.academy?.spellReliefSeconds).toBe(ACADEMY_TUNING.adaptation.spellReliefSeconds);
-        expect(c.spellDropChance).toBe(ACADEMY_TUNING.drops.chance);
+        expect(c.spellDropChance).toBe(exam.dropChance);
+        if (trial >= ACADEMY_TUNING.early!.fadeBy) {
+          expect(c.director?.rhythm).toEqual(ACADEMY_TUNING.rhythm);
+          expect(c.spellDropChance).toBe(ACADEMY_TUNING.drops.chance);
+        }
       }
     }
     const endless = apprenticeshipEndless(ACADEMY_RULES, 5);

@@ -2154,3 +2154,116 @@ _2026-12-07 · Owner-approved (owner message, 2026-12-07: "Arcade mode has a 8 t
 - **Records:** Casual records move to `arcade:casual:hundred-2`; `hundred-1` (shared pool) is kept and never compared.
 - **Verification:** `tests/arcade-hundred.test.ts` (2 new tests: every level carries the bank, D-128 and Ranked do not; each spell fills to 8 on its own, the ninth fizzles, and a slip keeps all charges) and the full suite. The simulation figures in D-135 assumed the shared pool and were not re-run. Not human-playtested.
 
+
+### D-137 — Core gameplay refinement: early spell dependency, Arcade engagement, spell economy (2026-12-07)
+_2026-12-07 · Owner-approved (owner brief "TypeL — Core Gameplay Refinement", 2026-12-07, recorded in substance) · All numerical balancing Experimental pending human playtesting · Builds on D-123, D-133–D-136 · Preserves GAME-001, GAME-002, GAME-009, D-107, D-108, D-112, D-115_
+
+**Philosophy:** *Easy to type. Hard to keep up. Magic to survive. Satisfying to master.* The three priorities are one balancing exercise.
+
+**1 · Early Academy spell dependency.**
+- **Problem:** the later Academy creates frequent casting, depletion and decisions; the early apprenticeships do not. Simulated banks sit mostly full, most claimed scrolls are wasted, and a 90 WPM typist rarely casts.
+- **Direction:** bring the later Academy's qualities into the early apprenticeships without requiring advanced typing.
+  - Use more frequent and intense battlefield pressure, chiefly spawn frequency, descent speed, scrolls together and overlapping urgency.
+  - Preserve the accessible early word lengths and natural peaks and valleys; avoid long stretches without decisions.
+  - The spell being taught should have clear tactical value. Players may be overwhelmed and regain control with spells.
+  - Adaptation must not keep players from needing magic, and stays bounded. No mandatory casting or scripted failures.
+- **Opening Trial:** stays spell-free. Spell utility is discovered through play, not text.
+
+**2 · Arcade immediate engagement.**
+- **Structure:** keep The Hundred Levels as Casual Arcade's structure, and make it engaging from its opening minutes.
+- **Early play:**
+  - raise the initial intensity where needed;
+  - bring meaningful spawn and descent fluctuations from the earliest levels, with stronger internal fluctuations instead of relying only on level advancement;
+  - offer frequent captures, attainable Combos, Arcane Rush and spell decisions;
+  - keep early vocabulary mostly 2–3-letter words.
+- **Curve:** recalibrate the start and the linear endpoints together, progressively demanding across all 100 levels. Each level should itself be engaging; do not make Arcade exciting merely by accelerating players through levels.
+- **Thresholds:** keep the point thresholds initially, and change them only if testing shows they materially undermine pacing (with documented justification).
+- **Preserve:**
+  - exactly 100 levels;
+  - a universal, non-adaptive, linear curve;
+  - a continuous battlefield and cumulative score;
+  - all eight spells from level 1, weighted progressively toward later spells;
+  - short words at every level;
+  - Level 100 practically impossible even for exceptional humans, with exceptional victory on clearing it.
+
+**3 · Spell economy calibration.**
+- **The loop:** Pressure → Casting → Depletion → Seeking spell scrolls → Replenishment → Pressure is fundamental to spell-enabled play.
+- **What to calibrate jointly:** pressure, acquisition, consumption, distribution, inventory use, time depleted, time stockpiling and scrolls wasted on full inventories.
+- **Capacity:** keep 8 charges per spell in the Academy and Casual Arcade. Do not reduce capacity to manufacture scarcity; first establish natural demand. Supply parameters may be tuned.
+- **No manipulation:** no guaranteed emergency drops, artificial depletion, forced casting or hidden manipulation.
+- **Cadence reference:** about one cast every 10–15 s of engaged play, more in intense encounters. A reference, not a quota.
+
+**Verification:** compare against D-136 with several typing abilities and seeds, measuring:
+- peaks and lulls; captures; first Combo and Rush; first useful cast;
+- casts and acquisitions; inventory states; waste;
+- breaches, survival and completion;
+- Arcade progression, time per level and run length; Arcade's first 3–5 minutes; the highest level exceptional simulated typists reach.
+
+Use casting and non-casting typists, and do not optimize solely around synthetic typists.
+
+**Preserve:** spell identities and casting; scoring, Combo and Rush formulas; typing-only play; Academy progression and discovery; the vocabulary philosophy; determinism, readability and fairness; Ranked Arcade; Arcane Trials; Practice; developer controls; audiovisuals. No new spells, scroll variants, relics, modes or unrelated features.
+
+**Deployment:** update the Production Bible, register, system map, open questions and player-facing text; version records and saves; deploy to the development preview only.
+
+
+### D-138 — Implementing D-137 (2026-12-07)
+_2026-12-07 · Implementation record under D-137 · Every number: **Experimental** · Branch `dev/apprenticeship-prototype-20261119` · Report: `core-refinement-report-2026-12-07.md` · Supersedes, for Exams 1–5, D-134's single Academy profile, and D-135's Arcade start, variation and flat drop chance_
+
+**Comparison profiles.** The D-136 state is frozen for simulation and tests only:
+- `ACADEMY_D136_TUNING`, used by the `'academy-d136'` rules (`ACADEMY_D136_RULES`);
+- `ARCADE_D136_TUNING`.
+
+**Priority 1 — early Academy** (`ACADEMY_TUNING.early`, `academyExamProfile`, `src/difficulty/AcademyTuning.ts`).
+- **Shape:** each value applies in full at Exam 1 and fades linearly to the D-134 base by Exam 6. Exams 6–9, every Endless and the Opening Trial are unchanged (tested).
+- **Battlefield** (spawn, descent, scrolls together and peak frequency only):
+  - **Pace:** fall time ×0.92 (spawn unchanged).
+  - **Peaks:** spawn compression +0.8 (1.6 → 2.4), extra scrolls together +2.5 (1.5 → 4.0), falls up to 16 % faster (14 % → 30 %).
+  - **Frequency:** event gaps ×0.75, so peaks come more often.
+  - **Words:** word lengths are untouched; the length plan is identical spawn by spawn (tested).
+- **Supply:** spell-scroll chance 0.08 per spawn at Exam 1 (base 0.22). The pre-surge rise keeps its proportion. Supply now follows the demand the battlefield creates.
+- **Adaptation:** a new optional `DirectorSpec.adaptation` (`AdaptationProfile`, validated), used only here.
+  - **Easing floor** (`easeFloor`): −0.5 (shared −0.6). Adaptation still eases for strugglers, but less far.
+  - **Hold through surges** (`holdSurges`): no easing during an authored surge; a breach still eases at once.
+  - **Adaptive descent** (`fallGain`): 0.5. Fall time × exp(−gain × offset), so a comfortable typist meets faster scrolls and a struggling one slower ones. Speed only; the Director's length choice never sees it (tested).
+  - **Utilization target** (`target`): 0.8 (shared 0.6).
+  - **Wiring:** `PressureController` takes the profile; the engine passes `fallScale` to the Director and the surge flag to the controller.
+- **Unchanged:** the 8-charge bank, spells, starting banks, relief and idle values, quotas and boss timers.
+
+**Priority 2 — Arcade** (`ARCADE_TUNING`, `src/difficulty/ArcadeCurve.ts`).
+- **Start:** demand 32 gameplay WPM (was 28), fall 13 s (was 14), 5 scrolls together. The top is unchanged (280 WPM, 3 s, 16). Still one straight line over 100 levels.
+- **Variation:** arrivals ±25 % (was ±18 %), descent ±12 % (was ±10 %).
+- **Swells** (new `swells`, `arcadeSwell`): every 14–24 s, a seeded swell of 8 s. At its height, spawn ×0.35, fall ×0.75 and 3 more scrolls together. Pure and cached per seed, so replays match (tested). The engine keeps the 260 ms spawn floor and, with swells, a 3 s fall floor (`ArcadeCurve.spawnFloorMs`, `fallFloorSeconds`); at most 16 scrolls.
+- **Supply:** the spell-scroll chance falls linearly from 0.16 at level 1 to 0.04 at level 100 (`spells.dropChanceEnd`, `arcadeDropChance`). Spells come quickly at the start, and charges are worth weighing at the top. The spell mix, the bank of 8, thresholds and word lengths are unchanged.
+
+**Priority 3 — economy.** Covered by the supply and pressure changes above. Capacity unchanged, and no emergency drops, forced casting or artificial depletion.
+
+**Player-facing:** the Codex rules "Adaptation", "The Hundred Levels" and "Difficulty" describe the early surges, the swells and the scarcer top-level scrolls.
+
+**Saves and records:** run ruleset `run-9`. Casual Arcade records move to `arcade:casual:hundred-3`; the older tables are kept and never compared.
+
+**Tooling:** `tools/core-refinement-report.ts` measures every metric the brief lists, against D-136, with casting and non-casting typists.
+
+**Results** (4 seeds; see the report):
+- **Early Academy:**
+  - **Spells matter:** without casting, Exams 1–4 typists suffer 5.5–20 breaches; with casting, 0–7. At D-136 casting saved at most a few.
+  - **Cadence:** Exams 1–3 cast 0.4–3.1 times a minute (was 0–1.2), and Exams 4–5 2.9–5.2 (was 1.8–3.8).
+  - **Waste:** claimed scrolls wasted on a full spell, 27–72 % in Exams 1–2 (was 75–94 %).
+  - **Completion:** everyone still clears.
+- **Arcade:**
+  - **Opening five minutes:** captures 56–85 a minute (was 44–53), Combo ×2 at 17–29 s (was 22–38 s), and a first cast after 2–4.6 minutes (none before).
+  - **Casting:** 3.5–5.0 casts a minute over a run.
+  - **Level 100:** realistic simulated typists no longer clear it (200 WPM: level 84, best 88; 240 WPM: 93, best 96; D-136 cleared 2 of 4 and 4 of 4).
+  - **Run length:** shorter (25–41 minutes for 60–120 WPM, was 47–60).
+
+**Unresolved** (see the report and Q-41):
+1. **Thresholds** (owner decision): a 99.5 %-accurate 200 WPM typist clears Level 100 in under 9 minutes; Combo and Rush outpace the thresholds. This was already true at D-136, and the thresholds are unchanged. **Recommended — not approved:** recalibrate the thresholds against high-accuracy scoring.
+2. **Fast typists early:** typists from 120 WPM up still find Exams 1–3 mostly low pressure.
+3. **Slow typists early:** typists around 60 WPM take 6–12 breaches in Exams 1, 2 and 5, though they clear.
+4. **Arcade early pressure:** Arcade's first minutes stay low pressure from 90 WPM up.
+
+**Verification:**
+- `tests/core-refinement.test.ts` (16 tests);
+- updated `tests/academy-rebalance.test.ts` (D-130 claims on the Exam profile; its test bot now clears a stale prefix), `tests/unified-difficulty.test.ts`, `tests/spell-loop.test.ts`, `tests/controlled-chaos.test.ts`, `tests/continuous-run.test.ts` and `tests/arcade-hundred.test.ts`;
+- the full suite; the report tool.
+- Not human-playtested.
+

@@ -1,3 +1,5 @@
+import type { AdaptationProfile } from './DifficultyDirector';
+
 /**
  * D-129/D-130: every experimental Academy tuning value in one place.
  *
@@ -60,6 +62,38 @@ export interface AcademyRules {
   fullSpellWeight?: number;
 }
 
+/**
+ * D-138: the early apprenticeships' own intensity. Every field is the value at
+ * Exam 1; it fades linearly to the base profile (no effect) by Exam `fadeBy`.
+ * Only spawn frequency, descent speed, scrolls together and how often peaks
+ * come are touched, never word lengths (D-123). The spell-scroll chance starts
+ * lower and rises to `drops.chance`, so supply follows the demand the battlefield
+ * creates instead of filling a bank no one needs yet.
+ */
+export interface EarlyAcademy {
+  /** The Exam at which the early profile has fully faded. */
+  fadeBy: number;
+  /** Director pace multipliers at Exam 1, applied on top of `pace` (lower = faster). */
+  spawn: number;
+  fall: number;
+  /** Added to the rhythm's peaks at Exam 1. */
+  peakSpawn: number;
+  peakExtraWords: number;
+  peakFall: number;
+  /** The rhythm's event gaps × this at Exam 1 (lower = peaks come more often). */
+  eventGap: number;
+  /** Spell-scroll chance per spawn at Exam 1 (rises linearly to `drops.chance`). */
+  dropChance: number;
+  /** Adaptation's easing floor at Exam 1 (the controller's `lo`; the shared bound is −0.6). */
+  easeFloor: number;
+  /** Adaptive fall gain at Exam 1 (fall time × exp(−this · offset)); fades to 0. */
+  adaptiveFall: number;
+  /** Adaptation holds (does not ease) through authored surges while the early profile is active. */
+  holdSurges: boolean;
+  /** Adaptation's utilization target at Exam 1 (shared value 0.6); fades to 0.6. */
+  target: number;
+}
+
 /** The shape every Academy tuning profile shares. */
 export interface AcademyTuning {
   pace: { spawn: number; fall: number };
@@ -68,6 +102,8 @@ export interface AcademyTuning {
   spellBank: number;
   encounter: { quotaScale: number; bossScale: number };
   adaptation: { spellReliefSeconds: number; spellIdlePauseMs: number };
+  /** D-138: early-apprenticeship intensity. Absent = every Exam uses the base profile (D-134). */
+  early?: EarlyAcademy;
 }
 
 /**
@@ -141,7 +177,69 @@ export const ACADEMY_TUNING: AcademyTuning = {
   encounter: { quotaScale: 0.7, bossScale: 0.8 },
   /** D-134: owner-proposed relief after a cast (4–6 s) and idle pause after a clear (0.65–0.9 s). */
   adaptation: { spellReliefSeconds: 5, spellIdlePauseMs: 800 },
+  /** D-138: the early apprenticeships' own intensity (values at Exam 1, faded out by Exam 6). */
+  early: {
+    fadeBy: 6,
+    spawn: 1,
+    fall: 0.92,
+    peakSpawn: 0.8,
+    peakExtraWords: 2.5,
+    peakFall: 0.16,
+    eventGap: 0.75,
+    dropChance: 0.08,
+    easeFloor: -0.5,
+    adaptiveFall: 0.5,
+    holdSurges: true,
+    target: 0.8,
+  },
 };
+
+/**
+ * D-136 as merged (2026-12-07), the D-134 Academy. Frozen: the comparison
+ * profile behind the `'academy-d136'` rules (simulation and tests only).
+ */
+export const ACADEMY_D136_TUNING: AcademyTuning = {
+  pace: { spawn: 0.82, fall: 0.87 },
+  rhythm: { peakSpawn: 1.6, peakExtraWords: 1.5, peakFall: 0.14, restStretch: 1, restSpawn: 0.25, restFall: 0.08, restExtraWords: -1, eventGap: 0.7 },
+  drops: { chance: 0.22, depletionBonus: 0, postSurgeChance: 0, preSurgeChance: 0.32, preSurgeSeconds: 5, fullSpellWeight: 1 },
+  spellBank: 8,
+  encounter: { quotaScale: 0.7, bossScale: 0.8 },
+  adaptation: { spellReliefSeconds: 5, spellIdlePauseMs: 800 },
+};
+
+/** What one apprenticeship plays with: the base profile with the early intensity faded in by Exam. */
+export interface AcademyExamProfile {
+  pace: { spawn: number; fall: number };
+  rhythm: AcademyRhythm;
+  dropChance: number;
+  /** D-138 adaptation profile for the Director (null = the shared behaviour). */
+  adaptation: AdaptationProfile | null;
+  /** Pre-surge spell-scroll chance (scaled with `dropChance` while the early profile is active). */
+  preSurgeChance: number;
+}
+
+/** D-138: the profile for Exam `trialIndex` (1–9). Without `early`, the base profile unchanged. */
+export function academyExamProfile(T: AcademyTuning, trialIndex: number): AcademyExamProfile {
+  const e = T.early;
+  if (!e) return { pace: { ...T.pace }, rhythm: { ...T.rhythm }, dropChance: T.drops.chance, adaptation: null, preSurgeChance: T.drops.preSurgeChance };
+  // 1 at Exam 1, 0 from Exam `fadeBy` on.
+  const w = Math.min(1, Math.max(0, (e.fadeBy - trialIndex) / Math.max(1, e.fadeBy - 1)));
+  const mix = (a: number, b: number) => a + (b - a) * w;
+  return {
+    pace: { spawn: T.pace.spawn * mix(1, e.spawn), fall: T.pace.fall * mix(1, e.fall) },
+    rhythm: {
+      ...T.rhythm,
+      peakSpawn: T.rhythm.peakSpawn + e.peakSpawn * w,
+      peakExtraWords: T.rhythm.peakExtraWords + e.peakExtraWords * w,
+      peakFall: T.rhythm.peakFall + e.peakFall * w,
+      eventGap: (T.rhythm.eventGap ?? 1) * mix(1, e.eventGap),
+    },
+    dropChance: mix(T.drops.chance, e.dropChance),
+    adaptation: w > 0 ? { easeFloor: mix(-0.6, e.easeFloor), fallGain: e.adaptiveFall * w, holdSurges: e.holdSurges, target: mix(0.6, e.target) } : null,
+    // The rise before a surge keeps the same proportion to the base chance.
+    preSurgeChance: T.drops.preSurgeChance * (mix(T.drops.chance, e.dropChance) / T.drops.chance),
+  };
+}
 
 /** The per-run rules every Academy apprenticeship and its Endless carry. */
 export function academyRules(T: AcademyTuning = ACADEMY_TUNING): AcademyRules {

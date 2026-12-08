@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-136
+Decision log current through: D-138
 
 ## Current state (2026-12-07)
 
@@ -66,6 +66,14 @@ Decision log current through: D-136
   100 levels on one linear curve, all eight spells from level 1, a shifting
   scroll mix, steps of 5,000 points + 250 per level, and victory at level
   100. Ranked Arcade, Arcane Trials and Practice are unchanged.
+- **Core gameplay refinement (D-137, D-138; 2026-12-07):** the early
+  apprenticeships get sharper, more frequent surges, a lower early spell
+  supply and adaptation that holds through surges, so the spell being
+  taught matters. Word lengths, spells and the Opening Trial are unchanged.
+  The Hundred Levels gets a livelier start, seeded swells within every
+  level and spell scrolls that grow scarcer toward the top; it keeps 100
+  levels, the thresholds and a linear, non-adaptive curve. Open for the
+  owner: highly accurate typists still clear Level 100 quickly (Q-41).
 - **Arcade charges (D-136; 2026-12-07):** The Hundred Levels holds up to 8
   charges per spell, as the Academy does, instead of a shared pool of 8.
   Ranked Arcade keeps the shared pool. Casual records start a new table.
@@ -135,6 +143,7 @@ Every Markdown file in the repository root and `docs/` is listed here;
 | `docs/immediate-gratification-report-2026-11-23.md` | Dated report: D-123 vocabulary and pressure tuning, the word-bank audit and before/after simulations (D-124) |
 | `docs/academy-rebalance-report-2026-12-05.md` | Dated report: the D-130 Academy rebalance against the D-128 baseline (seeded simulations) |
 | `docs/spell-loop-report-2026-12-07.md` | Dated report: the D-132 spell loop and shorter lulls against D-130 (seeded simulations); its tuning is superseded by D-134 |
+| `docs/core-refinement-report-2026-12-07.md` | Dated report: the D-138 core refinement (early Academy, Arcade engagement, spell economy) against D-136 (seeded simulations) |
 | `docs/difficulty-rhythm-and-arcade-report-2026-12-07.md` | Dated report: the D-134 Academy rhythm and spell supply against D-130, and D-135 Arcade — The Hundred Levels (seeded simulations) |
 | `docs/unified-difficulty-report-2026-12-04.md` | Dated report: unified Academy pace vs former Normal/Hardcore, and the Casual Arcade level curve (D-127, D-128) |
 | `docs/arcane-trial-prototype-report-2026-11-23.md` | Dated report: Arcane Trials audit, the Crosswind Trial prototype, the adaptation comparison and simulations (D-119, D-120) |
@@ -268,4 +277,12 @@ Owner-approved (D-133). Implemented for the Academy in D-134 and for Arcade in D
 - **D-136:** The Hundred Levels holds up to 8 charges per spell instead of a shared pool.
 
 Values Experimental; simulation-verified, not human-playtested. Report: [`difficulty-rhythm-and-arcade-report-2026-12-07.md`](difficulty-rhythm-and-arcade-report-2026-12-07.md).
+
+## Core gameplay refinement (D-137)
+Owner-approved (D-137). Implemented in D-138.
+- **Early Academy (Exams 1–5, fading out by Exam 6):** surges come sooner and harder, with faster falls and more scrolls together. The spell-scroll supply starts lower. Adaptation eases less far, never during a surge, and quickens or slows descent. The aim is that the spell being taught matters. Word lengths, spells, starting banks and the Opening Trial are unchanged.
+- **Casual Arcade (The Hundred Levels):** a livelier start, wider in-level variation and seeded swells every 14–24 s. Spell scrolls are plentiful early and scarcer toward the top. Still exactly 100 levels, with the same thresholds and a linear, non-adaptive curve.
+- **Unchanged:** Ranked Arcade, Arcane Trials and Practice.
+
+Values Experimental; simulation-verified, not human-playtested. Report: [`core-refinement-report-2026-12-07.md`](core-refinement-report-2026-12-07.md).
 
