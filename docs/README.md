@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-155
+Decision log current through: D-157
 
 ## Current state (2026-12-07)
 
@@ -75,6 +75,10 @@ Decision log current through: D-155
   its shelf and carries its cast word, lettered into the owner's Flow art
   (SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST). Counts sit on the
   rolled ends. Rendering only.
+- **Armored and Double-Point scrolls (D-156, D-157; 2026-12-08):** two
+  non-spell scroll varieties, in the Sandbox only for now. Armored takes two
+  correct submissions (75 % of the base each); Double-Point pays 200 %.
+  How Fire, Shock and Harvest should treat armor is open (Q-47).
 - **Spell signatures (D-155; 2026-12-08):** each spell has its master's
   motif and voice, a cast signature, an atmosphere while it lasts, world
   reactions, and a themed musical vocabulary for its apprenticeship and the

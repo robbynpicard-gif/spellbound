@@ -2507,3 +2507,41 @@ _2026-12-08 · **Owner decision** ("Each spell should have its own recognizable 
 - **Vocabulary and motifs:** `PlaySetup.theme` = the apprenticeship's spell, `wind` for Crosswind, `grand` for the Final Examination (every master in turn). A fresh themed run states the master's motif; calm bars bring it back every eight bars; each theme tints the ambience (pad colour, bells, breaths, tempo).
 
 **Unchanged:** spell mechanics, scoring, input, the D-150 music and its danger dynamics. Paid-plan generation prompts: `docs/audio/requests/PROMPTS_A03_spell-signatures.md` (D-149).
+
+### D-156 — Armored and Double-Point scrolls (2026-12-08)
+_2026-12-08 · **Owner brief** ("TypeL — Armored and Double-Point Scroll Implementation", attachment, 2026-12-08) · Numbered D-156 because another session used D-155 (see D-101) · First standard-scroll varieties, toward the Arcane Trial ladders (SCOPE-002, D-107 Q-14) · Implementation: D-157_
+
+**Approved by the owner:**
+- **Armored scroll:** two correct submissions of the same word. The first breaks the armor; the second captures. It keeps falling throughout, at the same position and speed. Missing it has the normal consequences.
+- **Armored scoring:** each submission pays 75 % of the scroll's standard base value (150 % in all), with the multipliers of that moment. No completion bonus.
+- **Double-Point scroll:** a standard scroll worth 200 % of its base value, multipliers as normal, the same for every skill level and adaptive state. No other difference.
+- **Presentation:** Armored in metal bands with a satisfying break (animation and sound), then a plain scroll; Double-Point gilded, with restrained illumination, distinct by more than colour, with capture feedback that shows its value. Words stay readable.
+- **Spells:** keep natural interactions; no combination bonuses, no spell redesign. Slow, Ice, Wind and Block keep their utility; Alter keeps the variety and original base; Fire stays zero-point destruction; Double-Point keeps its doubled base under scoring spells.
+- **Architecture:** variety independent of word, spell scroll, spawn and movement, adaptation and multipliers; ready for more varieties; no compound varieties.
+- **Availability:** Sandbox (or developer controls) only, with an independent spawn chance for each and the means to isolate them. **Not** in the Academy, Casual Arcade or Ranked Arcade; distribution and Arcane Trial integration to be decided by playtesting.
+- **Scope:** these two varieties only.
+
+**Recommended in the brief, adopted (owner to confirm):** both Armored submissions count for Combo and Arcane Rush.
+
+**Open (Q-47):** whether Fire, Shock and Harvest bypass, remove or respect armor.
+
+### D-157 — Implementing D-156 (2026-12-08)
+_2026-12-08 · Implementation record under D-156 · Branch `dev/apprenticeship-prototype-20261119` · Values: approved by D-156; spell-armor behaviour **Experimental** (Q-47)_
+
+- **Model** (`src/gameplay/ScrollVariety.ts`): `SCROLL_VARIETIES` (`armored`: 2 submissions × 0.75; `double`: 1 × 2), draw order, validation, `submissionShare`, `submissionsLeft`. A new variety is one entry plus its look.
+- **Scroll state** (`WordState`): `variety?` and `armor?` (layers left; Armored starts with 1). Standard scrolls carry neither, so existing state, saves and replays are unchanged.
+- **Spawning** (`GameEngine.spawn`, `DifficultyConfig.scrollVarieties`): only scrolls without a spell; one draw on a **separate seeded stream**, so turning varieties on changes no word, lane, speed or spell. Absent in every mode's config except a Sandbox that asks.
+- **Submissions** (`GameEngine.complete`): a correct submission on armor breaks a layer: it scores `arcaneScore(letters × 10 × 0.75, Combo, Rush)`, adds Combo and counts for Rush like a capture (and Ice Focus, if perfect), resets the entry, and emits `armorBroken`. The scroll stays where it is; its error count resets so the next submission is judged on its own. It does not count as a capture (quota, Captured statistic) until the second submission. `state.armorBroken` counts breaks. `wordCompleted` now carries the submission's `base`.
+- **Wrong submissions, misses, Block:** unchanged code paths; armor stays on a wrong Enter.
+- **Spells (audit):**
+  - **Slow, Ice, Wind, Block:** unchanged.
+  - **Alter:** rewrites in place, so the variety, armor and original length (base) are kept.
+  - **Fire:** destroys it for 0, whole (bypasses armor; unchanged code).
+  - **Shock and Harvest:** claim it whole and pay what is left in it: intact Armored 150 %, broken 75 %, Double-Point 200 %, × their usual multipliers (`remainingBase`). Experimental, pending Q-47.
+- **Sandbox** (`src/typel/practice.ts`, `src/typel/app.ts`): Armored % and Double-Point % sliders (0–100 in 5s, 100 together; the one being moved wins), and "Only Armored / Double-Point / None" buttons. Off by default.
+- **Look and sound** (`src/typel/render/PlayScene.ts`, `src/typel/audio.ts`):
+  - **Armored:** steel-grey wash, riveted straps either side of the word and steel rims. On a break the straps spring off and fall, the rims fade, the scroll jolts, sparks, "CRACK!", a metal clang (`sound.armorBreak`).
+  - **Double-Point:** gilded parchment, a steady soft gold light, a gilt double border and a gold "×2" medallion. On capture: two extra chimes, a gold burst and "×2".
+  - **Reduced motion:** quick fades.
+- **Player text:** Codex rules "Scroll varieties (Sandbox only, for now)".
+- **Verification:** `tests/scroll-varieties.test.ts` (19 tests: values, the draw, validation, spell-only exclusion, independent chances and isolation, unchanged sky, off by default, the break, the 150 % capture with Combo and Rush, targeting after the break, wrong Enter, misses intact and broken, Double-Point scoring, Fire, Shock, Harvest, Alter, Slow/Ice/Wind/Block, replay, Sandbox controls); full suite.
