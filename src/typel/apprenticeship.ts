@@ -125,7 +125,7 @@ export const TRIALS: readonly Trial[] = [
     intro: [{ who: 'Master of Frost', text: 'ICE stops the world, not your hands. Type perfectly while it holds, and each word builds Focus: more Combo than you thought possible.' }],
     hints: {
       3: { who: 'Master of Frost', text: 'Freeze a full field and type without a single slip. Watch your Combo leap.' },
-      7: { who: 'Master of Frost', text: 'A slip in the frost breaks your Combo like glass. That is the price of Focus.' },
+      7: { who: 'Master of Frost', text: 'A slip in the frost breaks your Focus like glass. That is the price of precision.' },
       11: { who: 'Master of Frost', text: 'When panic comes, Ice is a breath held. Breathe, then type.' },
     },
     bossIntro: [{ who: 'Master of Frost', text: 'The Choir sings words faster than you can read. Freeze it. Silence it.' }],

@@ -24,10 +24,9 @@ export function arcaneVolleyMultiplier(state: ArcaneVolleyState, tick: number, h
   const gap = tick-state.lastTick;
   if (gap < 0) return 1;
   const window = volleyWindowTicks(state.lastLetters,hardcore);
-  // Two windows of grace: fading momentum drops a step at a time rather
-  // than abruptly deleting a hard-earned Surge. The next slow capture
-  // starts a fresh chain; no banked momentum from idle time.
-  const faded = gap <= window ? 0 : gap <= window*1.5 ? 1 : gap <= window*2 ? 2 : state.captures;
+  // D-152 (owner): slowing down past the window breaks the Rush at once
+  // (it used to fade a step at a time). The next capture starts a fresh chain.
+  const faded = gap <= window ? 0 : state.captures;
   // The first capture only arms a timing window; the second timely capture
   // earns ×1.2. A lone or late capture never earns Volley by itself.
   const n = Math.max(0,state.captures-faded-1);

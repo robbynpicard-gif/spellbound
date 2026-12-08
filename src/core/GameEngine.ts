@@ -932,10 +932,13 @@ export class GameEngine {
       case 'char':
         return this.applyChar(command.char);
       case 'backspace':
+        // D-152: a correction means a slip happened, so it breaks Arcane Rush at once.
+        if (this.s.input !== '') this.breakRushForCorrection();
         this.s.input = this.s.input.slice(0, -1);
         this.retarget();
         return this.emitInput();
       case 'clear':
+        if (this.s.input !== '') this.breakRushForCorrection();
         return this.resetInput(true);
       case 'submit':
         return this.applySubmit();
@@ -973,9 +976,9 @@ export class GameEngine {
       s.entryTypo = true;
       if (this.experimentalScoring) {
         this.iceFocus = 0;
-        // D-115: BARRIER protects the Ward only; a typo always costs Combo and Rush.
+        // D-115: BARRIER protects the Ward only; a typo always costs Rush.
+        // D-152: a typo no longer costs Combo: only a wrong submission (Enter) does.
         {
-          this.setCombo(0);
           this.setCleanStreak(0, 'typo');
           this.shrinkPool();
           this.flowCaptures = [];
@@ -1334,11 +1337,11 @@ export class GameEngine {
     this.removeWord(word);
     s.completed++;
     const perfect = word.errors === 0 && !s.entryTypo;
-    // Barrier insurance: a protected corrected capture is not perfect; it keeps Combo/Volley but adds nothing.
+    // Barrier insurance: a protected corrected capture is not perfect; it keeps its Volley.
     const insured = this.experimentalScoring && !perfect && entryInsured;
+    // D-152: every correct submission adds Combo, a corrected one included (+1; Ice Focus is for perfect words).
     if (!this.experimentalScoring) this.setCombo(s.combo + 1);
-    else if (perfect) this.setCombo(s.combo + this.comboStep());
-    else if (!insured) this.setCombo(0);
+    else this.setCombo(s.combo + (perfect ? this.comboStep() : 1));
     s.maxCombo = Math.max(s.maxCombo, s.combo);
     s.completionTicksTotal += s.tick - word.spawnTick;
     const multiplier = this.experimentalScoring ? precisionComboMultiplier(s.combo) : multiplierOf(s.combo);
@@ -1658,6 +1661,15 @@ export class GameEngine {
       previousMultiplier: streakMultiplierOf(previous),
       reason,
     });
+  }
+
+  /** D-152: Backspace or clearing a non-empty entry is a correction: Arcane Rush breaks at once (TypeL scoring only). */
+  private breakRushForCorrection(): void {
+    if (!this.experimentalScoring) return;
+    this.s.entryTypo = true;
+    this.flowCaptures = [];
+    this.arcaneVolley = emptyArcaneVolley();
+    this.activeVolleyMultiplier = 1;
   }
 
   /** Sets the combo, reporting a change of multiplier tier. */

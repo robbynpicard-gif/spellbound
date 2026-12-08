@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-150
+Decision log current through: D-152
 
 ## Current state (2026-12-07)
 
@@ -66,6 +66,11 @@ Decision log current through: D-150
   100 levels on one linear curve, all eight spells from level 1, a shifting
   scroll mix, steps of 5,000 points + 250 per level, and victory at level
   100. Ranked Arcade, Arcane Trials and Practice are unchanged.
+- **Combo on Enter, Rush on every slip (D-151, D-152; 2026-12-08):** Combo
+  is lost only by a wrong Enter or a missed scroll; a slip fixed before
+  Enter keeps it, and the fixed word adds +1. Arcane Rush breaks at once on
+  a letter that matches no scroll, on any Backspace, and when its window
+  runs out. Combos run much higher; Arcade thresholds are not retuned (Q-46).
 - **Lettered shelf scrolls (D-145; 2026-12-08):** each shelf scroll fills
   its shelf and carries its cast word, lettered into the owner's Flow art
   (SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST). Counts sit on the

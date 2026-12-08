@@ -27,7 +27,7 @@ describe('D-148 spell scrolls are 10 % more common', () => {
     expect(curve.config(50).spellDropChance).toBeCloseTo(0.044, 9);
     expect(apprenticeshipEndless('hardcore', 9).spellDropChance).toBe(0.144);
     expect(arcaneTrialConfig(CROSSWIND).academy ?? null).toBeNull();
-    expect(RUN_RULESET).toBe('run-12');
+    expect(RUN_RULESET).toBe('run-13'); // D-152 moved it on from run-12
   });
 });
 
