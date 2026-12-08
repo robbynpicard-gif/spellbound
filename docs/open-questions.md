@@ -190,6 +190,14 @@ Questions for the owner's first play of the Crosswind Trial:
 - **Ranked Arcade:** should it adopt level breaks, 50 levels or per-spell banks? It is unchanged.
 - **Thresholds:** Q-41's question still applies to the new steps (10,250 + 1,000).
 
+**Q-43 · Audio production choices (D-141)**
+Open for the owner, detailed in `docs/audio/AUDIO_PRODUCTION_QUEUE.md`:
+compare recorded candidates in-game against the current synth (default
+unchanged until chosen)? Keep the cartoon slide whistle on the catch-loop
+plunge under the mature tone (D-087)? Should music dip under the pause menu?
+Make Read & Type and Free Type use the play scene's Backspace sound? Which
+production path for the music variant AUDIO-EXP-001 picks (Q-20)?
+
 ## Resolved
 
 - **Q-39 (stockpiling lever) · Which lever first for early stockpiling?** Resolved by D-137/D-138: create natural demand first (sharper, more frequent early peaks; adaptation that holds through surges), with a lower early supply. Capacity stays 8 per spell. The human-cadence questions in Q-39 stay open.

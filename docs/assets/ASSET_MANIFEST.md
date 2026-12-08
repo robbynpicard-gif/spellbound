@@ -348,7 +348,7 @@ INTEGRATED: 12 · PLANNED: 12 · REJECTED: 1
 - **Status:** **PLANNED** — history: 2026-11-21 PLANNED
 - **Approved source file:** —
 - **Final integrated path:** TBD
-- **Integration notes:** Owner records; IDs from voiceLines.ts; plug in via voice-manifest.json.
+- **Integration notes:** Owner records; IDs from voiceLines.ts; plug in via voice-manifest.json. Audio is tracked in docs/audio/AUDIO_ASSET_MANIFEST.md since D-141 (2026-12-08); this row is a pointer.
 - **Test status:** not tested
 - **Known limitations:** —
 
@@ -357,12 +357,12 @@ INTEGRATED: 12 · PLANNED: 12 · REJECTED: 1
 - **Game function:** Replace synthesized D-092 stand-ins for release
 - **Category:** audio/music · **Batch:** later · **Priority:** 2
 - **Required format:** WAV 48 kHz/24-bit stems · **Dimensions/duration:** loops · **Transparency/looping:** seamless loops + stems
-- **Source reference:** AUDIO_BIBLE §3
+- **Source reference:** docs/audio/AUDIO_BIBLE §3
 - **Prompt:** not yet written
 - **Status:** **PLANNED** — history: 2026-11-21 PLANNED
 - **Approved source file:** —
 - **Final integrated path:** TBD
-- **Integration notes:** —
+- **Integration notes:** Audio is tracked in docs/audio/AUDIO_ASSET_MANIFEST.md since D-141 (2026-12-08); this row is a pointer.
 - **Test status:** not tested
 - **Known limitations:** —
 
@@ -371,12 +371,12 @@ INTEGRATED: 12 · PLANNED: 12 · REJECTED: 1
 - **Game function:** Deepen key/carriage/bell sounds
 - **Category:** audio/sfx · **Batch:** later · **Priority:** 2
 - **Required format:** WAV 48 kHz/24-bit · **Dimensions/duration:** < 300 ms · **Transparency/looping:** one-shot, 4–8 variations
-- **Source reference:** AUDIO_BIBLE §2
+- **Source reference:** docs/audio/AUDIO_BIBLE §2
 - **Prompt:** not yet written
 - **Status:** **PLANNED** — history: 2026-11-21 PLANNED
 - **Approved source file:** —
 - **Final integrated path:** TBD
-- **Integration notes:** Only if owner wants recorded sound; current synthesis is approved.
+- **Integration notes:** Only if owner wants recorded sound; current synthesis is approved. Audio is tracked in docs/audio/AUDIO_ASSET_MANIFEST.md since D-141 (2026-12-08); this row is a pointer.
 - **Test status:** not tested
 - **Known limitations:** —
 
@@ -385,11 +385,11 @@ INTEGRATED: 12 · PLANNED: 12 · REJECTED: 1
 - **Game function:** Quiet candles/gears/wind room tone
 - **Category:** audio/ambience · **Batch:** later · **Priority:** 2
 - **Required format:** WAV 48 kHz/24-bit · **Dimensions/duration:** 60–120 s · **Transparency/looping:** seamless loop
-- **Source reference:** AUDIO_BIBLE §4
+- **Source reference:** docs/audio/AUDIO_BIBLE §4
 - **Prompt:** not yet written
 - **Status:** **PLANNED** — history: 2026-11-21 PLANNED
 - **Approved source file:** —
 - **Final integrated path:** TBD
-- **Integration notes:** —
+- **Integration notes:** Audio is tracked in docs/audio/AUDIO_ASSET_MANIFEST.md since D-141 (2026-12-08); this row is a pointer.
 - **Test status:** not tested
 - **Known limitations:** —

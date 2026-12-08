@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-140
+Decision log current through: D-141
 
 ## Current state (2026-12-07)
 
@@ -66,6 +66,11 @@ Decision log current through: D-140
   100 levels on one linear curve, all eight spells from level 1, a shifting
   scroll mix, steps of 5,000 points + 250 per level, and victory at level
   100. Ranked Arcade, Arcane Trials and Practice are unchanged.
+- **Audio production system (D-141; 2026-12-08):** documents only, nothing
+  audible changed. `docs/audio/` holds the audio bible (reconciled with
+  AUD-001/002/003), event map, manifest, queue, mixing guide and requests.
+  Batch A01 is requested and the keystroke's first generated takes are in
+  review. Requests lead with copy-ready generator prompts.
 - **Remarks, fifty levels, level breaks, empty banks (D-139, D-140;
   2026-12-07):** the Grandmaster's remarks appear by the TYPEL plaque, never
   on the field. Casual Arcade is now The Fifty Levels: the same climb
@@ -161,7 +166,17 @@ Every Markdown file in the repository root and `docs/` is listed here;
 | `docs/typel-keyart-reconstruction-2026-11-21.md` | Visual source of truth (D-093) |
 | `docs/assets/README.md` | Asset production system (D-094) |
 | `docs/assets/ART_BIBLE.md` | Art rules (status: Proposed) |
-| `docs/assets/AUDIO_BIBLE.md` | Audio as built, plus specs for requests |
+| `docs/assets/AUDIO_BIBLE.md` | Pointer to `docs/audio/` (D-141) |
+| `docs/audio/README.md` | Audio production system (D-141): index, file locations, status words |
+| `docs/audio/AUDIO_BIBLE.md` | Sound identity v2.1, reconciled with Bible §6 (AUD-001/002/003); statuses per line |
+| `docs/audio/AUDIO_EVENT_MAP.md` | Every gameplay event → its sound, status and audit verdict; technical findings F1–F11 |
+| `docs/audio/AUDIO_ASSET_MANIFEST.md` | Every audio asset's ID, lifecycle status, provenance and licence |
+| `docs/audio/AUDIO_PRODUCTION_QUEUE.md` | Audio batches, code tasks, open owner questions |
+| `docs/audio/AUDIO_MIXING_GUIDE.md` | Buses, levels, ducking, voice caps (proposals to test) |
+| `docs/audio/AUDIO_INTEGRATION_LOG.md` | Append-only audio integration log |
+| `docs/audio/AUDIO_REFERENCE_LIBRARY.md` | Owner-approved sonic anchors (none yet) |
+| `docs/audio/requests/BATCH-A01_typing-feel-and-rush-ignition.md` | Audio request batch A01 (full specs) |
+| `docs/audio/requests/PROMPTS_A01_and_music.md` | Copy-ready sound-effect and music generator prompts (A01 v2, M1–M4) |
 | `docs/assets/ASSET_MANIFEST.md` | Generated asset status table (do not edit by hand) |
 | `docs/assets/PRODUCTION_QUEUE.md` | Asset order and dependencies |
 | `docs/assets/REFERENCE_GUIDE.md` | Where references and sources live |

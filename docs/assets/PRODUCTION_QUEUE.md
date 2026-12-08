@@ -47,8 +47,8 @@ MED-001 Rune medals · FX-001 spell effect sprites · ~~WRD-001 gauge~~ (replace
 ## Batch 05 — Menus · PLANNED
 UI-002 menu panels.
 
-## Audio · nothing requested
-The current synthesized audio is preserved (AUDIO_BIBLE). AUD-VO-001 (the owner's recordings) can happen any time; AUD-MUS-001, AUD-SFX-001 and AUD-AMB-001 are later.
+## Audio · see `docs/audio/AUDIO_PRODUCTION_QUEUE.md`
+Audio has its own queue since D-141. Batch A01 (keystroke, backspace, capture layer, Arcane Rush ignition) is requested there; the keystroke is in review.
 
 ## Open questions for the owner
 None blocking batch 01. (Earlier questions about the field height, the rack and the Grand Wizard's presence were settled by D-093.)

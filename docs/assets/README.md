@@ -5,7 +5,7 @@ _Established 2026-11-21 (D-094, building on D-093). **Claude specifies and integ
 | Document | Purpose |
 |---|---|
 | [ART_BIBLE.md](ART_BIBLE.md) | Visual rules derived from the approved concept art, including the shared style block pasted into every prompt |
-| [AUDIO_BIBLE.md](AUDIO_BIBLE.md) | The existing audio, documented so it is preserved, plus the spec for future audio requests |
+| [AUDIO_BIBLE.md](AUDIO_BIBLE.md) | Pointer: audio moved to [`docs/audio/`](../audio/README.md) (D-141) |
 | [ASSET_MANIFEST.md](ASSET_MANIFEST.md) | Every asset and its status (generated from `asset-manifest.json`) |
 | [PRODUCTION_QUEUE.md](PRODUCTION_QUEUE.md) | Batches, order, dependencies, open owner questions |
 | [INTEGRATION_LOG.md](INTEGRATION_LOG.md) | What went into the game, what code changed, what was tested |
@@ -26,7 +26,7 @@ Tools: `tools/assets/guides.py` (layout maps), `tools/assets/prep.py` (keying, c
 - **The renderer only reacts to engine events** and reads `GameEngine` state; cosmetic motion never changes hitboxes or speeds. The art pipeline keeps this property.
 - The older procedural painting (`paint.ts`, `Hands.ts`) is unused. `public/assets/art/*.png` belong to the legacy game.
 - **Text** is live Phaser text: Kalam Bold scroll words, Courier Prime paper, Cinzel plates and numbers. Fonts load from Google Fonts (`index.html`); an offline/Steam build will need them self-hosted in `public/assets/fonts/` (noted, not urgent).
-- **Audio** is fully synthesized (AUDIO_BIBLE) and untouched by D-093 and by this work.
+- **Audio** is fully synthesized and untouched by D-093 and by this work. Audio production has its own system in `docs/audio/` (D-141).
 
 **Remaining gaps against the painting (from D-093's own honest-gaps list and this audit)**
 

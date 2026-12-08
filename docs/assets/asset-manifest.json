@@ -901,7 +901,7 @@
    ],
    "approved_source": null,
    "final_path": null,
-   "integration_notes": "Owner records; IDs from voiceLines.ts; plug in via voice-manifest.json.",
+   "integration_notes": "Owner records; IDs from voiceLines.ts; plug in via voice-manifest.json. Audio is tracked in docs/audio/AUDIO_ASSET_MANIFEST.md since D-141 (2026-12-08); this row is a pointer.",
    "test_status": "not tested",
    "known_limitations": ""
   },
@@ -913,7 +913,7 @@
    "delivery_format": "WAV 48 kHz/24-bit stems",
    "dimensions": "loops",
    "transparency_or_loop": "seamless loops + stems",
-   "source_reference": "AUDIO_BIBLE §3",
+   "source_reference": "docs/audio/AUDIO_BIBLE §3",
    "batch": "later",
    "priority": 2,
    "depends_on": [],
@@ -927,7 +927,7 @@
    ],
    "approved_source": null,
    "final_path": null,
-   "integration_notes": "",
+   "integration_notes": "Audio is tracked in docs/audio/AUDIO_ASSET_MANIFEST.md since D-141 (2026-12-08); this row is a pointer.",
    "test_status": "not tested",
    "known_limitations": ""
   },
@@ -939,7 +939,7 @@
    "delivery_format": "WAV 48 kHz/24-bit",
    "dimensions": "< 300 ms",
    "transparency_or_loop": "one-shot, 4–8 variations",
-   "source_reference": "AUDIO_BIBLE §2",
+   "source_reference": "docs/audio/AUDIO_BIBLE §2",
    "batch": "later",
    "priority": 2,
    "depends_on": [],
@@ -953,7 +953,7 @@
    ],
    "approved_source": null,
    "final_path": null,
-   "integration_notes": "Only if owner wants recorded sound; current synthesis is approved.",
+   "integration_notes": "Only if owner wants recorded sound; current synthesis is approved. Audio is tracked in docs/audio/AUDIO_ASSET_MANIFEST.md since D-141 (2026-12-08); this row is a pointer.",
    "test_status": "not tested",
    "known_limitations": ""
   },
@@ -965,7 +965,7 @@
    "delivery_format": "WAV 48 kHz/24-bit",
    "dimensions": "60–120 s",
    "transparency_or_loop": "seamless loop",
-   "source_reference": "AUDIO_BIBLE §4",
+   "source_reference": "docs/audio/AUDIO_BIBLE §4",
    "batch": "later",
    "priority": 2,
    "depends_on": [],
@@ -979,7 +979,7 @@
    ],
    "approved_source": null,
    "final_path": null,
-   "integration_notes": "",
+   "integration_notes": "Audio is tracked in docs/audio/AUDIO_ASSET_MANIFEST.md since D-141 (2026-12-08); this row is a pointer.",
    "test_status": "not tested",
    "known_limitations": ""
   }

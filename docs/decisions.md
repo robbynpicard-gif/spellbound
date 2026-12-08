@@ -2314,3 +2314,26 @@ _2026-12-07 · Implementation record under D-139 · Branch `dev/apprenticeship-p
 - **Seeded simulation of empty banks:** every typist still clears Exams 1–5, and the first useful cast comes at 11–70 s. A 60 WPM typist takes about 7–10 breaches in Exams 1–3 (with a starting bank, D-138: 3.5–7).
 - Not human-playtested.
 
+
+### D-141 — Human-in-the-loop audio production system; audio audit; Batch A01 requested (2026-12-08)
+_2026-11-22 owner brief, committed 2026-12-08 · **Owner decisions** (audio workflow brief in chat, 2026-11-22; "give me prompts for a sound effects generator, or a music generator where possible", 2026-11-22) · Implementation: documents only, no game code or sound changed · Deployment: not deployed (docs only; nothing audible changes)_
+
+**Numbering:** written on 2026-11-22 as "D-099" in an unpushed session; D-099 was then used for the TypeL rename, so it is renumbered D-141 (see D-101). Its documents were reconciled with D-106 (Production Bible) and D-115 before commit.
+
+**Owner decisions:**
+- **Roles:** the owner is creative director and final approver of TypeL's audio and sources the sound (generators, recordings, libraries, his own voice). Claude specifies each asset completely, processes, integrates, tests and keeps the records (audio counterpart of D-094).
+- **Requests lead with copy-ready sound-effect or music generator prompts** wherever possible.
+- One asset or small batch at a time. **Established sounds are not replaced without the owner's approval**; supplying a file is not approval.
+- Track provenance and licensing for every asset; nothing generated or downloaded is assumed cleared for commercial release (consistent with Bible §10).
+- Audio integration never changes spells, scoring, difficulty or progression.
+
+**Prototype choices (reversible):**
+- Records in `docs/audio/`; `docs/assets/AUDIO_BIBLE.md` becomes a pointer, and the four `AUD-*` rows in `docs/assets/asset-manifest.json` keep their IDs and point to the audio manifest. Asset IDs carry a family (`AUD-TYP-001`) so they never collide with the Bible's AUD-001/002/003 decisions.
+- Lifecycle PLANNED → REQUESTED → RECEIVED → UNDER REVIEW → APPROVED → INTEGRATED → VERIFIED (+ REJECTED, NEEDS REVISION). Implemented synth cues are **Implemented, retained (D-092 "effects stay")**, not approved assets.
+- **Candidates are auditioned in-game against the current sound**, which stays the default until the owner chooses.
+- **Batch A01 requested:** keystroke (AUD-TYP-001), backspace with ink lift (AUD-TYP-002), capture mechanical layer under the kept synthesized Combo bell ladder (AUD-CAP-001), Arcane Rush ignition (AUD-RSH-002). **AUD-TYP-001 round 1 received** (two generated files, in review): continuous typing rather than single presses, and strongly treble-weighted; v2 prompts issued.
+- **Music:** direction is AUD-001, chosen through AUDIO-EXP-001 (AUD-002, Q-20). The A05 production options (sampled period instruments in the existing scheduler; composer stems; generated tracks) only concern how the winning variant is produced.
+
+**Audit findings** (code-read on `9aaf03c`, re-checked on `dbe6c10`, not listened): no background-tab handling for the music scheduler; no voice caps; no final limiter; recorded voice lines not preloaded; no music ducking under voice; trembling-viol threshold below 60 % Ward vs D-092's 40 %; Read & Type and Free Type Backspace use an older sound than play; square-wave tally tick; dead code including `wager()`, `heal()` and `volleyBreak()` since D-115; no SFX sample player. Details: `docs/audio/AUDIO_EVENT_MAP.md` §8.
+
+**Unchanged:** all game code, sounds, music and settings.
