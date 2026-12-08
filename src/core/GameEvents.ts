@@ -25,7 +25,11 @@ export interface GameEvents {
     perfect?: boolean;
     /** Arcane: Volley multiplier applied to this capture. */
     volley?: number;
+    /** D-157: base points of this submission before multipliers (letters × 10 × the variety's share). */
+    base?: number;
   };
+  /** D-157: a correct submission broke an armor layer; the scroll stays on the field. Scored like a capture. */
+  armorBroken: { word: WordState; points: number; combo: number; multiplier: number; perfect: boolean; volley: number; base: number; armorLeft: number };
   /** The combo multiplier moved to another tier (up on a streak; down on a wrong entry or a miss). */
   tierChanged: { tier: number; multiplier: number; up: boolean };
   /** End-of-level bonuses (Flawless, Under Par, Comeback), already added to the score. */

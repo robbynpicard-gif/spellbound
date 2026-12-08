@@ -154,6 +154,9 @@ class ScrollView extends Phaser.GameObjects.Container {
   private readonly ring: Phaser.GameObjects.Image;
   private readonly brackets: Phaser.GameObjects.Graphics;
   private readonly stamp: Phaser.GameObjects.Image;
+  /** D-157: the Armored scroll's steel straps and rims, removed when the armor breaks. */
+  private armorParts: Phaser.GameObjects.Graphics[] = [];
+  private frozen = false;
   private typedCount = -1;
   plunge = 0;
   readonly scrollWidth: number;
@@ -162,7 +165,7 @@ class ScrollView extends Phaser.GameObjects.Container {
     super(scene, toX(word.x), toY(word.y));
     this.rest = scene.add.text(0, 0, word.text.toUpperCase(), WORD_STYLE).setOrigin(0, 0.5);
     this.done = scene.add.text(0, 0, '', { ...WORD_STYLE, color: RUBRIC, stroke: '#ffe08a', strokeThickness: 2 }).setOrigin(0, 0.5);
-    this.scrollWidth = Math.ceil((this.rest.width + 76 + (word.spell ? 36 : 0)) / 8) * 8;
+    this.scrollWidth = Math.ceil((this.rest.width + 76 + (this.sealed ? 36 : 0) + (word.variety === 'armored' ? 28 : 0)) / 8) * 8;
     this.glow = scene.add.image(0, 0, 'typel-glow-gold').setDisplaySize(this.scrollWidth + 90, 130).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
     // the CATCH! halo: a red glow behind the falling scroll (as in the painting)
     this.ring = scene.add.image(0, 4, 'typel-glow-gold').setDisplaySize(this.scrollWidth * 1.5, 200).setTint(0xff2a3a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
@@ -173,6 +176,8 @@ class ScrollView extends Phaser.GameObjects.Container {
     this.stamp = scene.add.image(this.scrollWidth / 2 - 6, 26, 'ka-catch').setScale(0.8).setAngle(-8).setAlpha(0);
     this.add([this.glow, this.ring, this.img, this.done, this.rest, this.brackets, this.stamp]);
     if (word.spell) this.adorn(scene, word.spell);
+    else if (word.variety === 'double') this.gild(scene);
+    if ((word.armor ?? 0) > 0) this.armor(scene);
     this.setTyped(word.typed);
     scene.add.existing(this);
     this.setDepth(10);
@@ -225,13 +230,99 @@ class ScrollView extends Phaser.GameObjects.Container {
     this.add([seal, glyph]);
   }
 
+  /** Spell scrolls and Double-Point scrolls carry a seal on the right end; the word shifts left to make room. */
+  private get sealed(): boolean {
+    return !!this.word.spell || this.word.variety === 'double';
+  }
+
+  /**
+   * D-157 Armored: steel. A cool grey wash on the parchment, riveted straps
+   * on both sides of the word and steel rims along its edges. Shape, not only
+   * colour, tells it apart; the word itself stays clear of the metal.
+   */
+  private armor(scene: Phaser.Scene): void {
+    const half = this.rest.width / 2;
+    const h = SCROLL_H;
+    const strap = (side: -1 | 1) => {
+      const g = scene.add.graphics();
+      const w = 11;
+      const top = -h / 2 + 7;
+      const len = h - 14;
+      g.fillStyle(0x2c3036, 0.55).fillRect(-w / 2 + 1.5, top + 1.5, w, len);
+      g.fillStyle(0x7d8792, 1).fillRect(-w / 2, top, w, len);
+      g.fillStyle(0xc9d1da, 1).fillRect(-w / 2 + 1.5, top, 2.5, len);
+      g.lineStyle(1.5, 0x30353c, 1).strokeRect(-w / 2, top, w, len);
+      for (const ry of [top + 6, top + len - 6]) {
+        g.fillStyle(0x30353c, 1).fillCircle(0.6, ry + 0.6, 2.8);
+        g.fillStyle(0xdfe5ea, 1).fillCircle(0, ry, 2.2);
+      }
+      g.x = side * (half + 16);
+      return g;
+    };
+    const rims = scene.add.graphics();
+    const inner = this.scrollWidth / 2 - 24;
+    for (const sy of [-1, 1] as const) {
+      const y = sy * (h / 2 - 9);
+      rims.fillStyle(0x7d8792, 0.9).fillRect(-inner, y - 2, inner * 2, 4);
+      rims.fillStyle(0xdfe5ea, 0.8).fillRect(-inner, y - 2, inner * 2, 1);
+    }
+    this.armorParts = [rims, strap(-1), strap(1)];
+    // above the parchment, below the ink
+    this.addAt(this.armorParts, this.getIndex(this.done));
+    this.img.setTint(this.parchmentTint());
+  }
+
+  /**
+   * D-157 Double-Point: gilded parchment, a steady soft gold light (no pulse),
+   * a gilt double border, and a gold medallion stamped "×2" on the right end,
+   * so it reads by shape and label, not by colour alone.
+   */
+  private gild(scene: Phaser.Scene): void {
+    const w = this.scrollWidth;
+    const h = SCROLL_H;
+    const aura = scene.add.image(0, 0, 'typel-glow-gold').setDisplaySize(w + 50, h + 44).setTint(0xffd35a).setAlpha(0.32).setBlendMode(Phaser.BlendModes.ADD);
+    this.addAt(aura, 0);
+    this.img.setTint(this.parchmentTint());
+    const g = scene.add.graphics();
+    const inner = w / 2 - 22;
+    for (const sy of [-1, 1] as const) {
+      g.lineStyle(2, 0xb8860b, 0.95).lineBetween(-inner, sy * (h / 2 - 8), inner, sy * (h / 2 - 8));
+      g.lineStyle(1, 0xfff0b0, 0.9).lineBetween(-inner, sy * (h / 2 - 12), inner, sy * (h / 2 - 12));
+    }
+    const sx = w / 2 - 42;
+    g.fillStyle(0x000000, 0.25).fillCircle(sx + 1.5, 2.5, 16);
+    g.fillStyle(0x8a5a00, 1).fillCircle(sx, 1, 16);
+    g.fillStyle(0xf2c23a, 1).fillCircle(sx, 0, 13);
+    g.lineStyle(1.5, 0xfff4c8, 0.7).strokeCircle(sx, 0, 10.5);
+    const mark = scene.add.text(sx, 0, '×2', { fontFamily: FONT_ARCADE, fontStyle: '700', fontSize: '14px', color: '#4a2a00' }).setOrigin(0.5);
+    this.addAt([g, mark], this.getIndex(this.done));
+  }
+
+  /** D-157: the armor breaks. Straps spring off and fall, rims fade; the plain scroll remains. */
+  breakArmor(reduced: boolean): void {
+    const parts = this.armorParts;
+    this.armorParts = [];
+    if (!this.frozen) this.img.setTint(this.parchmentTint());
+    parts.forEach((p, i) => {
+      if (reduced) return void this.scene.tweens.add({ targets: p, alpha: 0, duration: 120, onComplete: () => p.destroy() });
+      const side = i === 0 ? 0 : i === 1 ? -1 : 1;
+      this.scene.tweens.add({
+        targets: p, x: p.x + side * 46, y: p.y + (side ? 38 : 6), angle: side * 38, alpha: 0, scaleY: side ? 1 : 1.4,
+        duration: side ? 420 : 220, ease: side ? 'Quad.easeIn' : 'Quad.easeOut', onComplete: () => p.destroy(),
+      });
+    });
+    if (!reduced) {
+      this.scene.tweens.add({ targets: this, angle: { from: -4, to: 0 }, duration: 260, ease: 'Elastic.easeOut' });
+    }
+  }
+
   /** Returns where a letter was un-inked if the typed count went down. */
   setTyped(n: number): { x: number; ch: string } | null {
     if (n === this.typedCount) return null;
     const prev = this.typedCount;
     this.typedCount = n;
     const full = this.word.text.toUpperCase();
-    const shift = this.word.spell ? -20 : 0;
+    const shift = this.sealed ? -20 : 0;
     this.done.setText(full.slice(0, n));
     this.rest.setText(full.slice(n));
     const total = this.done.width + this.rest.width;
@@ -251,6 +342,9 @@ class ScrollView extends Phaser.GameObjects.Container {
   /** Spell scrolls' parchment is lightly washed in the spell's colour (D-095); plain scrolls stay plain. */
   private parchmentTint(): number {
     const spell = this.word.spell;
+    // D-157: Double-Point parchment is gilded; Armored is washed steel-grey while its armor holds.
+    if (!spell && this.word.variety === 'double') return 0xffe2a0;
+    if (!spell && (this.word.armor ?? 0) > 0) return 0xdde2e8;
     if (!spell) return 0xffffff;
     if (spell === 'ice') return 0xd6f3ff;
     const c = Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(0xffffff), Phaser.Display.Color.ValueToColor(hexNum(SPELL_HUE[spell])), 100, 30);
@@ -258,8 +352,9 @@ class ScrollView extends Phaser.GameObjects.Container {
   }
 
   setFrozen(on: boolean): void {
+    this.frozen = on;
     if (on) this.img.setTint(0xbff6ff);
-    else if (this.word.spell) this.img.setTint(this.parchmentTint());
+    else if (this.word.spell || this.word.variety) this.img.setTint(this.parchmentTint());
     else this.img.clearTint();
   }
 
@@ -764,7 +859,7 @@ export class TypeLPlayScene extends Phaser.Scene {
       if (currentId !== null) this.views.get(currentId)?.setTarget(true);
     });
     ev.on('inputChanged', ({ input, valid }) => this.setPaper(input, valid));
-    ev.on('wordCompleted', ({ word, points, combo, perfect, volley }) => {
+    ev.on('wordCompleted', ({ word, points, combo, perfect, volley, base: ev_base }) => {
       this.levelTracker?.capture(combo, volley ?? 1);
       if ((volley ?? 1) > 1) this.rushBonus += points * (1 - 1 / volley!);
       // Track the peak at each capture, so a step-up and an expiry in the same frame still report the true peak.
@@ -776,8 +871,14 @@ export class TypeLPlayScene extends Phaser.Scene {
       const quiet = this.quietScore;
       sound.capture(quiet ? 0 : combo, quiet ? 1 : volley ?? 1, perfect === true);
       this.captureBurst(at.x, at.y, word.text, quiet ? 0 : combo);
-      const base = (word.originalLength ?? word.text.length) * 10;
+      const base = ev_base ?? (word.originalLength ?? word.text.length) * 10;
       if (!quiet) this.tally(base, 1 + Math.floor(combo / 10), volley ?? 1, this.engine.wardInfo.allInMultiplier, points);
+      // D-157: a Double-Point capture rings brighter and says so.
+      if (word.variety === 'double') {
+        sound.doublePoints();
+        this.burst(at.x, at.y, 0xffd35a, 18);
+        this.callout(at.x, at.y - 56, '×2', '#ffe08a', 34, '#5a3500');
+      }
       if (this.setup.showSequenceScore && !quiet) this.floatPoints(at.x, at.y, points);
       this.wizard.captured(points >= 300);
       if (points >= 1000) gw.impressed();
@@ -785,6 +886,19 @@ export class TypeLPlayScene extends Phaser.Scene {
         this.callout(at.x, at.y - 60, word.plunge === 3 ? 'DARING RESCUE!' : 'SAVED!', '#ffffff', 30, '#d0002a');
         gw.nod();
       }
+    });
+    // D-157: a correct submission broke an Armored scroll's armor. It scores like a capture; the scroll stays.
+    ev.on('armorBroken', ({ word, points, combo, volley, base }) => {
+      if (volley > 1) this.rushBonus += points * (1 - 1 / volley);
+      this.rushPeak = Math.max(this.rushPeak, this.engine.volleyMultiplier);
+      const at = this.posOf(word);
+      this.views.get(word.id)?.breakArmor(this.reduced);
+      sound.armorBreak();
+      this.burst(at.x, at.y, 0xc9d3dd, 16);
+      this.callout(at.x, at.y - 56, 'CRACK!', '#eef3f8', 26, '#2c3036');
+      const quiet = this.quietScore;
+      if (!quiet) this.tally(base, 1 + Math.floor(combo / 10), volley, this.engine.wardInfo.allInMultiplier, points);
+      if (this.setup.showSequenceScore && !quiet) this.floatPoints(at.x, at.y + 30, points);
     });
     ev.on('typingError', ({ wordId }) => {
       sound.typo();

@@ -1,3 +1,4 @@
+import type { ScrollVarietyId } from './ScrollVariety';
 import type { SpellId } from './SpellManager';
 
 /** Rough difficulty bucket of a word, by length. */
@@ -40,6 +41,10 @@ export interface WordState {
   originalLength?: number;
   /** Catch loop (TypeL): plunge tier after a mistype, 1 brisk · 2 urgent · 3 desperate. */
   plunge?: 1 | 2 | 3;
+  /** D-157: a non-spell scroll variety (Armored, Double-Point). Absent = a standard scroll. */
+  variety?: ScrollVarietyId;
+  /** D-157: armor layers left (Armored starts with 1); each correct submission breaks one before the capture. */
+  armor?: number;
 }
 
 export function lengthClassOf(length: number): LengthClass {

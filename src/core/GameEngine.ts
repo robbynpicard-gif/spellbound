@@ -51,6 +51,7 @@ import {
 } from '../gameplay/SpellManager';
 import { commonPrefixLength, guessIntendedWord, mostUrgent, wordsMatching } from '../gameplay/TargetManager';
 import { lengthClassOf, type WordState } from '../gameplay/Word';
+import { anyScrollVariety, pickScrollVariety, startingArmor, submissionShare, submissionsLeft, type ScrollVarietyId } from '../gameplay/ScrollVariety';
 import { WordGenerator } from '../gameplay/WordGenerator';
 import { DifficultyDirector, type DirectorContext, type Envelope, type RunPhase, type SpawnPlan } from '../difficulty/DifficultyDirector';
 
@@ -256,6 +257,8 @@ export class GameEngine {
   private readonly speedRng: SeededRandom;
   /** Independent stream for layout sampling: clutter fixes must not change scroll drops. */
   private readonly laneRng: SeededRandom;
+  /** D-157: scroll varieties draw on their own stream, so turning them on never changes words, spells or lanes. */
+  private readonly varietyRng: SeededRandom;
   /** 3–4 letter words Transmutation can turn long words into. */
   private readonly shortWords: readonly string[];
   private awardedLevelBonuses: Bonus[] = [];
@@ -347,6 +350,7 @@ export class GameEngine {
     this.spellCaps = options.spellCaps ?? null;
     this.speedRng = new SeededRandom((this.seed ^ 0x5eed5eed) >>> 0);
     this.laneRng = new SeededRandom((this.seed ^ 0x1a4e1a4e) >>> 0);
+    this.varietyRng = new SeededRandom((this.seed ^ 0x5c011a7e) >>> 0);
     this.ward = this.experimentalScoring && options.initialWard ? parseWard(options.initialWard.cap, options.initialWard.wagers) : freshWard();
     // A scarred Ward can never start above its maximum.
     this.instability = new InstabilityManager(Math.max(100 - this.ward.cap, options.initialInstability ?? 0));
@@ -1300,6 +1304,8 @@ export class GameEngine {
       available.length > 0 && this.rng.chance(dropChance)
         ? this.rng.weighted(this.scrollWeights(available))
         : null;
+    // D-157: a scroll without a spell may be a variety (one draw on its own stream, only when any can appear).
+    const variety = spell ? null : this.drawVariety();
     this.stageScrolls++;
     if (spell) this.stageHadSpell = true;
 
@@ -1319,6 +1325,7 @@ export class GameEngine {
       spell,
       spawnTick: s.tick,
       errors: 0,
+      ...(variety ? { variety, armor: startingArmor(variety) } : {}),
     };
     word.baseSpeed = word.speed;
     s.words.push(word);
@@ -1334,8 +1341,15 @@ export class GameEngine {
     const s = this.s;
     // Read before removeWord: removing the aimed word resets the entry.
     const entryInsured = this.insuredEntry;
-    this.removeWord(word);
-    s.completed++;
+    // D-157: a correct submission on an armored scroll breaks one layer instead of capturing it.
+    // It keeps falling where it was, at the same speed; it scores and counts for Combo and Rush like a capture.
+    const breaking = (word.armor ?? 0) > 0;
+    const base = this.basePoints(word);
+    if (breaking) word.armor = word.armor! - 1;
+    else {
+      this.removeWord(word);
+      s.completed++;
+    }
     const perfect = word.errors === 0 && !s.entryTypo;
     // Barrier insurance: a protected corrected capture is not perfect; it keeps its Volley.
     const insured = this.experimentalScoring && !perfect && entryInsured;
@@ -1343,7 +1357,7 @@ export class GameEngine {
     if (!this.experimentalScoring) this.setCombo(s.combo + 1);
     else this.setCombo(s.combo + (perfect ? this.comboStep() : 1));
     s.maxCombo = Math.max(s.maxCombo, s.combo);
-    s.completionTicksTotal += s.tick - word.spawnTick;
+    if (!breaking) s.completionTicksTotal += s.tick - word.spawnTick;
     const multiplier = this.experimentalScoring ? precisionComboMultiplier(s.combo) : multiplierOf(s.combo);
     // Clean Streak: a word typed with no typo adds one. The capture that reaches
     // a milestone already scores at its multiplier (D-046).
@@ -1373,7 +1387,7 @@ export class GameEngine {
     }
     if (this.experimentalScoring && this.activeVolleyMultiplier > 1 && !bonuses.some((b) => b.id === 'volley')) bonuses.push({ id: 'volley', count: this.flowCaptures.length, rate: 0, points: 0 });
     const points = this.experimentalScoring
-      ? arcaneScore(this.basePoints(word), multiplier, this.activeVolleyMultiplier, allInMultiplier(this.ward))
+      ? arcaneScore(base, multiplier, this.activeVolleyMultiplier, allInMultiplier(this.ward))
       : scoreWord(word.text.length, multiplier, bonuses, streakMultiplierOf(s.cleanStreak));
     if (this.experimentalScoring && this.ward.allInTicks > 0) {
       this.allIn.points += points;
@@ -1382,7 +1396,15 @@ export class GameEngine {
     s.score += points;
     for (const b of bonuses) s.bonusCounts[b.id] = (s.bonusCounts[b.id] ?? 0) + 1;
 
-    this.events.emit('wordCompleted', { word, points, combo: s.combo, multiplier, bonuses, streakMultiplier: this.experimentalScoring ? 1 : streakMultiplierOf(s.cleanStreak), perfect, volley: this.activeVolleyMultiplier });
+    if (breaking) {
+      // Each submission is judged on its own: the next one can be perfect again.
+      word.errors = 0;
+      s.armorBroken++;
+      this.events.emit('armorBroken', { word, points, combo: s.combo, multiplier, perfect, volley: this.activeVolleyMultiplier, base, armorLeft: word.armor! });
+      this.events.emit('scoreChanged', { score: s.score, combo: s.combo });
+      return;
+    }
+    this.events.emit('wordCompleted', { word, points, combo: s.combo, multiplier, bonuses, streakMultiplier: this.experimentalScoring ? 1 : streakMultiplierOf(s.cleanStreak), perfect, volley: this.activeVolleyMultiplier, base });
     this.events.emit('scoreChanged', { score: s.score, combo: s.combo });
     this.emitProgress();
     if (word.spell) this.collect(word);
@@ -1785,8 +1807,25 @@ export class GameEngine {
   }
 
   /** Arcane base points: Alter keeps the original word's value (prototype). */
+  /** Base points of the scroll's next submission: its original letters × 10 × its variety's share (D-157). */
   private basePoints(word: WordState): number {
-    return (word.originalLength ?? word.text.length) * SCORING.pointsPerLetter;
+    return (word.originalLength ?? word.text.length) * SCORING.pointsPerLetter * submissionShare(word);
+  }
+
+  /**
+   * D-157: base points still in the scroll, for spells that claim it whole (Shock, Harvest):
+   * every submission it still needs. An intact Armored scroll holds 150 %, a broken one 75 %.
+   * Provisional (Q-47): whether these spells should bypass armor at all is open.
+   */
+  private remainingBase(word: WordState): number {
+    return this.basePoints(word) * submissionsLeft(word);
+  }
+
+  /** D-157: the variety of a new scroll without a spell, or null. */
+  private drawVariety(): ScrollVarietyId | null {
+    const chances = this.config.scrollVarieties;
+    if (!anyScrollVariety(chances)) return null;
+    return pickScrollVariety(chances!, this.varietyRng.next());
   }
 
   private findWord(id: number): WordState | undefined {
@@ -1918,7 +1957,7 @@ export class GameEngine {
     const struck = [first, ...rest];
     if (this.experimentalScoring) {
       // Prototype cash-out: base × earned Combo × All-In; arcs unchanged (D-080 odds undecided).
-      const base = struck.reduce((sum, w) => sum + Math.round(this.basePoints(w) * this.pendingElementalMultiplier), 0);
+      const base = struck.reduce((sum, w) => sum + Math.round(this.remainingBase(w) * this.pendingElementalMultiplier), 0);
       const allIn = allInMultiplier(this.ward);
       const total = arcaneScore(base, precisionComboMultiplier(this.s.combo), 1, allIn);
       this.claimWords(struck, () => 0);
@@ -1957,7 +1996,7 @@ export class GameEngine {
 
   /** Shock cash-out: base × earned Combo × All-In; never adds Combo or Volley; counts quota. */
   private shockPayout(struck: WordState[], links: ChainLink[]): void {
-    const base = struck.reduce((sum, w) => sum + Math.round(this.basePoints(w) * this.pendingElementalMultiplier), 0);
+    const base = struck.reduce((sum, w) => sum + Math.round(this.remainingBase(w) * this.pendingElementalMultiplier), 0);
     const allIn = allInMultiplier(this.ward);
     const total = arcaneScore(base, precisionComboMultiplier(this.s.combo), 1, allIn);
     this.claimWords(struck, () => 0);
@@ -1977,7 +2016,7 @@ export class GameEngine {
     if (this.experimentalScoring) {
       // D-084: full original base × earned Combo × active Volley × All-In, rounded once.
       // Volley is consumed after paying out; Combo persists; no captures are added.
-      const base = words.reduce((sum, w) => sum + this.basePoints(w), 0);
+      const base = words.reduce((sum, w) => sum + this.remainingBase(w), 0);
       const volley = this.volleyMultiplier;
       const allIn = allInMultiplier(this.ward);
       const total = arcaneScore(base, precisionComboMultiplier(this.s.combo), volley, allIn);

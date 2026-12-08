@@ -245,3 +245,16 @@ by anything.
 | Rush ×1 the moment its window runs out | `arcaneVolleyMultiplier` in `src/gameplay/ArcaneVolley.ts` | `src/gameplay/ArcaneVolley.test.ts`, `tests/combo-entry.test.ts` |
 
 Ruleset `run-13`; Casual records `arcade:casual:fifty-3` (since moved on by D-154: `run-14`, `fifty-4`).
+
+## Scroll varieties: Armored and Double-Point (D-156)
+**Implemented (D-157); Verified by tests; values Approved (D-156); spell-versus-armor Experimental (Q-47); Sandbox only.**
+
+| Part | Code | Tests |
+|---|---|---|
+| Variety table, draw, validation | `src/gameplay/ScrollVariety.ts`; `DifficultyConfig.scrollVarieties` | `tests/scroll-varieties.test.ts` |
+| Spawn (non-spell scrolls, own random stream) | `GameEngine.spawn`, `drawVariety`, `varietyRng` | same |
+| Armor break and per-submission base | `GameEngine.complete`, `basePoints`; event `armorBroken`; `state.armorBroken` | same |
+| Shock / Harvest pay what is left | `GameEngine.remainingBase` | same |
+| Sandbox chances and isolation | `src/typel/practice.ts` (`varieties`, `cleanVarieties`), `src/typel/app.ts` (`sandboxPanel`) | same |
+| Look and sound | `ScrollView.armor`, `gild`, `breakArmor` in `src/typel/render/PlayScene.ts`; `sound.armorBreak`, `doublePoints` | preview observation |
+

@@ -1,3 +1,4 @@
+import { scrollVarietyProblems, type ScrollVarietyChances } from '../gameplay/ScrollVariety';
 import { isSpellId, type SpellId } from '../gameplay/SpellManager';
 import { validateDirectorSpec, type DirectorSpec } from './DifficultyDirector';
 import { validateAcademyRules, type AcademyRules } from './AcademyTuning';
@@ -43,6 +44,12 @@ export interface DifficultyConfig {
   availableSpells: readonly SpellId[];
   /** Chance (0–1) that a newly spawned word carries a spell scroll. */
   spellDropChance: number;
+  /**
+   * D-157: chance (0–1) per scroll without a spell of each non-spell variety
+   * (Armored, Double-Point), drawn on its own random stream. Absent = none.
+   * Only the Practice Sandbox sets it for now (D-156).
+   */
+  scrollVarieties?: ScrollVarietyChances | null;
   /**
    * D-135: which spell a scroll carries, as relative weights (only spells in
    * `availableSpells` count). Absent = the registry's weights. Arcade sets it.
@@ -190,6 +197,7 @@ export function validateLevels(data: unknown): DifficultyConfig[] {
     else for (const id of raw.availableSpells) if (!isSpellId(id)) fail(`unknown spell "${String(id)}"`);
     if (!isNum(raw.spellDropChance) || raw.spellDropChance < 0 || raw.spellDropChance > 1)
       fail('spellDropChance must be between 0 and 1');
+    for (const problem of scrollVarietyProblems(raw.scrollVarieties)) fail(problem);
     if (raw.spellDropWeights !== undefined && raw.spellDropWeights !== null) {
       const w = raw.spellDropWeights as Record<string, unknown>;
       if (typeof w !== 'object') fail('spellDropWeights must be an object');

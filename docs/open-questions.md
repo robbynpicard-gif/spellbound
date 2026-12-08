@@ -210,6 +210,12 @@ ElevenLabs free plan, non-commercial only; see Q-45.)
 - **Academy:** score doesn't drive Academy difficulty, so only scores and records grow there. Fine?
 - **Rush feel:** does breaking Rush on any Backspace and at the window's end feel fair, or too harsh compared with the old step fade?
 
+**Q-47 · Armored and Double-Point scrolls (D-156, D-157)**
+- **Spells and armor (owner decision):** today Fire destroys an Armored scroll whole for 0, and Shock and Harvest claim it whole, paying what is left (150 % intact, 75 % broken). Should they bypass armor like this, only strip it (the scroll stays, now plain), or respect it (no effect on intact armor)? Recommendation: keep Fire as is (its identity is survival); have Shock and Harvest **strip one layer and pay that submission's 75 %**, so typing remains the only way to earn the second 75 % (D-119 typing first). Not implemented until approved.
+- **Combo and Rush on the break:** the brief recommended that both submissions count; adopted. Confirm in play?
+- **Distribution:** how often, where, and in which Arcane Trials (Sandbox only for now)?
+- **Look and sound:** are the straps, the break and the gilded ×2 scroll readable at speed and satisfying?
+
 ## Resolved
 
 - **Q-45 (ElevenLabs free-plan sounds) · Commercial replacement and attribution?** Resolved by D-149: keep them in the preview with a menu credit ("some sound effects: elevenlabs.io"); the owner bulk-regenerates replacements on a paid plan before release.
