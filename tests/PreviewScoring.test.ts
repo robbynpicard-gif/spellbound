@@ -33,10 +33,12 @@ describe('solo preview scoring integration', () => {
     expect(e.state.combo).toBe(10);
     expect(e.state.score - (e.stats().runePoints ?? 0)).toBe(80);
   });
-  it('resets Combo immediately on an incorrect key even if corrected', () => {
+  it('keeps Combo through an incorrect key; only a wrong submission resets it (D-152)', () => {
     const e = engine(19);
     for (let i = 0; i < 10000 && !e.state.words.length; i++) e.step();
     e.typeChar('z');
+    expect(e.state.combo).toBe(19);
+    e.submit();
     expect(e.state.combo).toBe(0);
   });
 });

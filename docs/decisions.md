@@ -2456,3 +2456,27 @@ _2026-12-08 · **Owner decision** ("can you overhaul the music. I want the overa
 - **Space:** a 7.5 s blooming hall (was 4.2 s), more hall and echo, longer echo feedback, echoes fed into the hall, less dry sound, 1.3 make-up gain.
 - **Ambience:** a breathing open-fifth pad under every bar; faint glinting bells at random places; a breath of air every fourth bar. The pad thins and the bells fade as danger rises; Rush brightens the bells.
 - **Calm:** play rests at ~44 BPM (was 50) and the menu at 54 (was 62); the calm lute plucks on the beats with a longer ring; the recorder sits further back and comes forward under pressure.
+
+### D-151 — Combo is judged on Enter; Arcane Rush breaks at once on a mistype or a slow-down (2026-12-08)
+_2026-12-08 · **Owner decision** (owner message, 2026-12-08, with answers to three clarifying questions) · Refines D-115's "a typo always costs Combo and Rush" and the D-067–D-072 Rush fade · Values Experimental_
+
+- **Combo:** kept unless an incorrect entry is made. An entry is a word submitted with Enter. A correction made before submitting keeps the Combo; a wrong submission costs it.
+- **A corrected word** submitted correctly **adds +1** Combo like any correct submission (owner's choice). It is still not a perfect capture (no Ice Focus step, starts no Rush).
+- **Arcane Rush breaks the moment** of a mistype or a sufficient slow-down:
+  - **Mistype:** a letter that matches no scroll on the field, **or any Backspace** (owner's choice: a correction means a slip happened, even when the wrong letter matched another scroll).
+  - **Slow-down:** the moment the Rush window runs out, Rush drops to ×1 (owner's choice; it used to fade a step at a time over two windows).
+- **Unchanged:** a missed (breached) scroll still breaks Combo; Barrier still protects only the Ward; scoring formula, word generation and windows.
+
+### D-152 — Implementing D-151 (2026-12-08)
+_2026-12-08 · Implementation record under D-151 · Branch `dev/apprenticeship-prototype-20261119` · TypeL scoring only (`experimentalScoring`); the classic campaign engine path is unchanged_
+
+- **`GameEngine.applyChar`:** a letter that matches no scroll no longer resets Combo. It still breaks Rush, Ice Focus, the Clean Streak and (Hardcore) All-In, and marks the entry not perfect.
+- **`GameEngine.complete`:** a correct submission adds +1 Combo when corrected (perfect words add `comboStep()`, so Ice Focus still pays only perfect words). This replaces the reset to 0 for non-perfect captures.
+- **`GameEngine.applySubmit`:** unchanged; a wrong submission resets Combo and Rush.
+- **Backspace and clearing a non-empty entry** (`breakRushForCorrection`): Rush breaks at once and the entry is marked not perfect. Combo is untouched.
+- **`arcaneVolleyMultiplier`** (`src/gameplay/ArcaneVolley.ts`): past the window the Rush is ×1 at once (the 1.5× and 2× fade steps are gone). Windows, Slow's 20 % slower Rush time and the empty-field pause are unchanged.
+- **Player text:** the Codex (Precision Combo, Arcane Rush, Backspace), the Block and Ice descriptions in `src/data/spells.json`, and the Master of Frost's Exam 5 remark.
+- **Saves and records:** run ruleset `run-13`; Casual records move to `arcade:casual:fifty-3`.
+- **Found on the way:** the Barrier test in `tests/wind-apprenticeship.test.ts` still cast with "barrier" (not a cast word since D-143), so it was passing as a wrong submission. It now types BLOCK and checks the shield went up.
+- **Verification:** `tests/combo-entry.test.ts` (8 tests: Combo through a slip, +1 for a corrected word, a wrong Enter, Rush on a bad letter, on Backspace, at the window's end, replay); updated `tests/PreviewScoring.test.ts`, `tests/wind-apprenticeship.test.ts`, `src/gameplay/ArcaneVolley.test.ts`, `tests/core-refinement.test.ts`; full suite.
+- **Balance impact (seeded simulation, Casual Arcade, casting and seeking, 40 min cap):** Combo no longer resets on the synthetic typist's fixed typos, so combos run 3–5× higher and scores climb faster. Levels reached rose from 8 → 10 (50 WPM), 16 → 21 (70), 21 → 32 (90) and 30 → 42 (120). A tireless 200 WPM typist now clears all fifty levels in about 5 minutes (it was lost at level 44 after about 22). The D-138 guard "Level 100 out of reach at 200 WPM" now holds at 90 WPM instead. The level thresholds are **not retuned** (Q-46).

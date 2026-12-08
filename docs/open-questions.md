@@ -205,6 +205,11 @@ play? Are 25k, 50k, 100k, 250k, 500k, 1M… the right milestones (rare enough,
 special enough)? Are the levels in `SAMPLE_MIX` right? (Generator answered:
 ElevenLabs free plan, non-commercial only; see Q-45.)
 
+**Q-46 · Combo on Enter: thresholds and feel (D-151, D-152)**
+- **Arcade thresholds (owner decision):** with Combo kept through fixed slips, simulated Casual Arcade typists reach far more levels (90 WPM: 21 → 32; 120 WPM: 30 → 42), and a tireless 200 WPM typist clears all fifty in about 5 minutes. Retune the level steps (10,250 + 1,000), cap or slow the Combo multiplier, or keep it and see how real players fare?
+- **Academy:** score doesn't drive Academy difficulty, so only scores and records grow there. Fine?
+- **Rush feel:** does breaking Rush on any Backspace and at the window's end feel fair, or too harsh compared with the old step fade?
+
 ## Resolved
 
 - **Q-45 (ElevenLabs free-plan sounds) · Commercial replacement and attribution?** Resolved by D-149: keep them in the preview with a menu credit ("some sound effects: elevenlabs.io"); the owner bulk-regenerates replacements on a paid plan before release.

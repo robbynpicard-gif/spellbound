@@ -30,11 +30,13 @@ describe('Arcane Volley preview momentum',()=>{
     expect(arcaneVolleyMultiplier(n,100,false)).toBe(1.2);
     expect(arcaneVolleyMultiplier(h,100,true)).toBe(1);
   });
-  it('fades on pauses and resets after a late capture',()=>{
+  it('breaks at once when the window runs out, and resets after a late capture (D-152)',()=>{
     let s=emptyArcaneVolley();
     for(let i=0;i<6;i++)s=arcaneVolleyCapture(s,i*50,5,false);
+    const w=volleyWindowTicks(5,false);
     expect(arcaneVolleyMultiplier(s,250,false)).toBe(2);
-    expect(arcaneVolleyMultiplier(s,380,false)).toBe(1.8);
+    expect(arcaneVolleyMultiplier(s,250+w,false)).toBe(2);
+    expect(arcaneVolleyMultiplier(s,250+w+1,false)).toBe(1);
     expect(arcaneVolleyMultiplier(s,600,false)).toBe(1);
     s=arcaneVolleyCapture(s,600,5,false);
     expect(arcaneVolleyMultiplier(s,600,false)).toBe(1);

@@ -198,14 +198,16 @@ describe('Harvest, Shock, Ice, Barrier, Alter (Arcane preview)', () => {
     expect(e.volleyArmedProgress).toBeLessThan(armed);
   });
 
-  it('Barrier no longer protects Combo from a slip (D-115)', () => {
+  it('Barrier changes nothing about a slip: a corrected capture still counts for Combo (D-115, D-152)', () => {
     const e = arcane({ initialSpells: { barrier: 1 }, initialCombo: 15 });
     fill(e, 2);
-    cast(e, 'barrier');
+    cast(e, 'block'); // D-143: Barrier is cast by typing BLOCK
     const layers = e.state.barrier;
+    expect(layers).toBeGreaterThan(0);
     correctedCapture(e);
     expect(e.state.barrier).toBe(layers);
-    expect(e.state.combo).toBe(0);
+    expect(e.state.combo).toBe(16);
+    expect(e.volleyMultiplier).toBe(1);
   });
 
   it('Alter keeps the original word base value', () => {

@@ -40,8 +40,8 @@ by anything.
 | Continuous apprenticeship run (Learn → Master → Boss, 12 hidden checkpoints, Endless) | `src/typel/apprenticeship.ts`, `GameEngine.ts` `RunPlan` | Live | Implemented, Experimental | `tests/continuous-run.test.ts` | D-085, D-102, D-103 |
 | Checkpoint save and resume (seed + command-log replay; ruleset `run-3`, stores the run's spells and caps) | `src/typel/runSave.ts` (`typel.activeRun.v1`) | Live | Implemented, Verified | `tests/continuous-run.test.ts`, `tests/controlled-chaos.test.ts` (adaptive replay) | D-102, D-118 |
 | Progress, records, Runes, settings storage (schema v2: D-115 apprenticeship order, migrated by spell; `unlockAll`, `spellCaps` options) | `src/typel/prefs.ts` (`typel.progress.v1`), `src/typel/progression.ts`, `src/storage/legacyKeys.ts` | Live | Implemented, Verified (migration functions) | `tests/legacyKeys.test.ts`, `tests/academy-progression.test.ts` | D-099, D-118 |
-| Scoring: letters × 10 × Combo × Rush (All-In removed from play by D-115; multiplier plumbing stays at 1) | `src/gameplay/ScoringSystem.ts` (`arcaneScore`), `GameEngine.ts` (`experimentalScoring`) | Live | Implemented, Verified | `tests/PreviewScoring.test.ts`, `tests/canonical-spells.test.ts` | D-059, D-061, D-084, D-115 |
-| Arcane Rush (player text renamed in D-111; code identifiers still say Volley until M1b) | `src/gameplay/ArcaneVolley.ts`, `src/gameplay/TemporalFlow.ts` | Live | Implemented, Experimental thresholds | `src/gameplay/ArcaneVolley.test.ts`, `src/gameplay/TemporalFlow.test.ts` | D-059, D-060, D-067–D-072, D-086 |
+| Scoring: letters × 10 × Combo × Rush (All-In removed from play by D-115; multiplier plumbing stays at 1). Combo is judged on Enter only (D-152) | `src/gameplay/ScoringSystem.ts` (`arcaneScore`), `GameEngine.ts` (`experimentalScoring`, `complete`, `applySubmit`) | Live | Implemented, Verified | `tests/PreviewScoring.test.ts`, `tests/canonical-spells.test.ts`, `tests/combo-entry.test.ts` | D-059, D-061, D-084, D-115 |
+| Arcane Rush (player text renamed in D-111; code identifiers still say Volley until M1b). Breaks at once on a bad letter, any Backspace, or the window running out (D-152) | `src/gameplay/ArcaneVolley.ts`, `src/gameplay/TemporalFlow.ts` | Live | Implemented, Experimental thresholds | `src/gameplay/ArcaneVolley.test.ts`, `src/gameplay/TemporalFlow.test.ts`, `tests/combo-entry.test.ts` | D-059, D-060, D-067–D-072, D-086, D-152 |
 | Shared charge pool (8 → 12 with clean captures) everywhere except the Academy and Casual Arcade; **Academy (D-130) and The Hundred Levels (D-136, `DifficultyConfig.spellBank`): each spell holds up to 8 independently (D-130, kept by D-134; D-132 briefly had 4; `DifficultyConfig.academy.spellBank`)**; optional D-115 per-spell caps (`SPELL_CAP_CANDIDATES`, Options toggle, off by default) | `src/gameplay/SpellManager.ts`, `GameEngine.ts` `shrinkPool`, `collect`, `spellBank` | Live | Implemented, Verified; caps and bank Experimental | `tests/spells.test.ts`, `tests/canonical-spells.test.ts`, `tests/academy-rebalance.test.ts`, `tests/spell-loop.test.ts` | D-048, D-057, D-115, D-129, D-130, D-132, D-134 |
 | Spell effects: the eight D-115 identities, order Slow, Barrier, Wind, Fire, Ice, Shock, Alter, Harvest | `src/spells/SpellRegistry.ts`, `GameEngine.ts` (`BARRIER_TUNING`, `WIND_TUNING`, `windGust`, `burnAllWords`, `chainLightning`, `transmute`, `harvestAll`), rule text in `src/data/spells.json` | Live | Implemented, Verified; values Experimental | `tests/canonical-spells.test.ts`, `tests/spells.test.ts`, `tests/typel-prototype.test.ts` | D-077, D-079, D-080, D-085, D-115, D-118 |
 | Fire Combustion Chain (zero points), Shock chain (guaranteed cluster, diminishing uncapped jumps) | `src/gameplay/SpellChains.ts` (`FIRE_TUNING`, `SHOCK_TUNING`) | Live | Implemented, Verified; values Experimental | `tests/typel-prototype.test.ts`, `tests/canonical-spells.test.ts` | D-079, D-080, D-115, D-118 |
@@ -233,3 +233,15 @@ by anything.
 - **Saves and records:** run ruleset `run-12`; record key `arcade:casual:fifty-2`.
 - **Tests:** `tests/scroll-supply.test.ts`.
 
+## Combo on Enter, Rush on every slip (D-151)
+**Implemented (D-152); Verified by tests; values Experimental.**
+
+| Rule | Code | Tests |
+|---|---|---|
+| A bad letter keeps Combo, breaks Rush | `GameEngine.applyChar` | `tests/combo-entry.test.ts` |
+| A correct submission adds Combo (+1 if corrected; `comboStep()` if perfect) | `GameEngine.complete` | `tests/combo-entry.test.ts`, `tests/wind-apprenticeship.test.ts` |
+| A wrong submission resets Combo and Rush | `GameEngine.applySubmit` | `tests/combo-entry.test.ts`, `tests/PreviewScoring.test.ts` |
+| Backspace / clearing a non-empty entry breaks Rush | `GameEngine.breakRushForCorrection` | `tests/combo-entry.test.ts` |
+| Rush ×1 the moment its window runs out | `arcaneVolleyMultiplier` in `src/gameplay/ArcaneVolley.ts` | `src/gameplay/ArcaneVolley.test.ts`, `tests/combo-entry.test.ts` |
+
+Ruleset `run-13`; Casual records `arcade:casual:fifty-3`.
