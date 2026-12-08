@@ -36,3 +36,9 @@ _Append-only. Each entry records the assets added, the code changed, the systems
 - **Code:** `src/typel/audio.ts`: sample loader (decode once at unlock, synth fallback), `key()` merge, `capture()` click layer, `milestone()`, `SAMPLE_MIX` levels. `src/typel/scoreMilestones.ts` (ladder). `src/typel/render/PlayScene.ts` `refreshHud` hook. Test `tests/score-milestones.test.ts`.
 - **Unchanged:** scoring, spells, difficulty, input; Backspace, typo, wrong entry, spells, music and voice.
 - **Tested:** `npm run check` passed (typecheck, 55 test files / 614 tests, build); headless Chrome on the built game: 17/17 files fetched (HTTP 200) after the audio unlock and decoded (0.120 s clicks, 1.026 s ring); no new console errors (the only 404 is the existing missing favicon). **Not listened to by Claude.** Levels (`SAMPLE_MIX`) and the ladder are Proposed, for the owner's ears.
+
+## 2026-12-08 · Entry 4 — Licence recorded for the D-144 sounds
+
+- **Owner:** the clips came from the free ElevenLabs Sound Effects generator.
+- **Finding (ElevenLabs help centre, checked 2026-12-08):** free-plan output has no commercial licence, can't gain one later, and must be attributed ("elevenlabs.io") when shared non-commercially. Evidence: `assets-src/audio/AUD-TYP-001/LICENSE/SOURCE.md`.
+- **Status:** fine for the free preview with attribution. **Release blocker** listed in the manifest. No code or sound changed.

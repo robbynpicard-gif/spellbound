@@ -2406,16 +2406,22 @@ _2026-12-08 · Owner requests (chat, 2026-12-08) · Rendering only · Builds on 
 - Preview verification pending.
 - Asset approval: the owner supplied the art in response to the request; explicit approval is still to be confirmed.
 
+### D-146 — Licence of the D-144 sounds recorded: ElevenLabs free plan, non-commercial (2026-12-08)
+_2026-12-08 · Numbered D-146 because another session used D-145 for the shelf scrolls (see D-101) · Owner fact ("I used the free eleven labs sound effect generator") · Records only; no code or sound changed · Deployment: not deployed_
+
+- The D-144 keystroke clicks, capture click layer and milestone ring are cut from clips the owner generated with ElevenLabs Sound Effects on the **free plan**.
+- ElevenLabs' help centre (checked 2026-12-08): free-plan output has **no commercial licence**, can't gain one by upgrading afterwards, and must be attributed ("elevenlabs.io" or "11.ai") when published non-commercially.
+- **Status:** allowed in the free prototype preview with attribution. **Release blocker** for the paid Steam release (PROD-001): replace these sounds before shipping (regenerate on a paid plan, record, or license). Recorded in `docs/audio/AUDIO_ASSET_MANIFEST.md` and `assets-src/audio/AUD-TYP-001/LICENSE/SOURCE.md`. Open: Q-45 (replacement route; in-game credit).
 
 ### D-147 — More spell scrolls; a guaranteed spell scroll early in every Academy stage (2026-12-08)
-_2026-12-08 · Owner-approved (owner message, 2026-12-08) · Renumbered from D-145 (collision with the shelf-scroll D-145, per D-101) · Values Experimental · Supersedes, for this rule only, D-137's "avoid guaranteed emergency drops" · Builds on D-140 (empty starting banks)_
+_2026-12-08 · Owner-approved (owner message, 2026-12-08) · Renumbered from D-145 (collisions with the shelf-scroll D-145 and the sound-licence D-146, per D-101) · Values Experimental · Supersedes, for this rule only, D-137's "avoid guaranteed emergency drops" · Builds on D-140 (empty starting banks)_
 
 - **More scrolls:** increase the spell-scroll spawn rate by 10 %.
 - **Guarantee:** guarantee a spell scroll within the first 7 scrolls of each Academy stage.
 
 
 ### D-148 — Implementing D-147 (2026-12-08)
-_2026-12-08 · Implementation record under D-147 · Renumbered from D-146 (collision with the shelf-scroll D-145, per D-101) · Branch `dev/apprenticeship-prototype-20261119`_
+_2026-12-08 · Implementation record under D-147 · Renumbered from D-146 (collisions with the shelf-scroll D-145 and the sound-licence D-146, per D-101) · Branch `dev/apprenticeship-prototype-20261119`_
 
 - **+10 %, where spell scrolls are tuned for play:**
   - **Academy** (`ACADEMY_TUNING.drops` and `early`): base chance 0.22 → 0.242, pre-surge rise 0.32 → 0.352, early-apprenticeship chance at Exam 1 0.08 → 0.088. The early fade in between follows.
@@ -2433,4 +2439,3 @@ _2026-12-08 · Implementation record under D-147 · Renumbered from D-146 (colli
   - `tests/scroll-supply.test.ts` (6 tests: the +10 % values; the guarantee in Learn, Master and Boss for Exams 1, 2, 4, 7 and 9 over three seeds; the restart in one continuous run; scope; determinism);
   - updated `tests/arcade-fifty.test.ts`, `tests/arcade-hundred.test.ts` and `tests/core-refinement.test.ts`; full suite.
 - **Simulation note:** the synthetic "seek scrolls when half empty" typist can now chase the extra early scrolls over urgent words and lose an early apprenticeship. Exam 2 at 90 WPM, seed 11, was lost in 55 s, while the same typist casting without chasing cleared it. The D-138 "spells matter" test now measures casting without chasing. This is a weakness of the heuristic, not of the game (recorded in Q-41).
-
