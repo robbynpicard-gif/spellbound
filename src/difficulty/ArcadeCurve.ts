@@ -61,9 +61,22 @@ export interface ArcadeTuning {
    * and `end` are each spell's share at level 1 and at the last ramp level
    * (interpolated linearly, all nonzero). Null = the classic weights and chance (D-128).
    */
-  spells: { dropChance: number; start: Readonly<Record<SpellId, number>>; end: Readonly<Record<SpellId, number>> } | null;
+  spells: {
+    dropChance: number;
+    /** D-138: the chance at the last ramp level (linear from `dropChance`). Absent = `dropChance` throughout. */
+    dropChanceEnd?: number;
+    start: Readonly<Record<SpellId, number>>;
+    end: Readonly<Record<SpellId, number>>;
+  } | null;
   /** D-136: charges each spell may hold on its own (owner: 8 per spell). Null = the shared pool (D-128 profile). */
   spellBank?: number | null;
+  /**
+   * D-138: seeded swells inside every level, on top of `variation`: every
+   * `every[0]`–`every[1]` seconds a swell of `length` seconds rises and falls
+   * smoothly; at its height the spawn interval × `spawn`, fall time × `fall`,
+   * and `extraWords` more scrolls may share the field. Null = none (D-136).
+   */
+  swells?: { every: readonly [number, number]; length: number; spawn: number; fall: number; extraWords: number } | null;
 }
 
 /** D-128 as merged (2026-12-04): 30-level ramp, then +2 % per level, no end. Frozen for comparison only. */
@@ -88,6 +101,33 @@ export const ARCADE_D128_TUNING: ArcadeTuning = {
   spells: null,
 };
 
+/** D-136 as merged (2026-12-07): The Hundred Levels before the core refinement. Frozen for comparison only (D-138). */
+export const ARCADE_D136_TUNING: ArcadeTuning = {
+  maxLevel: 100,
+  firstStep: 5000,
+  stepGrowth: 1,
+  stepIncrement: 250,
+  rampLevels: 100,
+  demandWpm: [28, 280],
+  fallSeconds: [14, 3.0],
+  maxActive: [5, 16],
+  beyondGrowth: 0,
+  spawnFloorMs: 260,
+  fallFloorSeconds: 3,
+  lengths: {
+    start: { 2: 5, 3: 5, 4: 2, 5: 0.6, 6: 0.2 },
+    end: { 2: 1.2, 3: 1.8, 4: 2, 5: 2.2, 6: 2.2, 7: 1.8, 8: 1.4, 9: 0.9, 10: 0.5 },
+  },
+  openingWords: 3,
+  variation: { spawn: 0.18, fall: 0.1, periods: [23, 9] },
+  spellBank: 8,
+  spells: {
+    dropChance: 0.144,
+    start: { slow: 30, barrier: 25, wind: 20, fire: 9, ice: 7, shock: 4, alter: 3, harvest: 2 },
+    end: { slow: 9, barrier: 9, wind: 10, fire: 12, ice: 13, shock: 15, alter: 14, harvest: 18 },
+  },
+};
+
 /** D-135: The Hundred Levels. Every value EXPERIMENTAL (owner brief D-133 starting points, calibrated in the D-135 report). */
 export const ARCADE_TUNING: ArcadeTuning = {
   maxLevel: 100,
@@ -97,8 +137,9 @@ export const ARCADE_TUNING: ArcadeTuning = {
   stepIncrement: 250,
   // One linear baseline across all 100 levels (no ramp-then-escalate).
   rampLevels: 100,
-  demandWpm: [28, 280],
-  fallSeconds: [14, 3.0],
+  // D-138: a slightly livelier start (32 WPM, 13 s falls); the same top (280 WPM, 3 s, 16).
+  demandWpm: [32, 280],
+  fallSeconds: [13, 3.0],
   maxActive: [5, 16],
   beyondGrowth: 0,
   spawnFloorMs: 260,
@@ -109,10 +150,14 @@ export const ARCADE_TUNING: ArcadeTuning = {
     end: { 2: 1.2, 3: 1.8, 4: 2, 5: 2.2, 6: 2.2, 7: 1.8, 8: 1.4, 9: 0.9, 10: 0.5 },
   },
   openingWords: 3,
-  variation: { spawn: 0.18, fall: 0.1, periods: [23, 9] },
+  // D-138: stronger breathing within each level, plus swells every 18–30 s.
+  variation: { spawn: 0.25, fall: 0.12, periods: [23, 9] },
+  swells: { every: [14, 24], length: 8, spawn: 0.35, fall: 0.75, extraWords: 3 },
   spellBank: 8,
   spells: {
-    dropChance: 0.144,
+    // D-138: plentiful at first (spells from the opening minutes), scarcer at the top (charges are worth weighing).
+    dropChance: 0.16,
+    dropChanceEnd: 0.04,
     // Owner-proposed shares (D-133), in the canonical Academy order.
     start: { slow: 30, barrier: 25, wind: 20, fire: 9, ice: 7, shock: 4, alter: 3, harvest: 2 },
     end: { slow: 9, barrier: 9, wind: 10, fire: 12, ice: 13, shock: 15, alter: 14, harvest: 18 },
@@ -229,7 +274,7 @@ export function arcadeLevelConfig(level: number, spells: readonly SpellId[], t: 
     instabilityPerMiss: 12,
     errorAcceleration: 14,
     availableSpells: [...spells],
-    spellDropChance: spells.length > 0 ? (t.spells?.dropChance ?? SPELL_DROP_CHANCE) : 0,
+    spellDropChance: spells.length > 0 ? arcadeDropChance(level, t) : 0,
     maxComplexity: null,
     introducesSpell: null,
     openingWords: level === 1 ? t.openingWords : 0,
@@ -240,6 +285,43 @@ export function arcadeLevelConfig(level: number, spells: readonly SpellId[], t: 
   return { ...config!, level, ...(weights2 ? { spellDropWeights: weights2 } : {}), ...(t.spellBank ? { spellBank: t.spellBank } : {}) };
 }
 
+/** D-138: the spell-scroll chance at a level (linear from `dropChance` to `dropChanceEnd`). */
+export function arcadeDropChance(level: number, t: ArcadeTuning = ARCADE_TUNING): number {
+  if (!t.spells) return SPELL_DROP_CHANCE;
+  return lerp(t.spells.dropChance, t.spells.dropChanceEnd ?? t.spells.dropChance, ramp(level, t));
+}
+
+/**
+ * D-138: the swell strength (0–1) at a moment for a seed: a seeded schedule of
+ * smooth rises and falls. Pure and cached per seed, so replays match.
+ */
+const swellCache = new Map<string, number[]>();
+export function arcadeSwell(seconds: number, seed: number, t: ArcadeTuning = ARCADE_TUNING): number {
+  const sw = t.swells;
+  if (!sw || seconds < 0) return 0;
+  const key = `${seed}:${sw.every[0]}:${sw.every[1]}:${sw.length}`;
+  let starts = swellCache.get(key);
+  if (!starts) {
+    starts = [];
+    swellCache.set(key, starts);
+  }
+  if (starts.length === 0 || starts[starts.length - 1]! < seconds + sw.length) {
+    // Regenerate deterministically from the seed up to the needed time.
+    const r = new SeededRandom((seed ^ 0x5e11a7c) >>> 0);
+    starts.length = 0;
+    let at = sw.every[0] * 0.5 + r.next() * (sw.every[1] - sw.every[0]) * 0.5;
+    while (at < seconds + sw.length * 2 + sw.every[1]) {
+      starts.push(at);
+      at += sw.every[0] + r.next() * (sw.every[1] - sw.every[0]);
+    }
+  }
+  for (const s of starts) {
+    if (s > seconds) break;
+    if (seconds < s + sw.length) return Math.sin((Math.PI * (seconds - s)) / sw.length) ** 2;
+  }
+  return 0;
+}
+
 /** What the engine needs to run the curve. */
 export interface ArcadeCurve {
   levelFor(score: number): number;
@@ -247,8 +329,12 @@ export interface ArcadeCurve {
   threshold(level: number): number;
   /** D-135: the last level (clearing it wins); null = no end. */
   maxLevel?: number | null;
-  /** D-135: in-level variation multipliers at a moment for a seed (absent = steady). */
-  variation?(seconds: number, seed: number): { spawn: number; fall: number };
+  /** D-135: in-level variation multipliers at a moment for a seed (absent = steady). D-138: `extra` scrolls during a swell. */
+  variation?(seconds: number, seed: number): { spawn: number; fall: number; extra?: number };
+  /** D-138: arrivals are never faster than this, swells included. */
+  spawnFloorMs?: number;
+  /** D-138: with swells, no scroll falls faster than this (readability). Absent = no extra floor (D-136). */
+  fallFloorSeconds?: number;
 }
 
 export function arcadeCurve(spells: readonly SpellId[], t: ArcadeTuning = ARCADE_TUNING): ArcadeCurve {
@@ -257,6 +343,18 @@ export function arcadeCurve(spells: readonly SpellId[], t: ArcadeTuning = ARCADE
     config: (level) => arcadeLevelConfig(level, spells, t),
     threshold: (level) => arcadeThreshold(level, t),
     maxLevel: t.maxLevel,
-    ...(t.variation ? { variation: (seconds: number, seed: number) => arcadeVariation(seconds, seed, t) } : {}),
+    spawnFloorMs: t.spawnFloorMs,
+    ...(t.swells ? { fallFloorSeconds: t.fallFloorSeconds } : {}),
+    ...(t.variation || t.swells
+      ? {
+          variation: (seconds: number, seed: number) => {
+            const v = arcadeVariation(seconds, seed, t);
+            const sw = t.swells;
+            if (!sw) return v;
+            const k = arcadeSwell(seconds, seed, t);
+            return { spawn: v.spawn * (1 - (1 - sw.spawn) * k), fall: v.fall * (1 - (1 - sw.fall) * k), extra: Math.round(sw.extraWords * k) };
+          },
+        }
+      : {}),
   };
 }

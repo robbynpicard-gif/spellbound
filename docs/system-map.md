@@ -176,10 +176,27 @@ by anything.
 - **Config:** `spellDropWeights` and (D-136) `spellBank` in `src/difficulty/DifficultyConfig.ts` (validated). `ARCADE_TUNING.spellBank` is 8: each spell holds up to 8 charges on its own (`GameEngine.spellBank`, `collect`, `shrinkPool`).
 - **Player-facing:**
   - the HUD line `arcadeLine` (`src/typel/arcadeHud.ts`) and the level-up flourish (`src/typel/render/PlayScene.ts`);
-  - `showArcade` and `startArcade` in `src/typel/app.ts`: all eight spells, the record key `arcade:casual:hundred-2` (D-136; was `hundred-1`) and the victory screen;
+  - `showArcade` and `startArcade` in `src/typel/app.ts`: all eight spells, the record key `arcade:casual:hundred-3` (D-138; was `hundred-2`, D-136; `hundred-1`) and the victory screen;
   - the Codex rule "The Hundred Levels".
 - **Unchanged:** Ranked Arcade (`apprenticeshipEndless('hardcore', 9)`), Arcane Trials and Practice.
 - **Tests:** `tests/arcade-hundred.test.ts`; `tests/unified-difficulty.test.ts`.
 - **Simulation:** `tools/arcade-hundred-report.ts`. The simulation harness gains an `onEngine` hook and `RunReport.spellScrollsLost`.
 - **Report:** `difficulty-rhythm-and-arcade-report-2026-12-07.md`.
+
+## Core gameplay refinement (D-137)
+**Implemented (D-138); Verified by tests and seeded simulation; values Experimental; not human-playtested.**
+- **Early Academy:**
+  - **Tuning:** `EarlyAcademy`, `ACADEMY_TUNING.early`, `academyExamProfile` and the frozen `ACADEMY_D136_TUNING` in `src/difficulty/AcademyTuning.ts`.
+  - **Configs:** `withDirector` applies the Exam's profile to apprenticeships (not Endless) in `src/typel/apprenticeship.ts`, through `ACADEMY_D136_RULES` (`'academy-d136'`). `openingRun` keeps `ACADEMY_PACE` and strips the profile.
+- **Adaptation profile:**
+  - **Director:** `AdaptationProfile` and `DirectorSpec.adaptation` (validated), `DirectorContext.fallScale` and `holdsSurges` in `src/difficulty/DifficultyDirector.ts`.
+  - **Controller:** `PressureController(…, profile)` with `setBounds`, `ControllerEffect.fallScale` and `ControllerInput.surge` in `src/difficulty/PressureController.ts`.
+  - **Engine:** `GameEngine.directorContext` passes `fallScale`, and the controller sample passes `surge`.
+- **Arcade:**
+  - **Tuning:** `ArcadeTuning.swells`, `spells.dropChanceEnd`, `arcadeSwell`, `arcadeDropChance` and the frozen `ARCADE_D136_TUNING` in `src/difficulty/ArcadeCurve.ts`.
+  - **Curve:** `ArcadeCurve.variation` returns `extra`, and the curve carries `spawnFloorMs` and `fallFloorSeconds`. `GameEngine.pace` applies swells within the floors and the 16-scroll cap.
+- **Player-facing:** the Codex rules in `src/typel/app.ts`. Casual record key `arcade:casual:hundred-3`. Run ruleset `run-9` (`src/typel/runSave.ts`).
+- **Tests:** `tests/core-refinement.test.ts`.
+- **Simulation:** `tools/core-refinement-report.ts`.
+- **Report:** `core-refinement-report-2026-12-07.md`.
 

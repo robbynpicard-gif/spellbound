@@ -169,7 +169,20 @@ Questions for the owner's first play of the Crosswind Trial:
 - Readability at levels 80–100 (fall times 3–5 s, up to 15–16 scrolls on the field).
 - Do the in-level swells (±18 % arrivals, ±10 % descent) read as organic?
 
+**Q-41 · Core refinement playtest checks** (D-137, D-138)
+- **Thresholds (owner decision):** a 99.5 %-accurate 200 WPM simulated typist clears Level 100 in under 9 minutes, because Combo and Arcane Rush outpace the linear thresholds (also true at D-136). Should the thresholds be recalibrated against high-accuracy scoring (for example geometric steps), so the battlefield, not combo streaks alone, stops the climb?
+- **Early Academy, Exams 1–3:** do the sharper, more frequent surges make the spell being taught feel necessary and rewarding? Is it ever unfair?
+- **Slow typists:** about 60 WPM averages 6–12 breaches in Exams 1, 2 and 5 while still clearing. Tense, or demoralising?
+- **Fast typists:** from 120 WPM up, Exams 1–3 are still mostly low pressure and many claimed scrolls fizzle. Is that acceptable for an early lesson, or should adaptation reach further?
+- **Arcade, first five minutes:**
+  - Do the swells (every 14–24 s) read as exciting, and invite a spell?
+  - For fast typists, is a quick climb through the early levels engaging enough?
+- **Arcade runs** are shorter (25–41 minutes for 60–120 WPM, was 47–60). Is that a good length?
+- **Arcade spell scarcity:** do scarcer spell scrolls at the top (0.16 → 0.04 per spawn) make charges feel precious, or starved?
+
 ## Resolved
+
+- **Q-39 (stockpiling lever) · Which lever first for early stockpiling?** Resolved by D-137/D-138: create natural demand first (sharper, more frequent early peaks; adaptation that holds through surges), with a lower early supply. Capacity stays 8 per spell. The human-cadence questions in Q-39 stay open.
 
 - **Q-40 (charge pool) · Should Arcade use per-spell banks?** Resolved by D-136: The Hundred Levels holds up to 8 charges per spell. Ranked Arcade keeps the shared pool pending the owner.
 

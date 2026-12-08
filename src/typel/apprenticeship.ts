@@ -11,7 +11,7 @@ import { averageWordLength, type DifficultyConfig } from '../difficulty/Difficul
 import { DIRECTOR_TUNING, type DirectorSpec, type EncounterKind } from '../difficulty/DifficultyDirector';
 import type { RunPlan, RunSegment } from '../core/GameEngine';
 import { endlessConfig, stageLevel, type StageMode } from '../difficulty/Stages';
-import { ACADEMY_D130_TUNING, ACADEMY_D132_TUNING, ACADEMY_TUNING, academyRules, type AcademyTuning } from '../difficulty/AcademyTuning';
+import { ACADEMY_D130_TUNING, ACADEMY_D132_TUNING, ACADEMY_D136_TUNING, ACADEMY_TUNING, academyExamProfile, academyRules, type AcademyTuning } from '../difficulty/AcademyTuning';
 import type { SpellId } from '../gameplay/SpellManager';
 
 export type Mode = StageMode; // 'normal' | 'hardcore'
@@ -20,7 +20,7 @@ export type Mode = StageMode; // 'normal' | 'hardcore'
  * and 'hardcore' stay as the classic reference profiles (simulation, tests,
  * calibration); the player no longer chooses between them.
  */
-export type Rules = Mode | 'academy' | 'academy-d128' | 'academy-d130' | 'academy-d132';
+export type Rules = Mode | 'academy' | 'academy-d128' | 'academy-d130' | 'academy-d132' | 'academy-d136';
 /** The rules every player-facing Academy run uses (Opening Trial, apprenticeships, their Endless). */
 export const ACADEMY_RULES: Rules = 'academy';
 /**
@@ -29,7 +29,7 @@ export const ACADEMY_RULES: Rules = 'academy';
  * classic drop chance, full quotas and boss timers).
  */
 export const ACADEMY_BASELINE_RULES: Rules = 'academy-d128';
-const usesAcademyPace = (rules: Rules) => rules === 'academy' || rules === 'academy-d128' || rules === 'academy-d130' || rules === 'academy-d132';
+const usesAcademyPace = (rules: Rules) => rules === 'academy' || rules === 'academy-d128' || rules === 'academy-d130' || rules === 'academy-d132' || rules === 'academy-d136';
 /**
  * D-132: the Academy as merged in D-130 (bank of 8, long rests, no depletion
  * drops), kept only to measure the spell loop against. Never used in play.
@@ -38,8 +38,10 @@ export const ACADEMY_D130_RULES: Rules = 'academy-d130';
 /** The tuning profile a ruleset plays with (null = not an Academy economy). */
 /** D-134: D-132's first spell-loop tuning (bank of 4, need-driven drops), kept only for comparison. */
 export const ACADEMY_D132_RULES: Rules = 'academy-d132';
+/** D-138: the Academy as of D-136 (the D-134 tuning), kept only to measure the core refinement against. */
+export const ACADEMY_D136_RULES: Rules = 'academy-d136';
 const academyTuningFor = (rules: Rules): AcademyTuning | null =>
-  rules === 'academy' ? ACADEMY_TUNING : rules === 'academy-d130' ? ACADEMY_D130_TUNING : rules === 'academy-d132' ? ACADEMY_D132_TUNING : null;
+  rules === 'academy' ? ACADEMY_TUNING : rules === 'academy-d130' ? ACADEMY_D130_TUNING : rules === 'academy-d132' ? ACADEMY_D132_TUNING : rules === 'academy-d136' ? ACADEMY_D136_TUNING : null;
 
 /** D-115 canonical curriculum (supersedes the 2026-11-20 order); spells are cumulative. */
 export const SPELL_ORDER: readonly SpellId[] = ['slow', 'barrier', 'wind', 'fire', 'ice', 'shock', 'alter', 'harvest'];
@@ -292,19 +294,22 @@ function withDirector(classic: DifficultyConfig, rules: Rules, trialIndex: numbe
   const mode: Mode = rules === 'hardcore' ? 'hardcore' : 'normal';
   const adaptive = kind === 'endless' ? 'up' : mode === 'hardcore' ? 'off' : 'both';
   const tuning = academyTuningFor(rules);
+  // D-138: apprenticeships (not their Endless) use their Exam's profile: the early ones are more intense.
+  const exam = tuning ? academyExamProfile(tuning, kind === 'endless' ? TRIALS.length : trialIndex) : null;
   const director: DirectorSpec = {
     version: 2, mode, apprenticeship: apprenticeshipPosition(trialIndex), kind, referenceLength: averageWordLength(classic), adaptive,
     // D-130: the Academy's own rhythm (sharper peaks, real rests); word lengths are untouched.
-    ...(usesAcademyPace(rules) ? { pace: { ...ACADEMY_PACE } } : {}),
-    ...(tuning ? { rhythm: { ...tuning.rhythm } } : {}),
+    ...(usesAcademyPace(rules) ? { pace: exam ? { ...exam.pace } : { ...ACADEMY_PACE } } : {}),
+    ...(exam ? { rhythm: { ...exam.rhythm } } : {}),
+    ...(exam?.adaptation ? { adaptation: { ...exam.adaptation } } : {}),
   };
   const rest: DifficultyConfig = { ...classic };
   delete rest.wordLengthWeights;
   // D-130: shorter, more intense encounters and a richer spell economy (Academy only).
   const academyFields: Partial<DifficultyConfig> = tuning
     ? {
-        academy: academyRules(tuning),
-        spellDropChance: classic.spellDropChance > 0 ? tuning.drops.chance : 0,
+        academy: { ...academyRules(tuning), preSurgeDropChance: exam!.preSurgeChance },
+        spellDropChance: classic.spellDropChance > 0 ? exam!.dropChance : 0,
         ...(classic.requiredWords ? { requiredWords: Math.max(8, Math.round(classic.requiredWords * tuning.encounter.quotaScale)) } : {}),
         ...(classic.survivalMs ? { survivalMs: Math.round(classic.survivalMs * tuning.encounter.bossScale) } : {}),
       }
@@ -402,7 +407,7 @@ export const OPENING = {
 };
 
 const withoutRhythm = (d: DirectorSpec): DirectorSpec => {
-  const { rhythm: _rhythm, ...rest } = d;
+  const { rhythm: _rhythm, adaptation: _adaptation, ...rest } = d;
   return rest;
 };
 
@@ -422,7 +427,7 @@ export function openingRun(mode: Rules): RunPlan {
       academy: null,
       openingWords: i === 0 ? base.openingWords : 0,
       director: base.director
-        ? { ...withoutRhythm(base.director), adaptiveBounds: 'opening' as const, vocabulary: OPENING_TUNING.vocabulary[0] + (OPENING_TUNING.vocabulary[1] - OPENING_TUNING.vocabulary[0]) * (i / Math.max(1, OPENING_TUNING.path.length - 1)) }
+        ? { ...withoutRhythm(base.director), pace: { ...ACADEMY_PACE }, adaptiveBounds: 'opening' as const, vocabulary: OPENING_TUNING.vocabulary[0] + (OPENING_TUNING.vocabulary[1] - OPENING_TUNING.vocabulary[0]) * (i / Math.max(1, OPENING_TUNING.path.length - 1)) }
         : base.director,
     };
     return { config, phase: i >= OPENING_TUNING.masterFrom ? 'master' : 'learn' };

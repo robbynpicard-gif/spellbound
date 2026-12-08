@@ -21,6 +21,7 @@
  * EXPERIMENTAL values throughout (D-118).
  */
 import { measurePressure, type FieldTime, type FieldWord } from './BattlefieldPressure';
+import type { AdaptationProfile } from './DifficultyDirector';
 
 /** 'both': Opening Trial and Academy Normal. 'up': Endless (never eases below the escalation). 'off': Hardcore, Sandbox. */
 export type AdaptiveMode = 'both' | 'up' | 'off';
@@ -82,6 +83,8 @@ export interface ControllerInput {
   missed: number;
   words: readonly FieldWord[];
   time: FieldTime;
+  /** D-138: an authored surge is on and the spec asks the controller to hold through it. */
+  surge?: boolean;
 }
 
 export interface ControllerSnapshot {
@@ -98,6 +101,8 @@ export interface ControllerEffect {
   spawnScale: number;
   extraWords: number;
   pressureBias: number;
+  /** D-138: fall-time multiplier (1 unless the spec asks for adaptive fall). */
+  fallScale: number;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -114,15 +119,20 @@ export class PressureController {
   private lastUtil = 0;
   private lo = 0;
   private hi = 0;
+  private fallGain = 0;
+  private target: number = PRESSURE_CONTROL.targetUtilization;
 
-  constructor(private mode: AdaptiveMode, kind: 'run' | 'opening' | 'endless', apprenticeship: number) {
-    this.setBounds(mode, kind, apprenticeship);
+  constructor(private mode: AdaptiveMode, kind: 'run' | 'opening' | 'endless', apprenticeship: number, profile?: AdaptationProfile) {
+    this.setBounds(mode, kind, apprenticeship, profile);
   }
 
-  setBounds(mode: AdaptiveMode, kind: 'run' | 'opening' | 'endless', apprenticeship: number): void {
+  /** D-138 `profile`: an easing floor (raises `lo`, never lowers it), a fall gain and a utilization target. */
+  setBounds(mode: AdaptiveMode, kind: 'run' | 'opening' | 'endless', apprenticeship: number, profile?: AdaptationProfile): void {
     this.mode = mode;
+    this.fallGain = profile?.fallGain ?? 0;
+    this.target = profile?.target ?? PRESSURE_CONTROL.targetUtilization;
     const b = PRESSURE_CONTROL.bounds[kind];
-    this.lo = mode === 'up' ? 0 : b.lo;
+    this.lo = mode === 'up' ? 0 : Math.max(b.lo, profile?.easeFloor ?? b.lo);
     this.hi = lerp(b.hi[0], b.hi[1], Math.min(1, Math.max(0, apprenticeship)));
     this.offset = Math.min(this.hi, Math.max(this.lo, this.offset));
   }
@@ -167,10 +177,12 @@ export class PressureController {
 
     const p = measurePressure(i.words, i.time);
     const util = p.requiredLps / Math.max(1, this.cps);
-    let e = P.targetUtilization - util;
+    let e = this.target - util;
     if (p.urgent >= P.urgentStress) e -= 0.25 * (p.urgent - P.urgentStress + 1);
     if (i.words.length >= P.maxCalmWords || i.tick < this.startTick + P.warmupSeconds * 60) e = Math.min(e, 0);
     if (this.accuracy < P.accuracyFloor) e -= (P.accuracyFloor - this.accuracy) * 4;
+    // D-138: no easing through an authored surge (the moment a spell is for), unless a breach just happened.
+    if (i.surge && i.tick >= this.breachUntil) e = Math.max(e, 0);
     if (i.tick < this.breachUntil) e = Math.min(e, -0.5);
     if (i.tick < this.reliefUntil || i.time.frozen) e = Math.min(e, 0);
     e = Math.max(-1.5, Math.min(1, e));
@@ -183,12 +195,13 @@ export class PressureController {
   }
 
   effect(): ControllerEffect {
-    if (!this.enabled) return { spawnScale: 1, extraWords: 0, pressureBias: 0 };
+    if (!this.enabled) return { spawnScale: 1, extraWords: 0, pressureBias: 0, fallScale: 1 };
     const E = PRESSURE_CONTROL.effect;
     return {
       spawnScale: Math.exp(-E.spawn * this.offset),
       extraWords: Math.round(E.extraWords * this.offset),
       pressureBias: E.pressure * this.offset,
+      fallScale: Math.exp(-this.fallGain * this.offset),
     };
   }
 

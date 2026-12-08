@@ -19,7 +19,8 @@ const counts = { 2: 40, 3: 80, 4: 120, 5: 150, 6: 150, 7: 120, 8: 90, 9: 60, 10:
 
 describe('D-134 tuning flows into the Academy and nowhere else', () => {
   it('apprenticeships and their Endless carry the D-134 rules: bank of 8, steady drops, owner relief values', () => {
-    for (const c of [runSegmentConfig(ACADEMY_RULES, 4, 6), runSegmentConfig(ACADEMY_RULES, 9, 13), apprenticeshipEndless(ACADEMY_RULES, 5)]) {
+    // D-138: Exams 1–5 add an early profile on top; from Exam 6 (and in every Endless) the D-134 base values apply.
+    for (const c of [runSegmentConfig(ACADEMY_RULES, 6, 6), runSegmentConfig(ACADEMY_RULES, 9, 13), apprenticeshipEndless(ACADEMY_RULES, 5), apprenticeshipEndless(ACADEMY_RULES, 2)]) {
       expect(c.academy?.spellBank).toBe(8);
       expect(c.academy?.depletionDropBonus).toBeUndefined();
       expect(c.academy?.postSurgeDropChance).toBeUndefined();

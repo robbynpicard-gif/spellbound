@@ -203,11 +203,11 @@ describe('D-102 save, resume and determinism', () => {
     expect(c.spawns).not.toEqual(a.spawns);
   });
 
-  it('the Director reads only seed, spec, progress, the clock and the bounded D-116 bias', () => {
+  it('the Director reads only seed, spec, progress, the clock and the bounded D-116 bias (and D-138 fall scale)', () => {
     const keys = new Set<string>();
     const ctx = new Proxy({ progress: 0.3, seconds: 40 }, { get: (o, k) => (keys.add(String(k)), (o as Record<string | symbol, unknown>)[k]) });
     new DifficultyDirector(apprenticeshipRun('normal', 2).segments[0]!.config.director!, 1, COUNTS).next(ctx);
-    for (const k of keys) expect(['progress', 'seconds', 'endlessSeconds', 'phase', 'opening', 'bias']).toContain(k);
+    for (const k of keys) expect(['progress', 'seconds', 'endlessSeconds', 'phase', 'opening', 'bias', 'fallScale']).toContain(k);
     // D-116: Normal adapts, Hardcore is a fixed profile, Endless only adds.
     expect(apprenticeshipRun('normal', 2).segments[0]!.config.director!.adaptive).toBe('both');
     expect(apprenticeshipRun('hardcore', 2).segments[0]!.config.director!.adaptive).toBe('off');
