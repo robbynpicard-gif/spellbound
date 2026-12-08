@@ -24,6 +24,7 @@ import { WORDS } from '../../data/wordList';
 import { SPELL_ORDER, type Line } from '../apprenticeship';
 import { sound } from '../audio';
 import { milestoneCrossed } from '../scoreMilestones';
+import type { MusicTheme } from '../spellSounds';
 import { prefs } from '../prefs';
 import { SPELL_GLYPH, SPELL_HUE } from './paint';
 import { ensureTextures, FONT_ARCADE, FONT_TITLE, FONT_WORD, FONT_BODY, hexNum } from './study';
@@ -81,6 +82,8 @@ export interface PlaySetup {
   resume?: { commands: readonly Command[]; tick: number };
   /** Short apprenticeship name for the stage banner ("Flame"), and the boss's name and lines. */
   trialName?: string;
+  /** D-155: whose musical vocabulary colours the run (an apprenticeship's or Arcane Trial's spell; 'grand' for the Final Examination). */
+  theme?: MusicTheme;
   bossName?: string;
   bossLines?: readonly Line[];
   /** The Master's line for the checkpoint that just began, if any. */
@@ -513,6 +516,8 @@ export class TypeLPlayScene extends Phaser.Scene {
     this.setPaper('', true);
     const inBoss = this.setup.boss || this.engine.runInfo?.phase === 'boss';
     sound.setMood(inBoss ? 'boss' : 'play');
+    // D-155: the master's vocabulary for this run; a fresh start states the master's motif.
+    sound.setTheme(this.setup.theme ?? null, !this.setup.resume && !inBoss);
     if (inBoss) sound.bossStart();
     this.banner(this.setup.title, this.setup.subtitle);
     if (this.setup.lines?.length) this.showLines(this.setup.lines);
@@ -932,7 +937,7 @@ export class TypeLPlayScene extends Phaser.Scene {
       this.stopTrail(word.id);
       if (v) this.burst(v.x, WARD_Y - 6, 0x8fb8ff, 20);
       this.removeView(word.id);
-      sound.spell('barrier');
+      sound.blockRing();
       this.wardFlash(0x8fb8ff);
     });
     ev.on('spellCollected', ({ spell, stored, x, y }) => {
@@ -943,6 +948,7 @@ export class TypeLPlayScene extends Phaser.Scene {
     ev.on('spellCast', ({ spell }) => {
       this.levelTracker?.cast();
       if (spell !== 'wind') sound.spell(spell);
+      if (spell !== 'wind') sound.castSignature(spell);
       this.refreshRack();
       const tip = this.wizard.cast();
       this.burst(tip.x, tip.y, hexNum(SPELL_HUE[spell]), 18);
@@ -955,9 +961,14 @@ export class TypeLPlayScene extends Phaser.Scene {
       const slot = this.rack.get(spell);
       if (slot && !this.reduced) this.tweens.add({ targets: slot.sprite, x: slot.home.x + 6, duration: 40, yoyo: true, repeat: 2, onComplete: () => slot.sprite.setPosition(slot.home.x, slot.home.y) });
     });
-    ev.on('slowChanged', ({ stacks }) => this.mood(stacks > 0 ? 'slow' : null));
+    ev.on('slowChanged', ({ stacks }) => {
+      this.mood(stacks > 0 ? 'slow' : null);
+      sound.aura('slow', stacks);
+    });
+    ev.on('barrierChanged', ({ remaining }) => sound.aura('barrier', remaining));
     ev.on('freezeChanged', ({ ticks }) => {
       this.mood(ticks > 0 ? 'ice' : null);
+      sound.aura('ice', ticks > 0 ? 1 : 0);
       for (const v of this.views.values()) v.setFrozen(ticks > 0);
       if (ticks > 0) for (const v of this.views.values()) this.burst(v.x, v.y, 0xbff6ff, 8);
     });
@@ -974,6 +985,8 @@ export class TypeLPlayScene extends Phaser.Scene {
       this.callout(COMBO_TUBE.x + COMBO_TUBE.w / 2, COMBO_TUBE.top + 60, `FOCUS +${gain}`, '#bff6ff', 30, '#0a3a5a');
     });
     ev.on('wordsBurned', ({ words, depths, links }) => {
+      // D-155: each scroll catches with a whump, in step with the flames (capped).
+      words.slice(0, 10).forEach((_, i) => sound.burnCatch(((depths?.[i] ?? 0) * 140) / 1000));
       const pos = new Map(words.map((w) => [w.id, this.posOf(w)]));
       words.forEach((w, i) => {
         const p = pos.get(w.id)!;
@@ -1010,6 +1023,7 @@ export class TypeLPlayScene extends Phaser.Scene {
       this.callout(cx, 420, words.length > 1 ? `CHAIN ×${words.length}!` : 'ZAP!', '#fff27a', 52, '#3a3000');
     });
     ev.on('wordsHarvested', ({ words, points, volley }) => {
+      sound.harvestCoins(words.length);
       // Harvest SPENDS the Rush: that ending keeps its celebration, not the fade.
       if ((volley ?? 1) > 1) this.rushSpentTick = this.engine.state.tick;
       words.forEach((w, i) => this.time.delayedCall(i * 45, () => (this.stopTrail(w.id), this.collectView(w.id, true))));
@@ -1020,6 +1034,7 @@ export class TypeLPlayScene extends Phaser.Scene {
       gw.impressed();
     });
     ev.on('wordsTransmuted', ({ words }) => {
+      sound.transmuteScratches(words.length);
       for (const w of words) {
         const v = this.views.get(w.id);
         if (!v) continue;
@@ -1034,6 +1049,8 @@ export class TypeLPlayScene extends Phaser.Scene {
       // D-115: a gust pushes every scroll back up, hardest near the Ward. Nothing is healed, captured or scored.
       this.gust(1);
       sound.gust(0.9);
+      sound.castSignature('wind');
+      sound.windFlutters(moved.length);
       for (const m of moved) {
         const v = this.views.get(m.id);
         if (v) this.burst(v.x, toY(m.from), 0xc8ffd8, 10);

@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-154
+Decision log current through: D-155
 
 ## Current state (2026-12-07)
 
@@ -75,6 +75,10 @@ Decision log current through: D-154
   its shelf and carries its cast word, lettered into the owner's Flow art
   (SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST). Counts sit on the
   rolled ends. Rendering only.
+- **Spell signatures (D-155; 2026-12-08):** each spell has its master's
+  motif and voice, a cast signature, an atmosphere while it lasts, world
+  reactions, and a themed musical vocabulary for its apprenticeship and the
+  Crosswind Trial; the Final Examination walks through every master.
 - **Music overhaul (D-150; 2026-12-08):** the same tunes and danger-driven
   dynamics in a far bigger, echoing hall, over a breathing pad with faint
   glinting bells and breaths of air; calm play is slower and sparser.
@@ -200,6 +204,7 @@ Every Markdown file in the repository root and `docs/` is listed here;
 | `docs/audio/AUDIO_REFERENCE_LIBRARY.md` | Owner-approved sonic anchors (none yet) |
 | `docs/audio/requests/BATCH-A01_typing-feel-and-rush-ignition.md` | Audio request batch A01 (full specs) |
 | `docs/audio/requests/PROMPTS_A01_and_music.md` | Copy-ready sound-effect and music generator prompts (A01 v2, M1–M4) |
+| `docs/audio/requests/PROMPTS_A03_spell-signatures.md` | Paid-plan generator prompts for the D-155 spell signatures |
 | `docs/assets/ASSET_MANIFEST.md` | Generated asset status table (do not edit by hand) |
 | `docs/assets/PRODUCTION_QUEUE.md` | Asset order and dependencies |
 | `docs/assets/REFERENCE_GUIDE.md` | Where references and sources live |

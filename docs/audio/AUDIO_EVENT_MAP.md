@@ -58,14 +58,16 @@ _2026-11-22 audit of `9aaf03c`, **re-checked 2026-12-08 against `dbe6c10`** (dev
 | Harvest cast | `spellCast` | `spell('harvest')` | RETAINED | Keep | AUD-SPL-007 |
 | Wind cast (push) | `windCast` (not `spellCast`) | `gust(0.9)` | RETAINED | Keep | AUD-SPL-008 |
 | Shock chain links | `wordsShocked` | `shockArc(depth)` per link, 90 ms apart | RETAINED | Keep | AUD-SPL-011 |
-| Fire burn impacts | `wordsBurned` | none (visual only) | MISSING | A03 | AUD-SPL-012 |
-| Harvest collection | `wordsHarvested` | none beyond the cast | MISSING | A03 | AUD-SPL-013 |
-| Alter transmute | `wordsTransmuted` | none beyond the cast | MISSING | A03 | AUD-SPL-014 |
+| Fire burn impacts | `wordsBurned` | `burnCatch` per scroll at the flame delay (≤10) | IMPLEMENTED (D-155) | Owner listening | AUD-SPL-012 |
+| Harvest collection | `wordsHarvested` | `harvestCoins` rising ripple (≤12) | IMPLEMENTED (D-155) | Owner listening | AUD-SPL-013 |
+| Alter transmute | `wordsTransmuted` | `transmuteScratches` (≤10) | IMPLEMENTED (D-155) | Owner listening | AUD-SPL-014 |
 | Ice Frostbound Focus | `iceFocus` | `focus(gain)` bell | RETAINED | Keep | AUD-SPL-015 |
 | Ice melts early | `iceMelting` | `thaw()` drips + chime | RETAINED | Keep | AUD-SPL-016 |
-| Barrier blocks a scroll | `wordBlocked` | `spell('barrier')` — same as the cast | INADEQUATE | Improve (A04): a distinct "seal holds" | AUD-SPL-017 |
+| Barrier blocks a scroll | `wordBlocked` | `blockRing()` bowl ring + glance (D-155) | IMPLEMENTED | Owner listening | AUD-SPL-017 |
 | Barrier score insurance | `scoreInsured` | `spell('barrier')` again | IMPLEMENTED | Owner review | AUD-SPL-023 |
-| Spell ends (Slow, Ice, etc.) | `spellEnded` | none | MISSING | A03 | AUD-SPL-018 |
+| Lasting spells: atmosphere and end | `slowChanged`, `freezeChanged`, `barrierChanged` → `sound.aura()` | in-tempo atmospheres in the music; `slowRelease`, `iceRelease`, `barrierRelease`, `slowStack` (D-155) | IMPLEMENTED | Owner listening | AUD-SPL-018 |
+| Every cast: master's motif + afterglow | `spellCast`, `windCast` | `castSignature(spell)` after the existing cast sound (D-155) | IMPLEMENTED | Owner listening | AUD-SPL-024 |
+| Apprenticeship / Arcane Trial start; calm bars | `PlayScene` create (`setup.theme`); `Music.spellMusic` | master's motif stated at a fresh start; returns every 8 bars when calm (D-155) | IMPLEMENTED | Owner listening | AUD-MUS-108 |
 
 ## 5. Ward and danger
 
@@ -83,7 +85,7 @@ _2026-11-22 audit of `9aaf03c`, **re-checked 2026-12-08 against `dbe6c10`** (dev
 
 | Event | Trigger | Sound today | Status | Verdict | Asset ID |
 |---|---|---|---|---|---|
-| Level start | `PlayScene` start | none (boss only) | MISSING | A04 | AUD-FLW-001 |
+| Level start | `PlayScene` start | themed runs: the master's motif (D-155); Arcade and others: none; boss: `bossStart()` | IMPLEMENTED in part | A04 for the rest | AUD-FLW-001 |
 | Arcade level up | `arcadeLevelChanged` | `rune(1)` | IMPLEMENTED | Owner review (a level up sharing the Rune cue) | AUD-FLW-008 |
 | Academy checkpoint / boss segment | `checkpoint` | boss mood + `bossStart()`; otherwise `rune(1)` | IMPLEMENTED | Keep | AUD-FLW-003 / 006 |
 | Boss start | boss level start | `bossStart()` horns | RETAINED | Keep | AUD-FLW-003 |

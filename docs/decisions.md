@@ -2495,3 +2495,15 @@ _2026-12-08 · Implementation record under D-153 · Branch `dev/apprenticeship-p
 - Together with D-148 this is ×1.21 the D-136/D-138 values.
 - **Saves and records:** run ruleset `run-14`; Casual records move to `arcade:casual:fifty-4`.
 - **Verification:** updated `tests/scroll-supply.test.ts` (×1.21 against the frozen profiles), `tests/arcade-fifty.test.ts`, `tests/arcade-hundred.test.ts`; full suite (628 pass).
+
+### D-155 — Spell sonic signatures at every scale: cast, atmosphere, reactions, vocabulary, masters' motifs (2026-12-08)
+_2026-12-08 · **Owner decision** ("Each spell should have its own recognizable sonic signature that works at multiple scales: a short, satisfying casting sound; an atmospheric layer while its effect persists; environmental sound reactions; a musical vocabulary that can be expanded into its apprenticeship and Arcane Trials; a recognizable musical motif associated with its master.") · Implementation: `src/typel/spellSounds.ts`, `src/typel/audio.ts`, `src/typel/render/PlayScene.ts`, `src/typel/app.ts` · Verification: `npm run check`, `tests/spell-sounds.test.ts`; headless-Chrome recording; not listened to by Claude · Deployment: not deployed_
+
+**Implemented (synthesized placeholders; motifs, voices and levels Proposed):**
+- **One spec:** `SPELL_SIGNATURES` gives each spell its master (as named in `TRIALS`), voice, motif, atmosphere, reactions and vocabulary. Table in `docs/audio/AUDIO_BIBLE.md` §11.
+- **Cast:** the existing cast sound stays; the master's first three motif notes follow in the master's voice, then a short afterglow for the instant spells (Fire embers, Shock thunder, Wind whistle, Alter bubbles, Harvest shimmer).
+- **While it lasts:** Slow, Ice and Block play in-tempo atmospheres in the music (pendulum and sinking tone with the score slowed to 85 %; glassy shimmer and creaks; a bowl hum that beats faster at one layer).
+- **Reactions:** burn whumps in step with the flames, rising harvest coins, quill scratches, paper flutters, Shock arcs stepping through the motif, a bowl ring when Block stops a scroll (replaces re-playing the cast), and release sounds when Slow, Ice and Block end.
+- **Vocabulary and motifs:** `PlaySetup.theme` = the apprenticeship's spell, `wind` for Crosswind, `grand` for the Final Examination (every master in turn). A fresh themed run states the master's motif; calm bars bring it back every eight bars; each theme tints the ambience (pad colour, bells, breaths, tempo).
+
+**Unchanged:** spell mechanics, scoring, input, the D-150 music and its danger dynamics. Paid-plan generation prompts: `docs/audio/requests/PROMPTS_A03_spell-signatures.md` (D-149).

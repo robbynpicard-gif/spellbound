@@ -549,6 +549,7 @@ export class TypeLApp {
       title: trial.title,
       subtitle: resume ? `Resuming · ${PHASE_NAME[resume.phase as keyof typeof PHASE_NAME] ?? resume.phase}` : PHASE_NAME[run.start],
       trialName: short,
+      theme: trial.spell ?? 'grand',
       bossName: trial.bossName,
       bossLines: trial.bossIntro,
       checkpointLines: (segment) => {
@@ -727,6 +728,7 @@ export class TypeLApp {
       title: t.title,
       subtitle: `Arcane Trial · prototype · seed ${a.seed}`,
       trialName: 'Crosswind',
+      theme: 'wind',
       onPause: () => this.pauseMenu(() => this.launchArcaneTrial(), () => this.showArcaneTrial()),
       onEnd: (result, stats) => this.arcaneTrialEnded(a, result === 'won', stats),
     });

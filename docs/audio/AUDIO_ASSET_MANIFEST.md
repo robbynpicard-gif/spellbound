@@ -86,13 +86,14 @@ Loudness for all one-shots: deliver **unnormalized**, peaks below −1 dBFS (no 
 | AUD-SPL-007 | Harvest cast | `spell('harvest')` | RETAINED | Keep |
 | AUD-SPL-008 | Wind cast (gust) | `gust()` | RETAINED | Keep |
 | AUD-SPL-011 | Shock chain arc | `shockArc()` | RETAINED | Keep |
-| AUD-SPL-012 | Fire burn impact | none | PLANNED (A03) | Missing |
-| AUD-SPL-013 | Harvest collection | none | PLANNED (A03) | Missing |
-| AUD-SPL-014 | Alter transmute | none | PLANNED (A03) | Missing |
+| AUD-SPL-012 | Fire burn impact | `burnCatch()` | IMPLEMENTED (D-155, synth) | Owner review |
+| AUD-SPL-013 | Harvest collection | `harvestCoins()` | IMPLEMENTED (D-155, synth) | Owner review |
+| AUD-SPL-014 | Alter transmute | `transmuteScratches()` | IMPLEMENTED (D-155, synth) | Owner review |
 | AUD-SPL-015 | Ice Focus step | `focus()` | RETAINED | Keep |
 | AUD-SPL-016 | Ice early melt | `thaw()` | RETAINED | Keep |
-| AUD-SPL-017 | Barrier block ("seal holds") | `spell('barrier')` reused | PLANNED (A04) | Improve |
-| AUD-SPL-018 | Spell ends (per spell) | none | PLANNED (A03) | Missing |
+| AUD-SPL-017 | Barrier block ("seal holds") | `blockRing()` | IMPLEMENTED (D-155, synth) | Owner review |
+| AUD-SPL-018 | Lasting-spell atmospheres and ends (Slow, Ice, Block) | `Music.spellMusic`, `aura()`, `*Release()` | IMPLEMENTED (D-155, synth) | Owner review |
+| AUD-SPL-024 | Cast signatures (motif head + afterglow), all eight spells | `castSignature()` | IMPLEMENTED (D-155, synth); paid-plan prompts in `requests/PROMPTS_A03_spell-signatures.md` | Owner review |
 | AUD-SPL-019 | Fizzle | `fizzle()` | RETAINED | Keep |
 | AUD-SPL-020 | Scroll flight | `swish()` | RETAINED | Keep |
 | AUD-SPL-021 | Scroll lands on shelf | `thunk()` | RETAINED | Keep |
@@ -137,6 +138,7 @@ Loudness for all one-shots: deliver **unnormalized**, peaks below −1 dBFS (no 
 | AUD-MUS-102 | Menu air (G Mixolydian 3/4) | `Music` menu mood | IMPLEMENTED | Keep as baseline |
 | AUD-MUS-103 | Boss / Endless variant | `Music` boss mood | IMPLEMENTED | Keep as baseline |
 | AUD-MUS-104 | Arcane Rush layer (harp, glock, echo; since D-150 also lights the bells) | `shimmer` + `air` layers | IMPLEMENTED | Keep |
+| AUD-MUS-108 | Masters' motifs and themed vocabulary (apprenticeships, Crosswind, Final Examination) | `SPELL_SIGNATURES`, `Music.playMotif`, `setTheme()` | IMPLEMENTED (D-155) | Owner review |
 | AUD-MUS-107 | Ambience: breathing pad, glinting bells, breaths of air, vast hall and long echoes | `Music` `pad`/`air` layers, `fx()`; `ambientPad()`, `breath()` | IMPLEMENTED (owner-requested, D-150) | Owner listening pending |
 | AUD-MUS-105 | Stress layers (drum, tambourine, crumhorn, lute 16ths, tremolo) | stress targets | IMPLEMENTED (danger-driven; SUPERSEDED in direction by AUD-001) | To be replaced by performance layers via AUDIO-EXP-001 |
 | AUD-MUS-106 | Performance layers: quiet focus → momentum → mastery | none | PLANNED (AUD-001; designed through AUDIO-EXP-001, Q-20) | Missing |
