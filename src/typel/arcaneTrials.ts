@@ -55,7 +55,8 @@ export const CROSSWIND: ArcaneTrialDef = {
     recoveryScale: 1.2,
     formation: { kind: 'crosswind', edgeShare: 0.75, band: 0.5, run: [5, 9], stagger: { chance: 0.3, depth: [0.08, 0.3] } },
   },
-  startingBank: { slow: 1, barrier: 1, wind: 1, fire: 1, ice: 1, shock: 1, alter: 1, harvest: 1 },
+  // D-140 (owner): no run starts with spells; charges come only from scrolls.
+  startingBank: {},
 };
 
 export const ARCANE_TRIALS: readonly ArcaneTrialDef[] = [CROSSWIND];

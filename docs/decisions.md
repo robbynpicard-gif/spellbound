@@ -2267,3 +2267,50 @@ _2026-12-07 · Implementation record under D-137 · Every number: **Experimental
 - the full suite; the report tool.
 - Not human-playtested.
 
+
+### D-139 — The Grandmaster's remarks off the field; Arcade in fifty levels with level breaks; empty starting banks (2026-12-07)
+_2026-12-07 · Owner-approved (owner message, 2026-12-07, recorded in substance) · Values Experimental · Supersedes D-133/D-135's "exactly 100 levels" (now 50) and the Academy and Arcane Trials starting banks (D-115, D-121) · Refines D-133's continuous battlefield (the field still carries over unchanged; play now pauses between levels) · Preserves GAME-001, D-107, D-108_
+
+1. **Remarks off the field:** none of the master wizard's dialogue boxes may appear on the game field. They may appear near the top right of the screen, by the TYPEL nameplate.
+2. **Fifty levels:** Arcade takes the same difficulty scaling, condensed into 50 levels.
+3. **Empty starting banks:** in all game modes (mostly the Academy at present), no run starts with spells in the bank.
+4. **Arcade level breaks:** at each level's end the game pauses and opens a level-complete box with the level's statistics and other performance information. When the player continues, there is a moment between Continue and the next level's start, to prepare for the level and read the words on screen.
+
+
+### D-140 — Implementing D-139 (2026-12-07)
+_2026-12-07 · Implementation record under D-139 · Branch `dev/apprenticeship-prototype-20261119`_
+
+**1 · Remarks** (`src/typel/render/remark.ts`, `GrandWizard.say` in `src/typel/render/keyart.ts`).
+- **Placement:** the Grand Wizard's parchment bubble now sits in the top-right corner over the TYPEL plaque. It is entirely right of the battlefield (key-art field x 548–1582), inside the 1920 × 1080 frame and above the spell shelf.
+- **Shape:** the tail points left toward his cloud. Text wraps at 268 px to fit the column.
+- **Unchanged:** the Masters' lesson lines are written on the desk note, which is already off the field.
+
+**2 · Fifty levels** (`ARCADE_TUNING`, `src/difficulty/ArcadeCurve.ts`).
+- **Levels:** `maxLevel` and `rampLevels` are 50.
+- **Same scaling:** the battlefield starts and ends exactly as before (level 1 = old level 1, level 50 = old level 100), with the same straight line between (within 1 % of old level 2n − 1). Swells, variation, word lengths, spell mix and drop chances follow the same line.
+- **Thresholds:** steps double so that reaching level n takes exactly the score old level 2n − 1 took. That means 10,250 points for level 1, then 1,000 more per level; clearing level 50 still takes 1,737,500.
+- **Comparison profile:** the hundred-level curve is frozen as `ARCADE_D138_TUNING`. The D-135/D-138 tests now check their claims on it.
+- **Player-facing:** the menu, Codex and results say "The Fifty Levels". Records move to `arcade:casual:fifty-1`.
+
+**3 · Empty starting banks.**
+- `startingBank` (`src/typel/progression.ts`) returns `{}` for every apprenticeship, first attempt or replay (was 3 of the taught spell + 1 of others).
+- The Crosswind Arcane Trial's `startingBank` is `{}` (was one of each); its intro text says so.
+- **Already empty:** Casual and Ranked Arcade and the Opening Trial.
+- **Not changed:** the Practice Sandbox keeps its own settings-driven charges. It is a practice tool, and its spells are unlimited by default.
+- **Saves:** run ruleset `run-10`, since starting charges feed checkpoint replay.
+
+**4 · Arcade level breaks** (`src/typel/arcadeLevelBreak.ts`, `src/typel/render/PlayScene.ts`, `src/typel/app.ts`).
+- **Pause:** when Casual Arcade clears a level, the scene stops stepping at once, so no further tick runs. The pause lives in the scene, not the engine: scores, determinism, replays and simulations are unaffected.
+- **The box** (`levelCompleteBox`): titled "Level N complete", or "Levels N–M complete" when one score clears several. It shows points gained and total score, then a stats grid: time, captures, breaches, accuracy, WPM, best Combo, peak Arcane Rush, spells cast and scrolls claimed. It also names the next level and its target.
+  - **Continuing:** the Continue button (a menu click, allowed by D-108) or Enter. Enter works only after 0.7 s, so a fast typist's next Enter cannot skip it by accident.
+  - **Typing:** ignored while paused.
+- **Get-ready:** after Continue the box closes and a 3 s countdown (`ARCADE_BREAK.readyMs`) shows "Level N of 50" over the still-frozen field, so the player can read the scrolls on screen. Then play resumes.
+- **Last level:** clearing level 50 goes straight to the victory screen.
+- **Not affected:** Ranked Arcade and the Academy.
+
+**Verification:**
+- `tests/arcade-fifty.test.ts` (8 tests: bubble placement, the fifty-level mapping, empty banks, the level summary and its wiring);
+- updated `tests/arcade-hundred.test.ts`, `tests/core-refinement.test.ts`, `tests/academy-progression.test.ts` and `tests/unified-difficulty.test.ts`; the full suite.
+- **Seeded simulation of empty banks:** every typist still clears Exams 1–5, and the first useful cast comes at 11–70 s. A 60 WPM typist takes about 7–10 breaches in Exams 1–3 (with a starting bank, D-138: 3.5–7).
+- Not human-playtested.
+

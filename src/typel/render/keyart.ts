@@ -10,6 +10,7 @@
  */
 import Phaser from 'phaser';
 import layout from './keyart.json';
+import { remarkAnchor, REMARK_WRAP } from './remark';
 import { SPELL_ORDER } from '../apprenticeship';
 
 type Box = { x: number; y: number; w: number; h: number; capL?: number; capR?: number; pivotX?: number; pivotY?: number };
@@ -228,20 +229,25 @@ export class GrandWizard {
     this.steam.explode(this.reduced ? 1 : 6);
   }
 
-  /** A remark in a parchment bubble beside his cloud (his Rune lines, D-090). */
+  /**
+   * A remark in a parchment bubble (his Rune lines, D-090). D-140: never on the
+   * battlefield. It sits in the top-right corner by the TYPEL plaque, outside
+   * the field and above the spell shelf, its tail pointing back to his cloud.
+   */
   say(text: string, ms = 3600): void {
     this.bubble?.destroy();
     if (!text) return;
     const s = this.scene;
-    const t = s.add.text(0, 0, text, { fontFamily: '"Crimson Pro", Georgia, serif', fontStyle: 'italic 600', fontSize: '21px', color: '#2a170a', align: 'center', wordWrap: { width: 250 } }).setOrigin(0.5);
+    // D-140: wrapped to fit the right-hand column beside the field.
+    const t = s.add.text(0, 0, text, { fontFamily: '"Crimson Pro", Georgia, serif', fontStyle: 'italic 600', fontSize: '20px', color: '#2a170a', align: 'center', wordWrap: { width: REMARK_WRAP } }).setOrigin(0.5);
     const w = t.width + 34;
     const h = t.height + 22;
     const g = s.add.graphics();
     g.fillStyle(0x1a0c04, 0.35).fillRoundedRect(-w / 2 + 4, -h / 2 + 5, w, h, 14);
     g.fillStyle(0xf1e3c2, 0.97).fillRoundedRect(-w / 2, -h / 2, w, h, 14).lineStyle(2, 0x8a6a3a, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
-    g.fillStyle(0xf1e3c2, 0.97).fillTriangle(w / 2 - 6, -8, w / 2 + 16, 2, w / 2 - 6, 10);
-    const b = this.sprite.getBounds();
-    this.bubble = s.add.container(b.left - w / 2 - 14, b.top + 92, [g, t]).setDepth(44).setAlpha(0);
+    g.fillStyle(0xf1e3c2, 0.97).fillTriangle(-w / 2 + 6, -8, -w / 2 - 16, 2, -w / 2 + 6, 10);
+    const at = remarkAnchor(w, h);
+    this.bubble = s.add.container(at.x, at.y, [g, t]).setDepth(44).setAlpha(0);
     const bubble = this.bubble;
     s.tweens.add({ targets: bubble, alpha: 1, duration: 180 });
     s.tweens.add({ targets: bubble, alpha: 0, delay: ms, duration: 400, onComplete: () => bubble.destroy() });

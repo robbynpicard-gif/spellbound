@@ -180,6 +180,16 @@ Questions for the owner's first play of the Crosswind Trial:
 - **Arcade runs** are shorter (25–41 minutes for 60–120 WPM, was 47–60). Is that a good length?
 - **Arcade spell scarcity:** do scarcer spell scrolls at the top (0.16 → 0.04 per spawn) make charges feel precious, or starved?
 
+**Q-42 · Fifty levels, level breaks and empty banks** (D-139, D-140)
+- **Fifty levels:** do the fifty levels pace well? Each now covers about two of the old levels, so level-ups come about half as often.
+- **The level-complete box:**
+  - Is pausing after every level welcome, or does it break the flow? Should it be skippable or optional?
+  - Is the 3 s get-ready moment the right length?
+- **Empty banks:** in Exams 1–3, does starting with no charges make the first spell scrolls feel like discovery, or the first surges too punishing? Simulated 60 WPM typists take about 7–10 breaches there (they still clear).
+- **Remarks:** does the Grandmaster's bubble in the top-right corner, over the TYPEL plaque, read well? It covers the plaque for a few seconds.
+- **Ranked Arcade:** should it adopt level breaks, 50 levels or per-spell banks? It is unchanged.
+- **Thresholds:** Q-41's question still applies to the new steps (10,250 + 1,000).
+
 ## Resolved
 
 - **Q-39 (stockpiling lever) · Which lever first for early stockpiling?** Resolved by D-137/D-138: create natural demand first (sharper, more frequent early peaks; adaptation that holds through surges), with a lower early supply. Capacity stays 8 per spell. The human-cadence questions in Q-39 stay open.

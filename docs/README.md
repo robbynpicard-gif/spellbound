@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-138
+Decision log current through: D-140
 
 ## Current state (2026-12-07)
 
@@ -66,6 +66,11 @@ Decision log current through: D-138
   100 levels on one linear curve, all eight spells from level 1, a shifting
   scroll mix, steps of 5,000 points + 250 per level, and victory at level
   100. Ranked Arcade, Arcane Trials and Practice are unchanged.
+- **Remarks, fifty levels, level breaks, empty banks (D-139, D-140;
+  2026-12-07):** the Grandmaster's remarks appear by the TYPEL plaque, never
+  on the field. Casual Arcade is now The Fifty Levels: the same climb
+  condensed, with a level-complete box and a get-ready countdown after every
+  level. No run starts with spell charges.
 - **Core gameplay refinement (D-137, D-138; 2026-12-07):** the early
   apprenticeships get sharper, more frequent surges, a lower early spell
   supply and adaptation that holds through surges, so the spell being
@@ -285,4 +290,15 @@ Owner-approved (D-137). Implemented in D-138.
 - **Unchanged:** Ranked Arcade, Arcane Trials and Practice.
 
 Values Experimental; simulation-verified, not human-playtested. Report: [`core-refinement-report-2026-12-07.md`](core-refinement-report-2026-12-07.md).
+
+## Remarks, fifty levels, level breaks and empty banks (D-139)
+Owner-approved (D-139). Implemented in D-140.
+- **Remarks:** the Grand Wizard's remark bubble sits in the top-right corner by the TYPEL plaque, never on the battlefield.
+- **Casual Arcade — The Fifty Levels:**
+  - **The climb:** the same start, the same top and the same straight line, over 50 levels. The steps double (10,250 + 1,000), so the score at each point of the climb is unchanged.
+  - **Level breaks:** after each level the game pauses on a level-complete box (time, points, captures, breaches, accuracy, WPM, best Combo, peak Rush, spells cast, scrolls claimed). After Continue, a 3 s get-ready countdown runs over the frozen field.
+- **Empty banks:** Academy apprenticeships and Arcane Trials now start with no spell charges, like Arcade.
+- **Unchanged:** Ranked Arcade, the Practice Sandbox's own settings, the Academy's difficulty and spells.
+
+Values Experimental; tested, not human-playtested.
 

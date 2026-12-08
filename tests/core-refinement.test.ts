@@ -4,7 +4,7 @@ import { GameEngine } from '../src/core/GameEngine';
 import { WORDS } from '../src/data/wordList';
 import { ACADEMY_D136_TUNING, ACADEMY_TUNING, academyExamProfile } from '../src/difficulty/AcademyTuning';
 import {
-  ARCADE_D136_TUNING, ARCADE_TUNING, arcadeCurve, arcadeDropChance, arcadeLengthWeights, arcadeSwell, arcadeThreshold, shareAtMost,
+  ARCADE_D136_TUNING, ARCADE_D138_TUNING, ARCADE_TUNING, arcadeCurve, arcadeDropChance, arcadeLengthWeights, arcadeSwell, arcadeThreshold, shareAtMost,
 } from '../src/difficulty/ArcadeCurve';
 import { DifficultyDirector, type DirectorContext } from '../src/difficulty/DifficultyDirector';
 import { simulate, typistAt, type RunReport } from '../src/difficulty/DirectorSimulation';
@@ -158,33 +158,35 @@ describe('D-138 adaptation keeps the need for magic', () => {
 });
 
 describe('D-138 Priority 2: Arcade engages from the opening minutes', () => {
+  // D-138's claims, on its frozen hundred-level profile (D-140 condensed the live curve to fifty levels).
+  const D138 = ARCADE_D138_TUNING;
   it('keeps the D-133 structure: 100 levels, the same thresholds, all eight spells, the spell mix, short words early and at the top', () => {
-    expect(ARCADE_TUNING.maxLevel).toBe(100);
-    for (const L of [1, 2, 10, 50, 100, 101]) expect(arcadeThreshold(L)).toBe(arcadeThreshold(L, ARCADE_D136_TUNING));
-    expect(ARCADE_TUNING.spells!.start).toEqual(ARCADE_D136_TUNING.spells!.start);
-    expect(ARCADE_TUNING.spells!.end).toEqual(ARCADE_D136_TUNING.spells!.end);
-    expect(ARCADE_TUNING.lengths).toEqual(ARCADE_D136_TUNING.lengths);
-    expect(shareAtMost(arcadeLengthWeights(1), 3)).toBeGreaterThan(0.75);
-    expect(shareAtMost(arcadeLengthWeights(100), 3)).toBeGreaterThan(0.2);
-    const curve = arcadeCurve([...SPELL_ORDER]);
+    expect(D138.maxLevel).toBe(100);
+    for (const L of [1, 2, 10, 50, 100, 101]) expect(arcadeThreshold(L, D138)).toBe(arcadeThreshold(L, ARCADE_D136_TUNING));
+    expect(D138.spells!.start).toEqual(ARCADE_D136_TUNING.spells!.start);
+    expect(D138.spells!.end).toEqual(ARCADE_D136_TUNING.spells!.end);
+    expect(D138.lengths).toEqual(ARCADE_D136_TUNING.lengths);
+    expect(shareAtMost(arcadeLengthWeights(1, D138), 3)).toBeGreaterThan(0.75);
+    expect(shareAtMost(arcadeLengthWeights(100, D138), 3)).toBeGreaterThan(0.2);
+    const curve = arcadeCurve([...SPELL_ORDER], D138);
     expect(curve.config(1).availableSpells).toEqual([...SPELL_ORDER]);
     expect(curve.config(1).spellBank).toBe(8);
   });
 
   it('starts livelier, ends at the same top, and stays linear', () => {
-    expect(ARCADE_TUNING.demandWpm[0]).toBeGreaterThan(ARCADE_D136_TUNING.demandWpm[0]);
-    expect(ARCADE_TUNING.fallSeconds[0]).toBeLessThan(ARCADE_D136_TUNING.fallSeconds[0]);
-    expect(ARCADE_TUNING.demandWpm[1]).toBe(ARCADE_D136_TUNING.demandWpm[1]);
-    expect(ARCADE_TUNING.fallSeconds[1]).toBe(ARCADE_D136_TUNING.fallSeconds[1]);
-    expect(ARCADE_TUNING.rampLevels).toBe(100);
-    expect(ARCADE_TUNING.beyondGrowth).toBe(0);
+    expect(D138.demandWpm[0]).toBeGreaterThan(ARCADE_D136_TUNING.demandWpm[0]);
+    expect(D138.fallSeconds[0]).toBeLessThan(ARCADE_D136_TUNING.fallSeconds[0]);
+    expect(D138.demandWpm[1]).toBe(ARCADE_D136_TUNING.demandWpm[1]);
+    expect(D138.fallSeconds[1]).toBe(ARCADE_D136_TUNING.fallSeconds[1]);
+    expect(D138.rampLevels).toBe(100);
+    expect(D138.beyondGrowth).toBe(0);
   });
 
   it('spell scrolls are plentiful early and scarcer at the top, linearly', () => {
-    expect(arcadeDropChance(1)).toBeCloseTo(ARCADE_TUNING.spells!.dropChance, 9);
-    expect(arcadeDropChance(100)).toBeCloseTo(ARCADE_TUNING.spells!.dropChanceEnd!, 9);
-    expect(arcadeDropChance(50)).toBeCloseTo((arcadeDropChance(1) * 50 + arcadeDropChance(100) * 49) / 99, 6);
-    expect(arcadeCurve([...SPELL_ORDER]).config(30).spellDropChance).toBeCloseTo(arcadeDropChance(30), 9);
+    expect(arcadeDropChance(1, D138)).toBeCloseTo(D138.spells!.dropChance, 9);
+    expect(arcadeDropChance(100, D138)).toBeCloseTo(D138.spells!.dropChanceEnd!, 9);
+    expect(arcadeDropChance(50, D138)).toBeCloseTo((arcadeDropChance(1, D138) * 50 + arcadeDropChance(100, D138) * 49) / 99, 6);
+    expect(arcadeCurve([...SPELL_ORDER], D138).config(30).spellDropChance).toBeCloseTo(arcadeDropChance(30, D138), 9);
   });
 
   it('swells are seeded, bounded, recurring and replayable; floors always hold', () => {
@@ -244,6 +246,6 @@ describe('D-138 Priority 2: Arcade engages from the opening minutes', () => {
     const curve = arcadeCurve([...SPELL_ORDER]);
     const r = simulate({ config: curve.config(1), arcade: curve, words: WORDS, seed: 11, typist: { ...typistAt(200), casts: true, seeks: true }, maxSeconds: 60 * 90, sampleEvery: 2 });
     expect(r.status).toBe('lost');
-    expect(r.arcadeLevels.at(-1)!.level).toBeLessThan(100);
+    expect(r.arcadeLevels.at(-1)!.level).toBeLessThan(ARCADE_TUNING.maxLevel!);
   }, 300_000);
 });

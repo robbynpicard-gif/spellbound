@@ -143,7 +143,8 @@ describe('Casual Arcade universal curve (D-127/D-128; now The Hundred Levels, D-
   });
 
   it('the engine climbs a level when the score crosses its threshold, deterministically', () => {
-    const tuning = { ...ARCADE_TUNING, firstStep: 40, stepGrowth: 1.1, stepIncrement: 0 };
+    // No last level here: this checks climbing alone (D-140's fifty levels would end this fast run in victory).
+    const tuning = { ...ARCADE_TUNING, firstStep: 40, stepGrowth: 1.1, stepIncrement: 0, maxLevel: null };
     const play = () => {
       const curve = arcadeCurve([], tuning);
       const e = new GameEngine({ config: curve.config(1), arcade: curve, words: WORDS, seed: 7, experimentalScoring: true });

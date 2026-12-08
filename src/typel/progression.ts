@@ -61,16 +61,12 @@ export function repertoire(p: ProgressView, trial: number): SpellId[] {
 }
 
 /** Starting bank: 3 of the taught spell, then 1 each of the most recent others in the repertoire, 8 in all. */
-export function startingBank(trial: Trial, spells: readonly SpellId[]): Partial<SpellCharges> {
-  const charges: Partial<SpellCharges> = {};
-  if (trial.spell) charges[trial.spell] = 3;
-  let room = trial.spell ? 5 : 8;
-  for (const s of [...spells].reverse()) {
-    if (s === trial.spell) continue;
-    if (room-- <= 0) break;
-    charges[s] = 1;
-  }
-  return charges;
+/**
+ * D-140 (owner): every run starts with an empty spell bank; charges come only
+ * from spell scrolls captured in play. (Was 3 of the taught spell + 1 of others.)
+ */
+export function startingBank(_trial: Trial, _spells: readonly SpellId[]): Partial<SpellCharges> {
+  return {};
 }
 
 /** Hardcore's fixed, reproducible seed for an apprenticeship (0 = the Opening Trial). EXPERIMENTAL constant. */

@@ -58,9 +58,9 @@ describe('repertoire and replay', () => {
       expect(restB).toEqual(restA); // identical difficulty
       expect(b.length).toBeGreaterThan(a.length); // later spells can drop
     }
-    const bank = startingBank(TRIALS[1]!, spells);
-    expect(bank.barrier).toBe(3);
-    expect(Object.values(bank).reduce((x, y) => x + (y ?? 0), 0)).toBe(7);
+    // D-140 (owner): every run starts with an empty spell bank, first attempt or replay.
+    expect(startingBank(TRIALS[1]!, spells)).toEqual({});
+    expect(startingBank(TRIALS[0]!, ['slow'])).toEqual({});
   });
 
   it('Hardcore uses a fixed seed per stage', () => {
