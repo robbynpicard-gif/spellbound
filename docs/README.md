@@ -190,6 +190,7 @@ Every Markdown file in the repository root and `docs/` is listed here;
 | `docs/assets/INTEGRATION_LOG.md` | Append-only asset integration log |
 | `docs/assets/requests/BATCH-01_clean-plate-and-scroll.md` | Asset request batch 01 |
 | `docs/assets/requests/BATCH-01b_hud-revision.md` | Asset request batch 01b |
+| `docs/assets/requests/BATCH-02a_shelf-scrolls.md` | Asset request batch 02a: clean shelf scrolls (RCK-002) |
 | `docs/grand-wizard-voice-script.md` | Recording script, generated from `src/typel/voiceLines.ts` |
 | `docs/lore.md` | World bible, never shown as text (D-034). Its Chronomancer (Rewind) entry is superseded: the Chronomancer now teaches `SLOW` (GAME-003) |
 
