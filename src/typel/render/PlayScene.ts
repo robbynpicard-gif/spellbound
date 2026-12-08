@@ -27,7 +27,7 @@ import { milestoneCrossed } from '../scoreMilestones';
 import { prefs } from '../prefs';
 import { SPELL_GLYPH, SPELL_HUE } from './paint';
 import { ensureTextures, FONT_ARCADE, FONT_TITLE, FONT_WORD, FONT_BODY, hexNum } from './study';
-import { buildWorld, KA, PaintedHands, placeCastLabel, placeRack, placeRibbon, placed, preloadKeyart, type World } from './keyart';
+import { buildWorld, KA, PaintedHands, placeRack, placeRibbon, placed, preloadKeyart, type World } from './keyart';
 import { voice } from '../voice';
 import { MOCKERY, PRAISE, RUNE_CALLOUTS, SPECIAL, type VoiceLine } from '../voiceLines';
 import type { RuneDef } from '../../gameplay/runes/RuneCatalogue';
@@ -333,7 +333,7 @@ export class TypeLPlayScene extends Phaser.Scene {
   private note!: Phaser.GameObjects.Text;
   private overlay!: Phaser.GameObjects.Image;
   private allInVeil!: Phaser.GameObjects.Image;
-  private rack = new Map<SpellId, { sprite: Phaser.GameObjects.Image; count: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text; learned: boolean; home: { x: number; y: number } }>();
+  private rack = new Map<SpellId, { sprite: Phaser.GameObjects.Image; count: Phaser.GameObjects.Text; learned: boolean; home: { x: number; y: number } }>();
   private poolText!: Phaser.GameObjects.Text;
   private keys = new Map<string, Phaser.GameObjects.Image>();
   /** D-096: the eight spell keys and their gems (charge indicators; not pressable, D-107). */
@@ -626,12 +626,11 @@ export class TypeLPlayScene extends Phaser.Scene {
       // D-096: a learned spell's ribbon marks its shelf even when the shelf is empty
       if (learned) placeRibbon(this, i, id, 20.9);
       const sprite = placeRack(this, i, id, 21).setVisible(learned);
-      // the cast word, written on the scroll so it can be looked up at a glance (D-142)
-      const label = placeCastLabel(this, sprite, castLabel(id), 21.2).setVisible(learned);
-      const cx = KA.shelf.countX;
+      // RCK-002: each scroll carries its cast word, lettered in the art (D-142); the count sits on its rolled end
+      const cx = sprite.x + sprite.displayWidth * 0.36;
       const cy = sprite.y;
       const count = this.text(cx, cy, '', 22, '#ffffff', { fontFamily: '"Arial Black", "Helvetica Neue", Arial, sans-serif', fontStyle: '900', stroke: '#140a04', strokeThickness: 5 }).setOrigin(0.5).setDepth(22).setVisible(learned);
-      this.rack.set(id, { sprite, count, label, learned, home: { x: sprite.x, y: sprite.y } });
+      this.rack.set(id, { sprite, count, learned, home: { x: sprite.x, y: sprite.y } });
     });
     this.buildSpellKeys();
   }
@@ -1382,9 +1381,8 @@ export class TypeLPlayScene extends Phaser.Scene {
       if (!slot.learned) continue;
       // an empty spell's scroll greys and sinks into the shelf's shadow
       if (n > 0) slot.sprite.clearTint().setAlpha(1);
-      else slot.sprite.setTint(0x6a6a72).setAlpha(0.55);
-      // the cast word stays readable on an empty shelf
-      slot.label.setAlpha(n > 0 ? 1 : 0.8);
+      // an empty shelf keeps its scroll, dimmed, so the cast word can still be read
+      else slot.sprite.setTint(0xb8b8c2).setAlpha(0.74);
       slot.count.setAlpha(n > 0 ? 1 : 0.55);
       // D-096: the spell key's gem glows while that spell has charges (both modes, D-111)
       const gem = this.gems.get(id);
@@ -1408,9 +1406,6 @@ export class TypeLPlayScene extends Phaser.Scene {
     if (this.reduced) return;
     this.tweens.killTweensOf(slot.sprite);
     this.tweens.add({ targets: slot.sprite, y: slot.home.y - 10, duration: 90, yoyo: true, ease: 'Quad.easeOut', onComplete: () => slot.sprite.setPosition(slot.home.x, slot.home.y) });
-    const ly = slot.home.y + 1;
-    this.tweens.killTweensOf(slot.label);
-    this.tweens.add({ targets: slot.label, y: ly - 10, duration: 90, yoyo: true, ease: 'Quad.easeOut', onComplete: () => slot.label.setY(ly) });
   }
 
   /**
@@ -1710,7 +1705,8 @@ export class TypeLPlayScene extends Phaser.Scene {
     const slot = this.rack.get(spell);
     const tx = slot?.home.x ?? 1740;
     const ty = slot?.home.y ?? 500;
-    const flyer = this.add.image(x, y, `ka-rack_${spell}`).setScale(0.45).setDepth(56);
+    const homeScale = slot?.sprite.scale ?? 0.4;
+    const flyer = this.add.image(x, y, `ka-rack_${spell}`).setScale(homeScale * 0.8).setDepth(56);
     sound.swish();
     const trail = this.reduced ? null : this.add.particles(0, 0, 'typel-spark', {
       follow: flyer, lifespan: 300, scale: { start: 0.45, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: hexNum(SPELL_HUE[spell]), blendMode: 'ADD', frequency: 16,
@@ -1725,7 +1721,7 @@ export class TypeLPlayScene extends Phaser.Scene {
       targets: path, t: 1, duration: 520, ease: 'Sine.easeIn',
       onUpdate: () => {
         const p = curve.getPoint(path.t);
-        flyer.setPosition(p.x, p.y).setScale(0.45 + path.t * ((slot?.sprite.scale ?? 0.6) - 0.45));
+        flyer.setPosition(p.x, p.y).setScale(homeScale * (0.8 + path.t * 0.2));
       },
       onComplete: () => {
         flyer.destroy();

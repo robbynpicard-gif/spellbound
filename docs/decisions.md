@@ -2381,3 +2381,27 @@ _2026-12-08 · **Owner decision** ("use the two 5 second sound clips above to ov
 **Proposed, not approved:** the ladder values and the levels in `SAMPLE_MIX` (click 0.34, capture click 0.2, ring 0.55). Both await the owner's ears (Q-44).
 
 **Unchanged:** Backspace, typo, wrong entry, spells, Rush, music, voice, settings; scoring, spells, difficulty and input.
+
+
+### D-145 — The shelf scrolls fill their shelves and carry their cast words (2026-12-08)
+_2026-12-08 · Owner requests (chat, 2026-12-08) · Rendering only · Builds on D-096, D-115, D-142 (GAME-001)_
+
+**Owner decisions:**
+- Enlarge the spell-shelf scrolls so each one occupies most of its shelf.
+- Show each spell's cast word on its shelf so it can be looked up easily: SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST (D-142).
+- The name is to be lettered **stylistically into the scroll art**, not shown as generic text over it. Owner-supplied Flow art: RCK-002, lettered version.
+
+**Implementation:**
+- **Fit:** each scroll is fitted to its compartment: the visible height is measured on the plate (`shelf.slotH`), the scroll rests on the shelf's front lip (`shelf.lip`), and it is at most 210 px wide.
+- **Art:**
+  - The scrolls are the RCK-002 sheet, keyed from magenta, split, and shipped at 124 px tall as `rack_<spell>.png`. They replace the cut-outs from the painting, which carried its painted counts.
+  - This is a deliberate exception to the art bible's no-painted-text rule: the cast words are fixed (GAME-001) and owner-requested.
+- **Counts:** each count sits on its scroll's rolled end. An empty shelf keeps its scroll, dimmed, so the word stays readable.
+- **Flight:** the flying claimed scroll is scaled to its shelf.
+
+**Unchanged:** spell order (`SPELL_ORDER`), cast words, charges, casting, scoring and input.
+
+**Status:**
+- Implemented on the dev branch and CI-verified.
+- Preview verification pending.
+- Asset approval: the owner supplied the art in response to the request; explicit approval is still to be confirmed.

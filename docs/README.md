@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-144
+Decision log current through: D-145
 
 ## Current state (2026-12-07)
 
@@ -66,6 +66,10 @@ Decision log current through: D-144
   100 levels on one linear curve, all eight spells from level 1, a shifting
   scroll mix, steps of 5,000 points + 250 per level, and victory at level
   100. Ranked Arcade, Arcane Trials and Practice are unchanged.
+- **Lettered shelf scrolls (D-145; 2026-12-08):** each shelf scroll fills
+  its shelf and carries its cast word, lettered into the owner's Flow art
+  (SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST). Counts sit on the
+  rolled ends. Rendering only.
 - **Owner's clips in the sound (D-144; 2026-12-08):** keystrokes merge the
   synthesized body with 16 recorded clicky strikes from the owner's clips;
   captures add the same click; the bell from one clip rings rarely when the

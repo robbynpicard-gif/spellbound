@@ -110,6 +110,12 @@ by anything.
 
 **Spell shelf rendering correction (D-115):** menu dressing and gameplay shelf use canonical `SPELL_ORDER`; charge counters derive their coordinates from shelf board positions, not legacy spell-ID artwork coordinates. Rendering only; no gameplay changes. Preview verification pending.
 
+**Shelf scrolls fill their shelves and carry their cast words (D-145):** Implemented on the dev branch; CI-verified (typecheck, tests, build); preview verification pending.
+- **Layout:** `rackScale()`, `shelfSpot()` and `placeRack()` in `src/typel/render/keyart.ts` fit each scroll to its compartment (`keyart.json` `shelf.slotH`, `shelf.lip`, `shelf.maxW`).
+- **Art:** the scrolls are the lettered RCK-002 art in `public/assets/typel/keyart/rack_<spell>.png`, each showing its D-142 cast word.
+- **Counts:** `PlayScene.buildRack` puts each count on the scroll's rolled end. An empty shelf keeps its scroll, dimmed.
+- **Scope:** rendering only.
+
 ## Unified Academy and Casual Arcade curve (D-127)
 **Implemented (D-128); Verified by tests and seeded simulation; values Experimental; not human-playtested.**
 - **Unified Academy:**
