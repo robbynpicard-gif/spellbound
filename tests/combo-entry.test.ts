@@ -44,7 +44,7 @@ describe('D-152 Combo is judged on submissions only', () => {
   it('a corrected word counts for Combo but is not perfect (it starts no Rush)', () => {
     const e = field();
     const perfect: boolean[] = [];
-    e.events.on('wordCompleted', (ev) => perfect.push(ev.perfect));
+    e.events.on('wordCompleted', (ev) => perfect.push(ev.perfect === true));
     const w = next(e);
     e.typeChar(w.match[0]!); e.typeChar('z'); e.backspace();
     typeWord(e, w.match.slice(1)); e.submit();
