@@ -305,6 +305,9 @@ export class GameEngine {
   /** D-116: skill-responsive pressure inside the Director's bounds (null when off). */
   private controller: PressureController | null = null;
   private emptyTicks = 0;
+  /** D-148: scrolls spawned since the current Academy stage began, and whether one carried a spell. */
+  private stageScrolls = 0;
+  private stageHadSpell = false;
   /** D-130: tick of the last spell cast (Academy: an emptied field after a cast earns a longer pause). */
   private lastCastTick = -1_000_000;
   /** D-120: an Arcane Trial's spawn formation (null elsewhere: placement unchanged). */
@@ -1287,10 +1290,15 @@ export class GameEngine {
       // Only while there is room to fill: a full bank has nothing to seek.
       if (academy.postSurgeDropChance && emptiness > 0 && this.director.envelope(ctx).event === 'recovery') dropChance = Math.max(dropChance, academy.postSurgeDropChance);
     }
+    // D-148: a stage that has not yet brought a spell scroll brings one by its Nth scroll (still one draw).
+    const guarantee = this.config.academy?.guaranteeWithin;
+    if (guarantee && !this.stageHadSpell && this.stageScrolls >= guarantee - 1) dropChance = 1;
     const spell =
       available.length > 0 && this.rng.chance(dropChance)
         ? this.rng.weighted(this.scrollWeights(available))
         : null;
+    this.stageScrolls++;
+    if (spell) this.stageHadSpell = true;
 
     const word: WordState = {
       id: s.nextWordId++,
@@ -1592,6 +1600,11 @@ export class GameEngine {
     this.segmentIndex++;
     const to = run.segments[this.segmentIndex]!;
     this.config = to.config;
+    // D-148: a new stage (Learn → Master → Boss Examination) starts a new guarantee count.
+    if (to.phase !== from.phase) {
+      this.stageScrolls = 0;
+      this.stageHadSpell = false;
+    }
     if (to.config.director) {
       if (this.director) this.director.setSpec(to.config.director);
       else this.director = new DifficultyDirector(to.config.director, this.seed, this.generator.lengthCounts());

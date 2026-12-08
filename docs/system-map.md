@@ -226,3 +226,10 @@ by anything.
 - **Saves:** run ruleset `run-11`.
 - **Tests:** `tests/cast-words.test.ts`.
 
+## Spell-scroll supply and the stage guarantee (D-147)
+**Implemented (D-148); Verified by tests; values Experimental.**
+- **+10 %:** `ACADEMY_TUNING.drops` and `ACADEMY_TUNING.early.dropChance` in `src/difficulty/AcademyTuning.ts`; `ARCADE_TUNING.spells` in `src/difficulty/ArcadeCurve.ts`.
+- **Guarantee:** `ACADEMY_TUNING.guaranteeWithin` and `AcademyRules.guaranteeWithin` (set on apprenticeship stages by `withDirector`, `src/typel/apprenticeship.ts`, not on Endless). It works through `GameEngine.spawn` and the stage-count reset in `advanceSegment`.
+- **Saves and records:** run ruleset `run-12`; record key `arcade:casual:fifty-2`.
+- **Tests:** `tests/scroll-supply.test.ts`.
+

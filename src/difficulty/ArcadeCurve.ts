@@ -194,8 +194,9 @@ export const ARCADE_TUNING: ArcadeTuning = {
   spellBank: 8,
   spells: {
     // D-138: plentiful at first (spells from the opening minutes), scarcer at the top (charges are worth weighing).
-    dropChance: 0.16,
-    dropChanceEnd: 0.04,
+    // D-148 (owner): +10 % (was 0.16 → 0.04).
+    dropChance: 0.176,
+    dropChanceEnd: 0.044,
     // Owner-proposed shares (D-133), in the canonical Academy order.
     start: { slow: 30, barrier: 25, wind: 20, fire: 9, ice: 7, shock: 4, alter: 3, harvest: 2 },
     end: { slow: 9, barrier: 9, wind: 10, fire: 12, ice: 13, shock: 15, alter: 14, harvest: 18 },
