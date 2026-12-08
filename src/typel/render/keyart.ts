@@ -12,6 +12,7 @@ import Phaser from 'phaser';
 import layout from './keyart.json';
 import { remarkAnchor, REMARK_WRAP } from './remark';
 import { SPELL_ORDER } from '../apprenticeship';
+import { castLabel } from '../../gameplay/SpellManager';
 
 type Box = { x: number; y: number; w: number; h: number; capL?: number; capR?: number; pivotX?: number; pivotY?: number };
 type Pt = [number, number];
@@ -31,7 +32,7 @@ export const KA = layout as unknown as {
   steam: { vent: Pt; cup: Pt; pipe: Pt };
   field: { x: number; y: number; w: number; h: number };
   /** D-096: the shorter shelf under the title; `boards` are the shelf surfaces, top to bottom. */
-  shelf: { boards: number[]; top: number; left: number; right: number; scrollX: number; countX: number; ribbonX: number };
+  shelf: { boards: number[]; top: number; left: number; right: number; scrollX: number; countX: number; ribbonX: number; lip: number[]; slotH: number[]; maxW: number };
   /** D-096: the eight spell keys above the letter keys (charge indicators only, D-107). */
   spellKeys: Pt[];
   /** D-096: the Ward orb on the typewriter's right side. */
@@ -67,19 +68,36 @@ export function preloadKeyart(scene: Phaser.Scene): void {
 
 const box = (name: string) => KA.sprites[name]!;
 
-/** D-096: the shelf scrolls sit smaller on the shorter shelf. */
-export const RACK_SCALE = 0.56;
-const RIBBON_SCALE = 0.62;
-/** Where spell `i`'s scroll rests: centred on its shelf, sitting on the board. */
+/**
+ * Owner (2026-12-08): each shelf scroll fills most of its shelf. A scroll is
+ * scaled to its compartment's visible height (`slotH`, measured on the plate;
+ * the lower shelves are seen more from above, so they show less height),
+ * capped at `maxW` wide, and rests on the shelf's front lip (`lip`).
+ */
+export function rackScale(i: number, id: string): number {
+  const b = box(`rack_${id}`);
+  return Math.min(KA.shelf.slotH[i]! / b.h, KA.shelf.maxW / b.w);
+}
+/** Where spell `i`'s scroll rests: centred on its shelf, sitting on the shelf's front lip. */
 export function shelfSpot(i: number, id: string): { x: number; y: number } {
-  const h = box(`rack_${id}`).h * RACK_SCALE;
-  return { x: KA.shelf.scrollX, y: KA.shelf.boards[i]! - h / 2 + 3 };
+  const h = box(`rack_${id}`).h * rackScale(i, id);
+  return { x: KA.shelf.scrollX, y: KA.shelf.lip[i]! - h / 2 };
 }
 /** A shelf scroll at its spot. */
 export function placeRack(scene: Phaser.Scene, i: number, id: string, depth: number): Phaser.GameObjects.Image {
   const p = shelfSpot(i, id);
-  return scene.add.image(p.x, p.y, `ka-rack_${id}`).setScale(RACK_SCALE).setDepth(depth);
+  return scene.add.image(p.x, p.y, `ka-rack_${id}`).setScale(rackScale(i, id)).setDepth(depth);
 }
+/**
+ * Owner (2026-12-08): each shelf names its cast word, written on the scroll's
+ * plain left half, so the words can be looked up at a glance (D-142).
+ */
+export function placeCastLabel(scene: Phaser.Scene, scroll: Phaser.GameObjects.Image, word: string, depth: number): Phaser.GameObjects.Text {
+  return scene.add.text(scroll.x - scroll.displayWidth * 0.24, scroll.y + 1, word, {
+    fontFamily: '"Cinzel", Georgia, serif', fontStyle: '700', fontSize: '15px', color: '#2a1608', stroke: '#fff3d8', strokeThickness: 3,
+  }).setOrigin(0.5).setDepth(depth);
+}
+const RIBBON_SCALE = 0.62;
 /** D-096: the spell's colour ribbon, hanging at the left of its compartment. */
 export function placeRibbon(scene: Phaser.Scene, i: number, id: string, depth: number): Phaser.GameObjects.Image {
   const top = i === 0 ? KA.shelf.top : KA.shelf.boards[i - 1]! + 8;
@@ -310,7 +328,7 @@ export function buildWorld(scene: Phaser.Scene, reduced: boolean): World {
 export function dressForMenu(scene: Phaser.Scene): void {
   SPELL_ORDER.forEach((id, i) => {
     placeRibbon(scene, i, id, 20.9);
-    placeRack(scene, i, id, 21);
+    placeCastLabel(scene, placeRack(scene, i, id, 21), castLabel(id), 21.2);
   });
   placed(scene, 'hand_l', 24);
   placed(scene, 'hand_r', 24);
