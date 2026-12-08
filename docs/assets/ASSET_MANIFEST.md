@@ -12,7 +12,7 @@ Lifecycle: PLANNED → REQUESTED → GENERATED → UNDER REVIEW → APPROVED →
 
 ## Summary
 
-INTEGRATED: 12 · PLANNED: 12 · REJECTED: 1
+INTEGRATED: 12 · PLANNED: 11 · REQUESTED: 1 · REJECTED: 1
 
 | ID | Name | Batch | Status | Category | Format | Size | Transparency / loop |
 |---|---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@ INTEGRATED: 12 · PLANNED: 12 · REJECTED: 1
 | MIX-001 | Hardcore lock bar, Normal/Hardcore seals, Ward orb liquid | 1b | **INTEGRATED** | visual/hud-part | PNG 16:9 sheet on #FF00FF | 4 sprites | alpha; sheet split |
 | SCR-002 | Elemental spell scrolls ×8 | 2 | **PLANNED** | visual/gameplay-target | PNG sheet on #FF00FF | matches SCR-001 | alpha |
 | SCR-003 | CATCH! stamp | 2 | **PLANNED** | visual/feedback | PNG on #FF00FF | ~123×60 | alpha |
-| RCK-002 | Shelf scrolls ×8 (isolated) | 2 | **PLANNED** | visual/hud-part | PNG sheet on #FF00FF | 257×80–91 each | alpha; sheet split |
+| RCK-002 | Clean shelf scrolls ×8 (long, plain left half) | 2a | **REQUESTED** | visual/hud-part | PNG sheet on #FF00FF | ~100 px tall each, ~4:1 | alpha; sheet split |
 | CHR-001 | Grand Wizard pose sheet | 3 | **PLANNED** | visual/character | PNG sheet on #FF00FF | 237×329 each | alpha |
 | HND-001 | Hands pose sheet | 3 | **PLANNED** | visual/character-part | PNG sheet on #FF00FF | hand_l 269×229 / hand_r 309×229 | alpha |
 | MED-001 | Rune medals by category × tier | 4 | **PLANNED** | visual/reward | PNG sheet on #FF00FF | ~100×100 each | alpha |
@@ -240,17 +240,17 @@ INTEGRATED: 12 · PLANNED: 12 · REJECTED: 1
 - **Test status:** not tested
 - **Known limitations:** —
 
-### RCK-002 · Shelf scrolls ×8 (isolated)
+### RCK-002 · Clean shelf scrolls ×8 (long, plain left half)
 
-- **Game function:** rack_<spell> layers; includes a proper Barrier scroll (currently a recoloured Ice scroll)
-- **Category:** visual/hud-part · **Batch:** 2 · **Priority:** 2 · **Depends on:** PLT-004
-- **Required format:** PNG sheet on #FF00FF · **Dimensions/duration:** 257×80–91 each · **Transparency/looping:** alpha; sheet split
+- **Game function:** rack_<spell> layers: fill their shelves; the live cast word is written on the plain left half (owner 2026-12-08, D-142)
+- **Category:** visual/hud-part · **Batch:** 2a · **Priority:** 1
+- **Required format:** PNG sheet on #FF00FF · **Dimensions/duration:** ~100 px tall each, ~4:1 · **Transparency/looping:** alpha; sheet split
 - **Source reference:** REF-001-C4
-- **Prompt:** not yet written
-- **Status:** **PLANNED** — history: 2026-11-21 PLANNED
+- **Prompt:** v1 in `docs/assets/requests/BATCH-02a_shelf-scrolls.md` (TYPEL SHARED STYLE v1)
+- **Status:** **REQUESTED** — history: 2026-11-21 PLANNED; 2026-12-08 REQUESTED
 - **Approved source file:** —
 - **Final integrated path:** TBD
-- **Integration notes:** —
+- **Integration notes:** Replace rack_<spell>.png and their keyart sprite sizes; rackScale() refits automatically. Label offset may change with the band position.
 - **Test status:** not tested
 - **Known limitations:** —
 

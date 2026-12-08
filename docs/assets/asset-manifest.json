@@ -686,29 +686,35 @@
   },
   {
    "id": "RCK-002",
-   "name": "Shelf scrolls ×8 (isolated)",
-   "function": "rack_<spell> layers; includes a proper Barrier scroll (currently a recoloured Ice scroll)",
+   "name": "Clean shelf scrolls ×8 (long, plain left half)",
+   "function": "rack_<spell> layers: fill their shelves; the live cast word is written on the plain left half (owner 2026-12-08, D-142)",
    "category": "visual/hud-part",
    "delivery_format": "PNG sheet on #FF00FF",
-   "dimensions": "257×80–91 each",
+   "dimensions": "~100 px tall each, ~4:1",
    "transparency_or_loop": "alpha; sheet split",
    "source_reference": "REF-001-C4",
-   "batch": 2,
-   "priority": 2,
-   "depends_on": [
-    "PLT-004"
-   ],
-   "prompt": null,
-   "status": "PLANNED",
+   "batch": "2a",
+   "priority": 1,
+   "depends_on": [],
+   "prompt": {
+    "version": 1,
+    "file": "docs/assets/requests/BATCH-02a_shelf-scrolls.md",
+    "style_block": "TYPEL SHARED STYLE v1"
+   },
+   "status": "REQUESTED",
    "status_history": [
     {
      "status": "PLANNED",
      "date": "2026-11-21"
+    },
+    {
+     "status": "REQUESTED",
+     "date": "2026-12-08"
     }
    ],
    "approved_source": null,
    "final_path": null,
-   "integration_notes": "",
+   "integration_notes": "Replace rack_<spell>.png and their keyart sprite sizes; rackScale() refits automatically. Label offset may change with the band position.",
    "test_status": "not tested",
    "known_limitations": ""
   },

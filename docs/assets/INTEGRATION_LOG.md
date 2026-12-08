@@ -125,3 +125,19 @@ _Append-only. Records which assets were added, what code changed, which systems 
   - A static mock-up of every new element's position (`/home/claude/work/mock_*`, not committed) was checked by eye.
 - **Not verified:** the live preview. Claude's attempt to run the Pages deploy (`deploy.yml`, workflow_dispatch) was refused by its permissions. It needs the owner to start it.
 - **Status:** INTEGRATED, not VERIFIED.
+
+## 2026-12-08 · Entry 7 — Shelf scrolls fill their shelves and name their cast words
+
+- **Owner request:**
+  - enlarge the shelf scrolls so each fills most of its shelf;
+  - show each spell's cast word: SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST (D-142).
+- **Code (rendering only, commit after 3c5686f):**
+  - `rackScale()` fits each scroll to its compartment's visible height (`keyart.json` `shelf.slotH`, measured on the plate) up to 190 px wide. The scrolls rest on the shelf's front lip (`shelf.lip`).
+  - Counts are centred on each scroll.
+  - The cast word (`castLabel`) is written on the scroll's left half, in play and on the menu shelf, and stays readable on an empty shelf.
+- **Tested:** CI green (typecheck, tests, build).
+- **Known issue until RCK-002:**
+  - The painting-cut scrolls show their painted counts and shelf slivers.
+  - Their seal band sits under the word.
+  - RCK-002 has been requested (batch 02a).
+- **Not deployed:** waiting for RCK-002, so the bigger scrolls go live clean.
