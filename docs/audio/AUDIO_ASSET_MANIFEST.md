@@ -39,7 +39,7 @@ Loudness for all one-shots: deliver **unnormalized**, peaks below −1 dBFS (no 
 
 | ID | Name | Event | Implementation | Status | Verdict |
 |---|---|---|---|---|---|
-| AUD-TYP-001 | Keystroke | correct letter | `key()` synth | **UNDER REVIEW** (round 1: 2 generated files received 2026-11-22; v2 prompts issued); synth RETAINED as default | Keep / A-B |
+| AUD-TYP-001 | Keystroke | correct letter (play, Read & Type, Free Type) | `key()`: synth thump + knock **merged with 16 recorded clicks** | **INTEGRATED** (owner-approved 2026-12-08, D-144); licence provisional | Owner listening pending |
 | AUD-TYP-002 | Backspace (reverse mechanism + ink lift) | Backspace in play | `erase()` synth | **REQUESTED** (A01) | Improve |
 | AUD-TYP-003 | Backspace in Typing Trial | Backspace in trial | `backspace()` older synth | PLANNED (code: reuse TYP-002) | Improve |
 | AUD-TYP-004 | Wrong letter | `typingError` | `typo()` | RETAINED | Keep |
@@ -50,12 +50,12 @@ Loudness for all one-shots: deliver **unnormalized**, peaks below −1 dBFS (no 
 
 | ID | Name | Event | Implementation | Status | Verdict |
 |---|---|---|---|---|---|
-| AUD-CAP-001 | Capture — mechanical layer (carriage/platen ka-chunk) | `wordCompleted` | part of `capture()` | **REQUESTED** (A01) | Improve |
+| AUD-CAP-001 | Capture — mechanical layer | `wordCompleted` | part of `capture()`; since D-144 a recorded click slowed to 0.8× replaces the three synth ticks | **INTEGRATED** (owner's "merge concepts where applicable", D-144); a dedicated ka-chunk is still wanted | Owner review |
 | AUD-CAP-002 | Capture — Combo bell ladder (+ perfect accent) | `wordCompleted` | part of `capture()` (glock up the D major scale) | RETAINED (stays synthesized) | Keep |
 | AUD-CAP-003 | Capture — Rush sparkles | `wordCompleted` in Rush | part of `capture()` | RETAINED | Keep |
 | AUD-SCR-001 | Combo multiplier up | Combo step | `comboUp()` brass fanfare | RETAINED | Owner review |
 | AUD-SCR-002 | Score plate tally | plates pop | `tick()` square wave | PLANNED (A02) | Improve |
-| AUD-SCR-003 | Exceptional score | — | none | PLANNED (needs a trigger defined on existing score) | Owner review |
+| AUD-SCR-003 | Score-milestone ring | run score passes 25k, 50k, 100k, 250k, 500k, 1M… | `milestone()`: the bell isolated from clip 3 | **INTEGRATED** (owner-approved 2026-12-08, D-144); ladder values Proposed; licence provisional | Owner listening pending |
 
 ### Arcane Rush
 
@@ -149,8 +149,9 @@ Loudness for all one-shots: deliver **unnormalized**, peaks below −1 dBFS (no 
 - **Variations:** 8 (round-robin, never the same twice in a row; ±2–3 % pitch, ±1 dB in code).
 - **Loudness:** quietest SFX family yet always audible; plays up to ~15 times a second.
 - **Round 1 (2026-11-22), RECEIVED → UNDER REVIEW:** `Magic_Mechanical_typ_3-1795326252198.wav` (SHA-256 `8e092b05…1316`) and `_typ_4-1795326252199.wav` (`9100dafe…babb`), stored untouched in `assets-src/audio/AUD-TYP-001/`. Both 48 kHz 16-bit stereo, 5.0 s, no clipping (peaks −2.1 / −0.5 dBFS). Each is a **continuous typing passage** (~18–22 strikes, 150–450 ms apart); file 3 ends in a carriage bell + return. **Very bright:** ~70–90 % of each strike's energy above 3 kHz, ~1–2 % below 250 Hz, spectral centroid ~5–6 kHz (the bible asks for weight in 80–250 Hz). A mechanism bed sits ~32–36 dB under each strike. Attacks fast (< 2 ms). Claude extracted 8 strikes per file (140 ms, faded) plus a "warm" processed variant and 120-WPM bursts in `work-round1/` for listening. **Not listened to by Claude.** Generator v2 prompts in `requests/PROMPTS_A01_and_music.md`.
-- **Source/provenance:** generated (tool not yet stated). **Licensing:** _pending: tool, plan and date needed._ **Approval:** _none._
-- **Integrated path:** `public/assets/typel/audio/typing/AUD-TYP-001_keystroke_v01_{a..h}.wav` (planned).
+- **Source/provenance:** generated (tool not yet stated). **Licensing:** **provisional**, pending the tool, plan and date. **Approval (2026-12-08):** "I like the clicky typing sounds from the sound clips", merged with the preview's existing sounds (D-144).
+- **Integrated (D-144):** 16 strikes (8 per clip) cut by `tools/audio/build_clip_merge.py`: high-passed at 250 Hz (the synth thump and knock keep the low body), 120 ms, peak-matched at −6 dBFS, faded. Lead-in 0.4–4.3 ms. `key()` plays one at random (never twice in a row) at `SAMPLE_MIX.click` 0.34, with ±1.5 % rate jitter and the per-letter pitch offset; the brass shimmer is kept at 60 %. If the files haven't decoded, the old synthesized tick plays. **Verified (Chrome headless, `21f0a7b`+D-144 build):** all 16 files served and decode; not listened to by Claude.
+- **Integrated path:** `public/assets/typel/audio/typing/AUD-TYP-001_click_v01_{a..p}.wav`.
 - **Tests:** latency (no audible delay at 150 WPM), no smearing at speed, no clipping, fatigue over a 10-minute session (owner), sound-off/on, SFX slider.
 - **Request:** `requests/BATCH-A01_typing-feel-and-rush-ignition.md` §1.
 
@@ -181,3 +182,12 @@ Loudness for all one-shots: deliver **unnormalized**, peaks below −1 dBFS (no 
 - **Source / licence / approval:** _pending._ **Path:** `public/assets/typel/audio/rush/AUD-RSH-002_rush-ignition_v01.ogg`.
 - **Tests:** typing stays audible right after ignition; works over calm and full-stress music; not fatiguing after 20 ignitions.
 - **Request:** A01 §4.
+
+### AUD-SCR-003 · Score-milestone ring
+- **Gameplay purpose:** a rare, special reward when the run score reaches a significant milestone.
+- **Trigger:** the run score (the score drums' total: `scoreOffset` + level score) passes a value in `SCORE_MILESTONES` (`src/typel/scoreMilestones.ts`): 25k, 50k, 100k, 250k, 500k, 1M, 2.5M, 5M, 10M… A jump across several rings once; nothing rings for milestones passed before the scene opened; silent when scoring is off (D-125). A 1.7M-point run hears it six times.
+- **Source:** the carriage bell at 3.87–4.90 s of `Magic_Mechanical_typ_3-1795326252198.wav` (generated; tool not yet stated). Rebuilt from its own partials (≈3.23, 3.88, 7.2, 8.84, 11.4 kHz) after the first 45 ms, which removes the typebar strike at 4.2 s and the mechanism noise; the sustain is lifted ~10 dB. 1.03 s, mono, peak −3.1 dBFS.
+- **Approval (2026-12-08):** "I particularly like the high ring in one of the sound clips. That ring should [be] rare and only be played when reaching significant score milestones" (D-144). **Licensing:** provisional (as AUD-TYP-001).
+- **Mix:** `SAMPLE_MIX.ring` 0.55 on the SFX bus (room reverb applies), 30 ms after the crossing. Proposed level.
+- **Path:** `public/assets/typel/audio/score/AUD-SCR-003_milestone-ring_v01.wav`.
+- **Tests:** `tests/score-milestones.test.ts` (ladder, crossing, rarity); Chrome headless decode. Not listened to by Claude.

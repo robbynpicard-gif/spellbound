@@ -15,9 +15,9 @@ Request: [`requests/BATCH-A01_typing-feel-and-rush-ignition.md`](requests/BATCH-
 
 | Order | ID | Asset | Why first |
 |---|---|---|---|
-| 1 | AUD-TYP-001 | Keystroke ×8 | The sound the player hears most; the decided core of TypeL's feel |
+| 1 | AUD-TYP-001 | Keystroke ×8 | **Integrated 2026-12-08 (D-144):** 16 clicks from the owner's clips, merged with the synth body |
 | 2 | AUD-TYP-002 | Backspace ×4 | Owner asked for "uniquely satisfying" deletion (D-086); the ink layer is missing today |
-| 3 | AUD-CAP-001 | Capture mechanical layer ×4 | The result of every word; keeps the synthesized Combo ladder on top |
+| 3 | AUD-CAP-001 | Capture mechanical layer ×4 | Interim: a slowed click layer (D-144). A dedicated ka-chunk is still wanted |
 | 4 | AUD-RSH-002 | Arcane Rush ignition (3 takes) | "The most powerful part of the game" (D-086); must be recognisable by ear |
 
 Items 1–3 are one recording session if you have access to a real typewriter (best result, cleanest rights). Item 4 is a designed sound: generator, library or layered.

@@ -2366,3 +2366,18 @@ _2026-12-08 · Implementation record under D-142 · Branch `dev/apprenticeship-p
 - **Saves:** run ruleset `run-11`, because saved runs replay keystrokes.
 - **Verification:** `tests/cast-words.test.ts` (5 tests). The spell test helpers now type each spell's cast word. Full suite passes.
 
+
+### D-144 — The owner's typing clips merged into the sound: clicky keys, a capture layer, and a rare milestone ring (2026-12-08)
+_2026-12-08 · **Owner decision** ("use the two 5 second sound clips above to overhaul the sound suite. You can merge concepts where applicable… perhaps we can merge the sounds with what is present in the live preview. I particularly like the high ring in one of the sound clips. That ring should [be] rare and only be played when reaching significant score milestones. Otherwise I like the clicky typing sounds from the sound clips.") · Implementation: branch `audio/clip-merge-20261208` → dev · Verification: `npm run check`; headless Chrome load/decode; not listened to by Claude · Deployment: not deployed (the preview refreshes on the next `main` Pages run)_
+
+**Approved (owner):** AUD-TYP-001 (the clips' clicky strikes as the keystroke, merged with the existing synthesized sound) and AUD-SCR-003 (the high bell ring, rare, for significant score milestones only). Licensing stays provisional until the generator, plan and date are recorded (D-141). Consistent with AUD-001 (Bible §6): tactile, legible typing feedback; no forced rhythm.
+
+**Implemented:**
+- **Keystroke** (`TypeLAudio.key`, play, Read & Type and Free Type): the synthesized thump and wood knock stay as the body; a random one of 16 recorded clicks (never twice in a row) replaces the synthesized tick; the brass shimmer drops to 60 %. Until the clicks decode, or if they fail, the old synthesized key plays.
+- **Capture** (`TypeLAudio.capture`), merging concepts: a recorded click slowed to 0.8× replaces the three synthesized ticks. The Combo bell ladder, zip and Rush sparkles are unchanged.
+- **Milestone ring** (`TypeLAudio.milestone`, `src/typel/scoreMilestones.ts`, hook in `PlayScene.refreshHud`): rings when the run score shown on the drums passes 25k, 50k, 100k, 250k, 500k, 1M, 2.5M, 5M, 10M… (1–2.5–5 per decade). A jump across several rings once; milestones passed before the scene opened don't ring; silent when scoring is off (D-125). Audio only: scoring is unchanged.
+- **Assets:** 16 clicks and the ring in `public/assets/typel/audio/` (304 KB), built by `tools/audio/build_clip_merge.py` from the untouched originals in `assets-src/audio/AUD-TYP-001/`. The ring is rebuilt from the bell's own partials, which removes the typebar strike under it.
+
+**Proposed, not approved:** the ladder values and the levels in `SAMPLE_MIX` (click 0.34, capture click 0.2, ring 0.55). Both await the owner's ears (Q-44).
+
+**Unchanged:** Backspace, typo, wrong entry, spells, Rush, music, voice, settings; scoring, spells, difficulty and input.

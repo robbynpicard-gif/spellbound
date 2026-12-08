@@ -35,6 +35,18 @@ const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const degree = (root: number, scale: number[], d: number) => root + scale[((d % 7) + 7) % 7]! + 12 * Math.floor(d / 7);
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 
+/**
+ * Recorded layers from the owner's two "Magic Mechanical typ" clips (D-144),
+ * built by `tools/audio/build_clip_merge.py`. The clicks are the bright top of
+ * each keystroke; the synthesized thump and wood knock below them stay, so the
+ * two halves merge into one key. Until the files decode (or if they fail), the
+ * fully synthesized sounds play as before.
+ */
+const CLICK_FILES = 'abcdefghijklmnop'.split('').map((l) => `assets/typel/audio/typing/AUD-TYP-001_click_v01_${l}.wav`);
+const RING_FILE = 'assets/typel/audio/score/AUD-SCR-003_milestone-ring_v01.wav';
+/** Playback levels of the recorded layers. Proposed; tune by ear here only. */
+export const SAMPLE_MIX = { click: 0.34, captureClick: 0.2, ring: 0.55 } as const;
+
 type Mood = 'silent' | 'menu' | 'play' | 'boss';
 /** [step in the bar (16ths), semitones from the tonic, length in 16ths] */
 type Note = [step: number, semis: number, length: number];
@@ -311,6 +323,9 @@ export class TypeLAudio {
   settings: AudioSettings = loadAudioSettings();
   readonly music = new Music(this);
   private lastKey = 0;
+  private clicks: AudioBuffer[] = [];
+  private ringBuffer: AudioBuffer | null = null;
+  private lastClick = -1;
 
   unlock(): void {
     if (!this.ctx) {
@@ -349,8 +364,41 @@ export class TypeLAudio {
       }
       this.apply();
       this.music.ensure();
+      this.loadSamples(ctx);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  /** Fetch and decode the recorded layers once; any failure leaves the synth fallback. */
+  private loadSamples(ctx: AudioContext): void {
+    const load = (url: string): Promise<AudioBuffer | null> =>
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((b) => ctx.decodeAudioData(b))
+        .catch(() => null);
+    for (const url of CLICK_FILES) void load(url).then((b) => b && this.clicks.push(b));
+    void load(RING_FILE).then((b) => (this.ringBuffer = b));
+  }
+
+  /** A random click, never the same one twice in a row. */
+  private nextClick(): AudioBuffer | null {
+    const n = this.clicks.length;
+    if (!n) return null;
+    let i = Math.floor(Math.random() * n);
+    if (i === this.lastClick && n > 1) i = (i + 1) % n;
+    this.lastClick = i;
+    return this.clicks[i]!;
+  }
+
+  private playBuffer(buf: AudioBuffer, t: number, gain: number, rate: number, dest: AudioNode): void {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g).connect(dest);
+    src.start(t);
   }
 
   bus(c: Channel): GainNode {
@@ -746,7 +794,11 @@ export class TypeLAudio {
 
   // ───────────── typing ─────────────
 
-  /** One keystroke: wooden thunk, typebar strike, a little brass ring. */
+  /**
+   * One keystroke: the synthesized wooden thunk and knock (the body) merged
+   * with a recorded clicky typebar strike from the owner's clips (D-144), plus
+   * a fainter brass shimmer. Without the recordings, the synthesized tick plays.
+   */
   key(char: string): void {
     if (!this.ok) return;
     const t = this.now;
@@ -757,8 +809,20 @@ export class TypeLAudio {
     this.lastKey = t;
     this.osc('sine', 150 * v, t, 0.07, 0.42 * quick, out, 62);
     this.noiseHit(t, 0.035, 'bandpass', 620 * v, 1.3, 0.32 * quick, out);
-    this.noiseHit(t + 0.004, 0.008, 'highpass', 2600, 0.8, 0.12, out);
-    [1, 2.32, 3.81].forEach((r, i) => this.osc('sine', 1480 * v * r, t + 0.006, 0.16 / (i + 1), 0.022 / (i + 1), out));
+    const click = this.nextClick();
+    if (click) this.playBuffer(click, t, SAMPLE_MIX.click * quick, v * (1 + (Math.random() - 0.5) * 0.03), out);
+    else this.noiseHit(t + 0.004, 0.008, 'highpass', 2600, 0.8, 0.12, out);
+    const shimmer = click ? 0.6 : 1;
+    [1, 2.32, 3.81].forEach((r, i) => this.osc('sine', 1480 * v * r, t + 0.006, 0.16 / (i + 1), (0.022 * shimmer) / (i + 1), out));
+  }
+
+  /**
+   * A significant score milestone (D-144): the high bell ring from the owner's
+   * clip, rare by design (see `scoreMilestones.ts`). Silent until it decodes.
+   */
+  milestone(): void {
+    if (!this.ok || !this.ringBuffer) return;
+    this.playBuffer(this.ringBuffer, this.now + 0.03, SAMPLE_MIX.ring, 1, this.bus('sfx'));
   }
 
   backspace(): void {
@@ -787,7 +851,10 @@ export class TypeLAudio {
     const out = this.bus('sfx');
     this.osc('sine', 120, t, 0.09, 0.5, out, 55);
     this.noiseHit(t, 0.05, 'bandpass', 900, 1.1, 0.3, out);
-    for (let i = 0; i < 3; i++) this.noiseHit(t + 0.03 + i * 0.016, 0.01, 'highpass', 3000, 1, 0.08, out);
+    // The same machine as the keys: a recorded strike, slowed for weight (D-144); else three ticks.
+    const click = this.nextClick();
+    if (click) this.playBuffer(click, t + 0.03, SAMPLE_MIX.captureClick, 0.8, out);
+    else for (let i = 0; i < 3; i++) this.noiseHit(t + 0.03 + i * 0.016, 0.01, 'highpass', 3000, 1, 0.08, out);
     const note = degree(74, MAJOR, step % 14);
     this.osc('sine', 700, t, 0.05, 0.12, out, 1500);
     this.glock(midi(note), t + 0.02, perfect ? 0.12 : 0.07, out);

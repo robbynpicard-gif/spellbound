@@ -23,6 +23,7 @@ import { RUNE_BY_ID } from '../../gameplay/runes/RuneCatalogue';
 import { WORDS } from '../../data/wordList';
 import { SPELL_ORDER, type Line } from '../apprenticeship';
 import { sound } from '../audio';
+import { milestoneCrossed } from '../scoreMilestones';
 import { prefs } from '../prefs';
 import { SPELL_GLYPH, SPELL_HUE } from './paint';
 import { ensureTextures, FONT_ARCADE, FONT_TITLE, FONT_WORD, FONT_BODY, hexNum } from './study';
@@ -295,6 +296,8 @@ export class TypeLPlayScene extends Phaser.Scene {
   private caret!: Phaser.GameObjects.Rectangle;
   private hammer!: Phaser.GameObjects.Image;
   private shownScore = 0;
+  /** Run score already heard for the milestone ring (D-144); -1 until the first frame. */
+  private milestoneFrom = -1;
   private drums: { strip: Phaser.GameObjects.Container; texts: Phaser.GameObjects.Text[]; digit: number; mask: Phaser.GameObjects.Graphics; shade: Phaser.GameObjects.Graphics }[] = [];
   private comma!: Phaser.GameObjects.Text;
   private plates!: { base: Phaser.GameObjects.Text; combo: Phaser.GameObjects.Text; rush: Phaser.GameObjects.Text };
@@ -390,6 +393,7 @@ export class TypeLPlayScene extends Phaser.Scene {
     // D-125: the Sandbox opens on a frozen, empty battlefield and waits for an explicit Start.
     this.paused = setup.practice !== undefined;
     this.shownScore = (setup.scoreOffset ?? 0) + (setup.resume ? this.engine.state.score : 0);
+    this.milestoneFrom = -1;
     this.lastMult = 1 + Math.floor((setup.initialCombo ?? 0) / 10);
   }
 
@@ -1160,6 +1164,12 @@ export class TypeLPlayScene extends Phaser.Scene {
     const goal = (this.setup.scoreOffset ?? 0) + s.score;
     // D-125 scoring off: the score, Combo and Rush displays are hidden and their callouts and sounds suppressed below.
     const quiet = this.quietScore;
+    // D-144: the rare milestone ring, when the run score passes 25k, 50k, 100k, 250k… (audio only).
+    if (this.milestoneFrom < 0) this.milestoneFrom = goal;
+    else if (goal > this.milestoneFrom) {
+      if (!quiet && milestoneCrossed(this.milestoneFrom, goal) !== null) sound.milestone();
+      this.milestoneFrom = goal;
+    }
     if (this.shownScore !== goal && !quiet) {
       this.shownScore += Math.max(1, Math.ceil((goal - this.shownScore) * Math.min(1, delta / 140)));
       if (this.shownScore > goal) this.shownScore = goal;

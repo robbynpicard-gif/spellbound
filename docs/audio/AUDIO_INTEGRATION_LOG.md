@@ -28,3 +28,11 @@ _Append-only. Each entry records the assets added, the code changed, the systems
 - **Shared files updated:** `docs/decisions.md` (D-141), `docs/open-questions.md` (Q-43), `docs/README.md`, `docs/system-map.md` audio row, `docs/assets/*` pointers, `asset-manifest.json` + rendered `ASSET_MANIFEST.md`.
 - **Tested:** `npm run docs:check` and `tools/assets/manifest.py check` (see the commit). No code changed, so `npm run check` is not required by AGENTS.md §5; nothing was listened to.
 - **Deployed:** no. Docs and source files don't change the preview build.
+
+## 2026-12-08 · Entry 3 — Owner's clips merged into the game: keystroke clicks, capture layer, milestone ring (D-144)
+
+- **Owner direction:** use the two 5-second clips to overhaul the sound suite, merging with what's in the preview; keep the clicky typing; the high ring is rare, for significant score milestones only.
+- **Assets added:** `public/assets/typel/audio/typing/AUD-TYP-001_click_v01_{a..p}.wav` (16) and `score/AUD-SCR-003_milestone-ring_v01.wav`, built reproducibly from the untouched originals by `tools/audio/build_clip_merge.py` (304 KB total).
+- **Code:** `src/typel/audio.ts`: sample loader (decode once at unlock, synth fallback), `key()` merge, `capture()` click layer, `milestone()`, `SAMPLE_MIX` levels. `src/typel/scoreMilestones.ts` (ladder). `src/typel/render/PlayScene.ts` `refreshHud` hook. Test `tests/score-milestones.test.ts`.
+- **Unchanged:** scoring, spells, difficulty, input; Backspace, typo, wrong entry, spells, music and voice.
+- **Tested:** `npm run check` passed (typecheck, 55 test files / 614 tests, build); headless Chrome on the built game: 17/17 files fetched (HTTP 200) after the audio unlock and decoded (0.120 s clicks, 1.026 s ring); no new console errors (the only 404 is the existing missing favicon). **Not listened to by Claude.** Levels (`SAMPLE_MIX`) and the ladder are Proposed, for the owner's ears.

@@ -198,6 +198,12 @@ plunge under the mature tone (D-087)? Should music dip under the pause menu?
 Make Read & Type and Free Type use the play scene's Backspace sound? Which
 production path for the music variant AUDIO-EXP-001 picks (Q-20)?
 
+**Q-44 · Milestone ring and click levels (D-144)**
+How do the merged keys, the capture click and the milestone ring sound in
+play? Are 25k, 50k, 100k, 250k, 500k, 1M… the right milestones (rare enough,
+special enough)? Are the levels in `SAMPLE_MIX` right? And which generator
+made the clips (plan and date), for licensing?
+
 ## Resolved
 
 - **Q-39 (stockpiling lever) · Which lever first for early stockpiling?** Resolved by D-137/D-138: create natural demand first (sharper, more frequent early peaks; adaptation that holds through surges), with a lower early supply. Capacity stays 8 per spell. The human-cadence questions in Q-39 stay open.

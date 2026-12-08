@@ -8,9 +8,10 @@ _Sounds and musical examples the owner has **explicitly approved** as references
 
 | Anchor | Asset | Approved | Owner's words | Use it as the model for |
 |---|---|---|---|---|
-| Mechanical keypress | _none yet_ (A01: AUD-TYP-001) | — | — | every mechanical click, key, tumbler and latch |
+| Mechanical keypress | AUD-TYP-001 clicks (merged with the synth body) | 2026-12-08, D-144 | "I like the clicky typing sounds from the sound clips" | every mechanical click, key, tumbler and latch |
 | Backspace / undo | _none yet_ (A01: AUD-TYP-002) | — | — | reversals, undo, ink lifting |
 | Word capture | _none yet_ (A01: AUD-CAP-001) | — | — | completions, carriage, platen |
+| Rare high ring | AUD-SCR-003 milestone ring | 2026-12-08, D-144 | "I particularly like the high ring in one of the sound clips. That ring should [be] rare and only be played when reaching significant score milestones" | rare, top-tier rewards only; never routine feedback |
 | Magical ignition | _none yet_ (A01: AUD-RSH-002) | — | — | Mastery, big spell moments, triumphs |
 | Magical shimmer | _none yet_ | — | — | sustains, Rush bed |
 | Spell impact | _none yet_ | — | — | all spell impacts |

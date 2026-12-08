@@ -10,7 +10,7 @@ _2026-11-22 audit of `9aaf03c`, **re-checked 2026-12-08 against `dbe6c10`** (dev
 
 | Event | Engine/UI trigger | Sound today (`sound.…`) | Status | Verdict | Asset ID | Notes |
 |---|---|---|---|---|---|---|
-| Correct keystroke (play) | `PlayScene` keydown → `engine.typeChar` true | `key(char)` | RETAINED | **Keep**, A/B against a recorded candidate | AUD-TYP-001 | Batch A01. Default stays synth until the owner approves a candidate |
+| Correct keystroke (play) | `PlayScene` keydown → `engine.typeChar` true | `key(char)`: synth thump + knock merged with a recorded click | IMPLEMENTED (D-144, owner-approved) | Keep; owner listening | AUD-TYP-001 | Synth-only fallback until the clicks decode |
 | Keystroke (Typing Trial, Free Type) | `app.ts` keydown handlers | `key(char)`; space plays as `'k'` | RETAINED | Keep | AUD-TYP-001 | |
 | Wrong letter | `typingError` | `typo()` | RETAINED | Keep | AUD-TYP-004 | D-092: a wrong letter no longer plunges |
 | Backspace (play) | `PlayScene.erase()` | `erase(len)` reverse schwip + ratchet | INADEQUATE | **Improve** | AUD-TYP-002 | Brief asks for reverse mechanism **and ink removal**; there is no ink layer. Batch A01 |
@@ -23,13 +23,13 @@ _2026-11-22 audit of `9aaf03c`, **re-checked 2026-12-08 against `dbe6c10`** (dev
 
 | Event | Trigger | Sound today | Status | Verdict | Asset ID | Notes |
 |---|---|---|---|---|---|---|
-| Word captured | `wordCompleted` | `capture(combo, rush, perfect)` mechanical ka-chunk + zip + glock note climbing with Combo | RETAINED | **Improve** the mechanical layer (A01 candidate); **Keep** the glock ladder | AUD-CAP-001 / AUD-CAP-002 | Ladder is a game signal: keep synth or pitch a recorded bell |
+| Word captured | `wordCompleted` | `capture(combo, rush, perfect)` thump + knock + recorded click at 0.8× (D-144) + zip + glock note climbing with Combo | IMPLEMENTED (D-144 merge) | **Improve** the mechanical layer (A01 candidate); **Keep** the glock ladder | AUD-CAP-001 / AUD-CAP-002 | Ladder is a game signal: keep synth or pitch a recorded bell |
 | Perfect capture | same, `perfect` | same cue, glock louder (0.12 vs 0.07) | RETAINED | Owner review | AUD-CAP-002 | Subtle; may be too subtle to notice |
 | Capture during Rush | same, rush > 1 | up to 5 sparkle notes | RETAINED | Keep | AUD-CAP-003 | |
 | Combo multiplier up | `comboUp(mult)` | brass fanfare (D-086 horn voice) + glock + air | RETAINED | Owner review | AUD-SCR-001 | Brass horn comes from the retired D-086 orchestral palette; sackbut/cornetto would fit the Renaissance score |
 | Combo broken | typo / miss | no dedicated sound | MISSING | Keep (proposed) | — | The typo already marks it; a second sound risks nagging |
 | Score plates tally | plate pop tween | `tick(i)` **square-wave** beep, 880 Hz rising | INADEQUATE | **Improve** | AUD-SCR-002 | D-045 rejects square-wave clicks. Brass tumbler or wooden counter instead (A02) |
-| Exceptional score / milestone | — | none | MISSING | Owner review | AUD-SCR-003 | No milestone event exists; would need a defined trigger (not a new mechanic, a threshold on the existing score) |
+| Score milestone | run score passes 25k, 50k, 100k, 250k… (`scoreMilestones.ts`, `PlayScene.refreshHud`) | `milestone()` the bell ring from the owner's clip | IMPLEMENTED (D-144, owner-approved) | Keep; ladder values Proposed | AUD-SCR-003 | Rare by design; audio only, scoring unchanged |
 
 ## 3. Arcane Rush
 

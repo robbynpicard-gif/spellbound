@@ -113,6 +113,10 @@ Rule: **the mechanical transient comes first and is felt; the magic follows as a
 - `wrongEntry`: a crumpled sheet and a low thud.
 - `capture`: carriage ka-chunk, a quick upward "zip", and a glockenspiel note that **climbs the D major scale with the Combo** (wraps after two octaves); louder when perfect; extra sparkles during Arcane Rush.
 
+**IMPLEMENTED since D-144 (owner-approved):** the keystroke merges the synthesized thump and knock (the low body) with a recorded **clicky typebar strike** from the owner's clips (16 variations, high-passed so they only add the top), and a quieter brass shimmer. Captures add the same click slowed to 0.8×. The owner accepted the clips' bright, clicky character, so the D-045 "never shrill" rule is read as: keep the body warm and the click tasteful, not as "no click".
+
+**Rare high ring (D-144):** the bell from the owner's clip rings only when the run score passes a significant milestone (25k, 50k, 100k, 250k, 500k, 1M…). It is reserved: never reuse it for routine feedback.
+
 **Design rules for any replacement:**
 - Attack within 5 ms of the file start. Body under ~150 ms for keys. No tail that smears at 120+ WPM.
 - **Natural variation:** 6–8 recorded variations, round-robin without immediate repeats, plus ±2–3 % pitch and ±1 dB level jitter in code.
