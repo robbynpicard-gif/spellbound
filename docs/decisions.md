@@ -2446,3 +2446,13 @@ _2026-12-08 · Numbered D-149 because another session used D-147 and D-148 (see 
 - The D-144 sounds stay in the development preview while it is built out. The D-146 release blocker stands: before commercial release the owner will **bulk-generate replacements on a paid ElevenLabs plan** from prompts, and Claude will rebuild the game files from them.
 - **Attribution (ElevenLabs free-plan terms):** the main menu's footer now ends "· some sound effects: elevenlabs.io" (`src/typel/app.ts`). Remove it when the free-plan sounds are gone.
 - Answers Q-45's route and credit questions.
+
+### D-150 — The music made bigger, more echoing, more mysterious and more ambient; dynamics kept (2026-12-08)
+_2026-12-08 · **Owner decision** ("can you overhaul the music. I want the overall feeling to be bigger, more echoey and more mysterious. It should follow the same dynamic nature we've been going for, but let's make it even more ambient and magical.") · Implementation: `src/typel/audio.ts` (`Music`, `ambientPad`, `breath`) · Verification: `npm run check`; headless-Chrome recordings of the music engine, old vs new, measured; not listened to by Claude · Deployment: not deployed_
+
+**Kept:** the D-092 tunes, keys and chords, and every dynamic rule: smoothed stress from the Ward's nearness, crowding and damage; tempo rising with danger; lute, drums, tambourine, crumhorn and trembling viols entering by stress; the darker scale in danger and bosses; the Arcane Rush harp. Consistent with AUD-001's restrained magical atmosphere; its performance-responsive layers remain for AUDIO-EXP-001 (AUD-002, Q-20).
+
+**Changed (Proposed values, tunable):**
+- **Space:** a 7.5 s blooming hall (was 4.2 s), more hall and echo, longer echo feedback, echoes fed into the hall, less dry sound, 1.3 make-up gain.
+- **Ambience:** a breathing open-fifth pad under every bar; faint glinting bells at random places; a breath of air every fourth bar. The pad thins and the bells fade as danger rises; Rush brightens the bells.
+- **Calm:** play rests at ~44 BPM (was 50) and the menu at 54 (was 62); the calm lute plucks on the beats with a longer ring; the recorder sits further back and comes forward under pressure.

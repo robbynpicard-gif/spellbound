@@ -10,7 +10,8 @@ _Version 1 · 2026-11-22. §1 is what the code does today. Everything after it i
  voice    ──► Voice bus (slider)          ─┘        ▲
                                                     │
  every bus ──► Room send 0.28 ─► "study" convolver 2.4 s ─► low-pass 3.8 kHz ─┘
- music FX  = ping-pong echo (dotted eighth, feedback 0.55, darker each repeat) + 4.2 s stone hall (send 0.34)
+ music FX  = make-up 1.3 → dry 0.72 + ping-pong echo (dotted eighth, feedback 0.62, send 0.46, darker each repeat, also into the hall)
+             + 7.5 s blooming hall (70 ms pre-delay, send 0.55, low-pass 2.8 kHz)   (D-150)
 ```
 
 - Settings: `localStorage` `typel.audio.v1`; defaults music 0.6, sfx 0.8, voice 0.8; each has on/off. Changes glide over ~50 ms.

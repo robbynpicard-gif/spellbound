@@ -38,7 +38,16 @@ _Version 2.1 · 2026-12-08 (v2 2026-11-22) · reconciled with the Production Bib
 - Game logic publishes authoritative events; music, effects and voice respond to the same events.
 - Palette, harmony, thresholds and final tools: **to be established by the experiment** (Bible §10).
 
-**Superseded but still IMPLEMENTED (D-092, the code today):** the score described below. It is the baseline the experiment starts from, not the destination.
+**APPROVED (owner, 2026-12-08, D-150):** "can you overhaul the music. I want the overall feeling to be bigger, more echoey and more mysterious. It should follow the same dynamic nature we've been going for, but let's make it even more ambient and magical."
+
+**IMPLEMENTED (D-150):** the D-092 tunes and danger-driven dynamics are kept; the character is now ambient and vast:
+- **Space:** a 7.5 s blooming hall (70 ms pre-delay; each tail swells in over 0.25 s), send 0.55; long ping-pong echoes (feedback 0.62, send 0.46, darker repeats) that also feed the hall; the dry signal is reduced to 0.72, so the room carries the music. Measured stereo width is about 8 dB wider than before.
+- **New ambient layers:** a slowly breathing open-fifth pad (sub, fifth, root, ninth; low-pass ~760 Hz, 520 Hz when dark or in a boss, swaying at 0.09 Hz) that never stops; faint high bells glinting at random places in the stereo field; and every fourth bar a slow breath of air through the room.
+- **Calm is slower and sparser:** play rests at ~44 BPM (was 50), the menu air at 54 (was 62); the lute plucks only on the beats and rings longer; the recorder sits further back.
+- **Same dynamics:** danger still raises the tempo (up to ~90), and brings eighth- then sixteenth-note lute, hand drum, tambourine, crumhorn and trembling viols; the pad thins and the bells fade as danger rises; Arcane Rush brings the harp and lights the bells up again.
+- **Level:** matched to the old music (calm −38.2 vs −38.0 dB in the same test), with sound in 99 % of moments (was 91 %).
+
+This is the implemented baseline for AUDIO-EXP-001 (AUD-002). The owner's instruction keeps the danger-driven dynamics; AUD-001's performance-responsive layers remain to be designed through the experiment.
 
 **D-092 (SUPERSEDED by AUD-001 for direction; it superseded D-086's orchestral scherzo/galop and the D-041 D-minor score):**
 - While a level starts and goes well: a **slightly relaxed fantasy Renaissance world**.
@@ -227,5 +236,6 @@ When things collide, the more important sound must stay clear (proposed order; t
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-21 | `docs/assets/AUDIO_BIBLE.md`: documented the D-085/D-092 synthesized audio; request spec |
+| 2.2 | 2026-12-08 | D-150: the music made bigger, more echoing, mysterious and ambient (vast hall, long echoes, breathing pad, glinting bells, breaths of air; calmer, sparser rest), dynamics kept. |
 | 2.1 | 2026-12-08 | Reconciled with the Production Bible (AUD-001/002/003) and the dev branch: music direction now AUD-001, D-092 score marked as the superseded implemented baseline; Wind/All-In per D-115; `rushFade`; Grandmaster naming; six mix groups. |
 | 2 | 2026-11-22 | Moved to `docs/audio/` (D-141). Full identity per the owner's audio brief; statuses per line; audit verdicts; Rush stages; music production consequence; accessibility; rejected list. No sound changed. |

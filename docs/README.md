@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-149
+Decision log current through: D-150
 
 ## Current state (2026-12-07)
 
@@ -70,6 +70,9 @@ Decision log current through: D-149
   its shelf and carries its cast word, lettered into the owner's Flow art
   (SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST). Counts sit on the
   rolled ends. Rendering only.
+- **Music overhaul (D-150; 2026-12-08):** the same tunes and danger-driven
+  dynamics in a far bigger, echoing hall, over a breathing pad with faint
+  glinting bells and breaths of air; calm play is slower and sparser.
 - **Owner's clips in the sound (D-144; 2026-12-08):** keystrokes merge the
   synthesized body with 16 recorded clicky strikes from the owner's clips;
   captures add the same click; the bell from one clip rings rarely when the

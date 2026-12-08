@@ -42,3 +42,9 @@ _Append-only. Each entry records the assets added, the code changed, the systems
 - **Owner:** the clips came from the free ElevenLabs Sound Effects generator.
 - **Finding (ElevenLabs help centre, checked 2026-12-08):** free-plan output has no commercial licence, can't gain one later, and must be attributed ("elevenlabs.io") when shared non-commercially. Evidence: `assets-src/audio/AUD-TYP-001/LICENSE/SOURCE.md`.
 - **Status:** fine for the free preview with attribution. **Release blocker** listed in the manifest. No code or sound changed.
+
+## 2026-12-08 · Entry 5 — Music overhaul: bigger, more echoing, mysterious, ambient (D-150)
+
+- **Owner direction:** bigger, more echoey, more mysterious; same dynamic nature; even more ambient and magical.
+- **Code:** `src/typel/audio.ts` `Music` only (new space in `fx()`; `pad` and `air` layers; calmer tempos; sparser calm lute) plus two voices, `ambientPad()` and `breath()`. No sound effects, gameplay or settings changed.
+- **Tested:** `npm run check` passed (620 tests). The real `Music` engine was recorded in headless Chrome for 80 s, old and new, through the same script (calm → rising danger → Rush → recovery). Measured: level matched (calm −38.2 vs −38.0 dB RMS), ~8 dB wider stereo, sound in 99 % of moments (was 91 %), peaks −22 to −24 dBFS (no clipping), danger and Rush still lift the level and brightness. Renders sent to the owner (MP3, both raised 18 dB for listening). **Not listened to by Claude.**

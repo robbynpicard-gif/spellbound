@@ -136,7 +136,8 @@ Loudness for all one-shots: deliver **unnormalized**, peaks below −1 dBFS (no 
 | AUD-MUS-101 | Gameplay dance (D Dorian 6/8) | `Music` play mood | IMPLEMENTED (synth stand-in; D-092 direction SUPERSEDED by AUD-001) | Baseline for AUDIO-EXP-001 |
 | AUD-MUS-102 | Menu air (G Mixolydian 3/4) | `Music` menu mood | IMPLEMENTED | Keep as baseline |
 | AUD-MUS-103 | Boss / Endless variant | `Music` boss mood | IMPLEMENTED | Keep as baseline |
-| AUD-MUS-104 | Arcane Rush layer (harp, glock, echo) | `shimmer` layer | IMPLEMENTED | Keep |
+| AUD-MUS-104 | Arcane Rush layer (harp, glock, echo; since D-150 also lights the bells) | `shimmer` + `air` layers | IMPLEMENTED | Keep |
+| AUD-MUS-107 | Ambience: breathing pad, glinting bells, breaths of air, vast hall and long echoes | `Music` `pad`/`air` layers, `fx()`; `ambientPad()`, `breath()` | IMPLEMENTED (owner-requested, D-150) | Owner listening pending |
 | AUD-MUS-105 | Stress layers (drum, tambourine, crumhorn, lute 16ths, tremolo) | stress targets | IMPLEMENTED (danger-driven; SUPERSEDED in direction by AUD-001) | To be replaced by performance layers via AUDIO-EXP-001 |
 | AUD-MUS-106 | Performance layers: quiet focus → momentum → mastery | none | PLANNED (AUD-001; designed through AUDIO-EXP-001, Q-20) | Missing |
 | AUD-AMB-001 | Workshop ambience | none | PLANNED | Missing |

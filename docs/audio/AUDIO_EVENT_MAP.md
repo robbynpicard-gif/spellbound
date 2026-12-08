@@ -105,7 +105,7 @@ _2026-11-22 audit of `9aaf03c`, **re-checked 2026-12-08 against `dbe6c10`** (dev
 |---|---|---|---|---|---|
 | Menu | `app.ts` `setMood('menu')` | G Mixolydian 3/4 air | IMPLEMENTED (D-092 direction DECIDED) | Keep as baseline | AUD-MUS-102 |
 | Between levels | level-cleared panel | switches to the menu air | IMPLEMENTED | Owner review | AUD-MUS-102 |
-| Gameplay | `setMood('play')` + `setPressure` | D Dorian 6/8 dance, stress layers | IMPLEMENTED | Keep as baseline | AUD-MUS-101 / 105 |
+| Gameplay | `setMood('play')` + `setPressure` | D Dorian 6/8 dance in a vast echoing hall over a breathing pad (D-150); stress layers unchanged | IMPLEMENTED | Owner listening pending | AUD-MUS-101 / 105 / 107 |
 | Boss / Endless | `setMood('boss')` | darker dance, stress floor 0.3 | IMPLEMENTED | Keep | AUD-MUS-103 |
 | Victory / defeat music | — | SFX stingers only | IMPLEMENTED | Keep | — |
 | Grandmaster line (Grand Wizard in code) | `voice.say` on Rune; Flawless in `app.ts` | synthesized babble | PLACEHOLDER | **Replace** with owner recordings + the AUD-003 fixed preset | AUD-VO-001 |

@@ -52,10 +52,13 @@ type Mood = 'silent' | 'menu' | 'play' | 'boss';
 type Note = [step: number, semis: number, length: number];
 
 /*
- * D-092 music: a relaxed Renaissance world that only gets fast when the
- * situation demands it. Lute, recorder, viols and a bass viol, drenched in
- * a stereo echo and a stone hall. Play and boss are a lilting 6/8 dance;
- * the menu is a slow 3/4 air. All original composition.
+ * D-092 music, made bigger, more echoing, more mysterious and more ambient by
+ * D-150: the same original tunes and the same danger-driven dynamics, now
+ * floating in a vast blooming hall with long ping-pong echoes, over a slowly
+ * breathing open-fifth pad, with faint bells glinting in the dark and the odd
+ * breath of air through the room. Calm play is slow and spacious; danger
+ * still brings tempo, drums, reeds and trembling viols; Arcane Rush brings
+ * the harp and a brighter sky of bells. All original composition.
  */
 
 /** Gameplay dance in D Dorian, 6/8 (12 sixteenths a bar), 16 bars. */
@@ -112,31 +115,41 @@ class Music {
   private input: GainNode | null = null;
   private echoSend!: GainNode;
   private delays: DelayNode[] = [];
+  /** 16th positions in the current bar where a faint bell glints (D-150). */
+  private glints = new Set<number>();
 
   constructor(private readonly a: TypeLAudio) {}
 
-  /** The music's own echo and hall, so it rings like the typewriter does. */
+  /**
+   * The music's own space (D-150): a long ping-pong echo and a vast, slowly
+   * blooming hall, so the consort sounds far away in an enormous room.
+   */
   private fx(): GainNode {
     if (this.input) return this.input;
     const ctx = this.a.ctx!;
     const out = this.a.bus('music');
     const input = ctx.createGain();
-    input.connect(out);
-    // Ping-pong echo: left, right, left… each repeat a little darker.
+    // A little make-up gain: the bigger room shouldn't make the music quieter.
+    input.gain.value = 1.3;
+    // Less of the close, dry sound: the room carries the music.
+    const dry = ctx.createGain();
+    dry.gain.value = 0.72;
+    input.connect(dry).connect(out);
+    // Ping-pong echo: left, right, left… each repeat darker and further away.
     this.echoSend = ctx.createGain();
-    this.echoSend.gain.value = 0.32;
+    this.echoSend.gain.value = 0.46;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.value = 260;
+    hp.frequency.value = 320;
     const dl = ctx.createDelay(3);
     const dr = ctx.createDelay(3);
-    dl.delayTime.value = dr.delayTime.value = 0.6;
+    dl.delayTime.value = dr.delayTime.value = 0.68;
     const fbL = ctx.createGain();
     const fbR = ctx.createGain();
-    fbL.gain.value = fbR.gain.value = 0.55;
+    fbL.gain.value = fbR.gain.value = 0.62;
     const dark = ctx.createBiquadFilter();
     dark.type = 'lowpass';
-    dark.frequency.value = 2400;
+    dark.frequency.value = 2000;
     const merge = ctx.createChannelMerger(2);
     input.connect(this.echoSend).connect(hp).connect(dl);
     dl.connect(merge, 0, 0);
@@ -144,25 +157,29 @@ class Music {
     dr.connect(merge, 0, 1);
     dr.connect(fbR).connect(dark).connect(dl);
     const echoOut = ctx.createGain();
-    echoOut.gain.value = 0.8;
+    echoOut.gain.value = 0.95;
+    // The echoes also feed the hall, so they melt into it rather than click back.
     merge.connect(echoOut).connect(out);
     this.delays = [dl, dr];
-    // A big stone hall, longer and softer than the study room the effects use.
+    // A vast hall: 7.5 s, a 70 ms pre-delay, and a tail that blooms in over
+    // a quarter second before it fades, so every note swells into the room.
     const hall = ctx.createConvolver();
-    const len = Math.floor(ctx.sampleRate * 4.2);
+    const len = Math.floor(ctx.sampleRate * 7.5);
     const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-    const pre = Math.floor(ctx.sampleRate * 0.03);
+    const pre = Math.floor(ctx.sampleRate * 0.07);
+    const bloom = ctx.sampleRate * 0.25;
     for (let c = 0; c < 2; c++) {
       const d = ir.getChannelData(c);
-      for (let i = pre; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+      for (let i = pre; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.min(1, (i - pre) / bloom) * Math.pow(1 - i / len, 2.8);
     }
     hall.buffer = ir;
     const hallSend = ctx.createGain();
-    hallSend.gain.value = 0.34;
+    hallSend.gain.value = 0.55;
     const hallTone = ctx.createBiquadFilter();
     hallTone.type = 'lowpass';
-    hallTone.frequency.value = 3000;
+    hallTone.frequency.value = 2800;
     input.connect(hallSend).connect(hall).connect(hallTone).connect(out);
+    echoOut.connect(hallSend);
     this.input = input;
     return input;
   }
@@ -206,14 +223,19 @@ class Music {
   }
 
   private targets(): Record<string, number> {
-    if (this.mood === 'menu') return { lute: 0.6, bass: 0.45, melody: 0.5, viol: 0.3, shimmer: 0, drums: 0, reed: 0, tremolo: 0 };
+    if (this.mood === 'menu') return { lute: 0.5, bass: 0.42, melody: 0.4, viol: 0.3, pad: 0.6, air: 0.55, shimmer: 0, drums: 0, reed: 0, tremolo: 0 };
     const st = this.stress;
     const s = this.surge;
     return {
-      lute: 0.6,
+      lute: 0.5 + st * 0.15,
       bass: 0.5,
-      melody: 0.5,
+      // The tune floats further back while calm and comes forward under pressure.
+      melody: 0.38 + st * 0.17,
       viol: 0.26 + st * 0.2,
+      // D-150 ambience: the breathing pad thins and the glinting bells fade as danger
+      // rises; Arcane Rush lights the bells up again.
+      pad: 0.62 - st * 0.27 + (this.mood === 'boss' ? 0.1 : 0),
+      air: Math.max(0, 0.55 - st * 0.6) + s * 0.4,
       shimmer: s > 0 ? 0.35 + s * 0.35 : 0,
       drums: st < 0.22 ? 0 : Math.min(0.65, (st - 0.22) * 1.3),
       reed: st < 0.5 ? 0 : Math.min(0.5, (st - 0.5) * 1.5),
@@ -237,14 +259,15 @@ class Music {
     const targets = this.targets();
     for (const [k, v] of Object.entries(targets)) this.layer(k).gain.setTargetAtTime(v, now, 0.6);
     // Relaxed while things go well; faster only as the danger climbs.
-    const goal = this.mood === 'menu' ? 62 : this.mood === 'boss' ? 56 + this.stress * 38 : 50 + this.stress * 40 + this.surge * 3;
+    // D-150: calmer and more spacious at rest; danger still drives it up to ~90.
+    const goal = this.mood === 'menu' ? 54 : this.mood === 'boss' ? 52 + this.stress * 40 : 44 + this.stress * 46 + this.surge * 3;
     while (this.nextTime < now + 0.15) {
       if (this.step % 12 === 0) {
         this.beat += (goal - this.beat) * 0.5;
         // Echo repeats land in time: a dotted eighth (or an eighth in the menu air).
         const d = this.s16() * (this.mood === 'menu' ? 2 : 3);
         for (const dl of this.delays) dl.delayTime.setTargetAtTime(d, this.nextTime, 0.4);
-        this.echoSend.gain.setTargetAtTime(0.34 - this.stress * 0.16 + this.surge * 0.14, this.nextTime, 0.8);
+        this.echoSend.gain.setTargetAtTime(0.46 - this.stress * 0.18 + this.surge * 0.14, this.nextTime, 0.8);
       }
       this.bar(this.step, this.nextTime, targets);
       this.nextTime += this.s16();
@@ -270,6 +293,28 @@ class Music {
     let bass = tonic - 24 + mod12(chord[0]!);
     if (bass > tonic - 24 + 7) bass -= 12;
 
+    // D-150 ambience. A slowly breathing pad: open fifth and ninth under the chord,
+    // each bar's pad overlapping the next so it never stops.
+    if (pos === 0 && on.pad! > 0.01) {
+      const root = tonic - 12 + mod12(chord[0]!);
+      a.ambientPad([midi(root - 12), midi(root - 5), midi(root), midi(root + 14)], t, s16 * 12 * 1.7, 0.13, this.layer('pad'), boss || darken ? 520 : 760);
+    }
+    // Faint bells glinting high up in the hall, at random places in the bar.
+    if (pos === 0) {
+      this.glints.clear();
+      const count = Math.random() < 0.7 ? 1 + Math.floor(Math.random() * 2) : 0;
+      for (let i = 0; i < count; i++) this.glints.add(Math.floor(Math.random() * 12));
+    }
+    if (on.air! > 0.01 && this.glints.has(pos)) {
+      const tone = tones[Math.floor(Math.random() * tones.length)]! + (Math.random() < 0.5 ? 24 : 31);
+      const place = a.ctx!.createStereoPanner();
+      place.pan.value = Math.random() * 1.6 - 0.8;
+      place.connect(this.layer('air'));
+      a.bell(midi(Math.min(tone, 100)), t, 0.012, place);
+    }
+    // Now and then, a slow breath of air moves through the room.
+    if (pos === 0 && on.air! > 0.01 && Math.floor(n / 12) % 4 === 2) a.breath(t, s16 * 12, 0.03, this.layer('air'));
+
     // Bass viol on the strong beats; it starts driving the off-beats under pressure.
     if (pos === 0) a.bassViol(midi(bass), t, s16 * (menu ? 11 : 5.5), 0.17, this.layer('bass'));
     if (!menu && pos === 6) a.bassViol(midi(bass + 7), t, s16 * 5, 0.12, this.layer('bass'));
@@ -278,9 +323,12 @@ class Music {
     // Lute: a fingerpicked arpeggio on the eighths, in sixteenths when things get hairy.
     const arp = [tones[0]!, tones[1]!, tones[2]!, tones[0]! + 12, tones[2]!, tones[1]!];
     const busy = !menu && st > 0.68;
-    if (busy || pos % 2 === 0) {
+    // D-150: while calm the lute plucks only on the beats and lets each note ring
+    // into the hall; eighths return as pressure builds, sixteenths when it's hairy.
+    const sparse = menu || st < 0.3;
+    if (busy || (sparse ? pos % 4 === 0 : pos % 2 === 0)) {
       const note = busy ? arp[pos % 6]! : arp[pos / 2]!;
-      a.lute(midi(note), t, pos === 0 ? 0.11 : 0.08, this.layer('lute', -0.3), busy ? 0.7 : 1.4);
+      a.lute(midi(note), t, pos === 0 ? 0.11 : 0.08, this.layer('lute', -0.45), busy ? 0.7 : sparse ? 2.4 : 1.4);
     }
 
     // Viols: a soft sustained chord under each bar.
@@ -290,7 +338,7 @@ class Music {
     for (const [step, semis, len] of tune[b]!) {
       if (step !== pos) continue;
       const m = tonic + fix(semis);
-      a.recorder(midi(m), t, s16 * len * 0.92, 0.075, this.layer('melody', 0.25));
+      a.recorder(midi(m), t, s16 * len * 0.92, 0.075, this.layer('melody', 0.35));
       if (on.reed! > 0.01) a.crumhorn(midi(m - 12), t, s16 * len * 0.8, 0.05, this.layer('reed', -0.15));
     }
 
@@ -785,6 +833,68 @@ export class TypeLAudio {
       o.start(t);
       o.stop(t + dur + 0.05);
     }
+  }
+
+  /**
+   * D-150 ambient pad: soft detuned triangles and a sine sub, swelling in over
+   * two seconds, behind a low-pass whose cutoff slowly breathes.
+   */
+  ambientPad(freqs: number[], t: number, dur: number, peak: number, dest: AudioNode, cutoff = 760): void {
+    const ctx = this.ctx!;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = cutoff;
+    lp.Q.value = 0.9;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.09;
+    const lg = ctx.createGain();
+    lg.gain.value = cutoff * 0.45;
+    lfo.connect(lg).connect(lp.frequency);
+    const g = ctx.createGain();
+    const rise = Math.min(2.2, dur * 0.4);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + rise);
+    g.gain.setValueAtTime(peak, t + dur - rise);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    lp.connect(g).connect(dest);
+    const stopAt = t + dur + 0.1;
+    for (const [i, f] of freqs.entries()) {
+      const voices: [OscillatorType, number, number][] = i === 0 ? [['sine', 0, 1]] : [['triangle', -8, 0.6], ['triangle', 8, 0.6]];
+      for (const [type, det, amp] of voices) {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.detune.value = det;
+        const og = ctx.createGain();
+        og.gain.value = amp / freqs.length;
+        o.connect(og).connect(lp);
+        o.start(t);
+        o.stop(stopAt);
+      }
+    }
+    lfo.start(t);
+    lfo.stop(stopAt);
+  }
+
+  /** D-150: a slow breath of air through the hall: filtered noise swelling and sighing away. */
+  breath(t: number, dur: number, peak: number, dest: AudioNode): void {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 1.4;
+    f.frequency.setValueAtTime(380, t);
+    f.frequency.exponentialRampToValueAtTime(1300, t + dur * 0.5);
+    f.frequency.exponentialRampToValueAtTime(420, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + dur * 0.45);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(dest);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + dur + 0.05);
   }
 
   /** Crumhorn: the nasal Renaissance reed, for urgency. */
