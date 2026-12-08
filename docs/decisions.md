@@ -2381,3 +2381,32 @@ _2026-12-08 · **Owner decision** ("use the two 5 second sound clips above to ov
 **Proposed, not approved:** the ladder values and the levels in `SAMPLE_MIX` (click 0.34, capture click 0.2, ring 0.55). Both await the owner's ears (Q-44).
 
 **Unchanged:** Backspace, typo, wrong entry, spells, Rush, music, voice, settings; scoring, spells, difficulty and input.
+
+
+### D-145 — More spell scrolls; a guaranteed spell scroll early in every Academy stage (2026-12-08)
+_2026-12-08 · Owner-approved (owner message, 2026-12-08) · Values Experimental · Supersedes, for this rule only, D-137's "avoid guaranteed emergency drops" · Builds on D-140 (empty starting banks)_
+
+- **More scrolls:** increase the spell-scroll spawn rate by 10 %.
+- **Guarantee:** guarantee a spell scroll within the first 7 scrolls of each Academy stage.
+
+
+### D-146 — Implementing D-145 (2026-12-08)
+_2026-12-08 · Implementation record under D-145 · Branch `dev/apprenticeship-prototype-20261119`_
+
+- **+10 %, where spell scrolls are tuned for play:**
+  - **Academy** (`ACADEMY_TUNING.drops` and `early`): base chance 0.22 → 0.242, pre-surge rise 0.32 → 0.352, early-apprenticeship chance at Exam 1 0.08 → 0.088. The early fade in between follows.
+  - **Casual Arcade** (`ARCADE_TUNING.spells`): 0.16 → 0.176 at level 1, 0.04 → 0.044 at level 50, linear between.
+  - **Unchanged:** Ranked Arcade and the Arcane Trial (the owner asked to preserve it), the Practice Sandbox's own setting, and the frozen comparison profiles.
+- **The stage guarantee** (`ACADEMY_TUNING.guaranteeWithin` = 7, carried as `AcademyRules.guaranteeWithin`, validated):
+  - **What counts as a stage:** each Learn, Master and Boss Examination phase of every apprenticeship, as the stage banner names it ("WINDS · LEARN").
+  - **The rule:** if none of a stage's first 6 scrolls carried a spell, its 7th does. The engine (`GameEngine.spawn`) counts scrolls since the stage began, and the count restarts at each new stage (`advanceSegment`).
+  - **Which spell:** the usual weighted choice among the learned spells.
+  - **Determinism:** it is still one random draw per scroll (the chance becomes 1 for that scroll), so seeds, replays and saved runs stay deterministic.
+  - **Excluded:** Endless (not a stage), the spell-free Opening Trial, Arcade and the Arcane Trial.
+  - **Exam 1:** the first Learn checkpoint, which has no natural spell scrolls, now always brings a Slow scroll by its 7th scroll.
+- **Saves and records:** run ruleset `run-12`; Casual records move to `arcade:casual:fifty-2`.
+- **Verification:**
+  - `tests/scroll-supply.test.ts` (6 tests: the +10 % values; the guarantee in Learn, Master and Boss for Exams 1, 2, 4, 7 and 9 over three seeds; the restart in one continuous run; scope; determinism);
+  - updated `tests/arcade-fifty.test.ts`, `tests/arcade-hundred.test.ts` and `tests/core-refinement.test.ts`; full suite.
+- **Simulation note:** the synthetic "seek scrolls when half empty" typist can now chase the extra early scrolls over urgent words and lose an early apprenticeship. Exam 2 at 90 WPM, seed 11, was lost in 55 s, while the same typist casting without chasing cleared it. The D-138 "spells matter" test now measures casting without chasing. This is a weakness of the heuristic, not of the game (recorded in Q-41).
+

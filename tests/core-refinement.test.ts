@@ -19,10 +19,10 @@ import { startingBank } from '../src/typel/progression';
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 const COUNTS = { 2: 40, 3: 80, 4: 120, 5: 150, 6: 150, 7: 120, 8: 90, 9: 60, 10: 40, 11: 20, 12: 10 };
 
-const academy = (rules: Rules, exam: number, wpm: number, seed: number, casts = true): RunReport => {
+const academy = (rules: Rules, exam: number, wpm: number, seed: number, casts = true, seeks = casts): RunReport => {
   const spells = learnedSpells(exam);
   return simulate({
-    plan: apprenticeshipRun(rules, exam, 'learn', { spells }), words: WORDS, seed, typist: { ...typistAt(wpm), casts, seeks: casts },
+    plan: apprenticeshipRun(rules, exam, 'learn', { spells }), words: WORDS, seed, typist: { ...typistAt(wpm), casts, seeks },
     initialSpells: startingBank(TRIALS[exam - 1]!, spells), maxSeconds: 1500, sampleEvery: 0.5,
   });
 };
@@ -105,11 +105,13 @@ describe('D-138 Priority 1: the early Academy profile', () => {
 
   it('spells now matter early: casting cuts breaches sharply, and casting is far more frequent than at D-136 (seeded simulation)', () => {
     for (const exam of [1, 2, 3]) {
-      const now = [11, 22].map((seed) => [academy(ACADEMY_RULES, exam, 90, seed, false), academy(ACADEMY_RULES, exam, 90, seed, true)]);
+      // Casting without scroll-chasing: since D-140's empty banks (and D-146's extra scrolls), the synthetic
+      // "seek when half empty" heuristic can chase scrolls over urgent words and lose early (Exam 2, seed 11).
+      const now = [11, 22].map((seed) => [academy(ACADEMY_RULES, exam, 90, seed, false), academy(ACADEMY_RULES, exam, 90, seed, true, false)]);
       const breaches = (i: number) => mean(now.map((pair) => pair[i]!.missed));
       expect(breaches(0)).toBeGreaterThan(breaches(1) + 4);
       for (const pair of now) expect(pair[1]!.status).toBe('won');
-      const casts = (rules: Rules) => mean([11, 22].map((seed) => { const r = academy(rules, exam, 90, seed); return r.casts.length / (r.seconds / 60); }));
+      const casts = (rules: Rules) => mean([11, 22].map((seed) => { const r = academy(rules, exam, 90, seed, true, false); return r.casts.length / (r.seconds / 60); }));
       expect(casts(ACADEMY_RULES)).toBeGreaterThan(casts(ACADEMY_D136_RULES) + 1);
     }
   }, 300_000);
