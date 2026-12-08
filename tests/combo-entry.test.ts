@@ -3,7 +3,7 @@ import { GameEngine, type EngineOptions } from '../src/core/GameEngine';
 import { volleyWindowTicks } from '../src/gameplay/ArcaneVolley';
 
 /**
- * D-151 (owner) / D-152 (implementation): Combo is judged on submissions (Enter) only;
+ * D-155 (owner) / D-152 (implementation): Combo is judged on submissions (Enter) only;
  * Arcane Rush breaks at once on a mistype (a letter that matches no word, or any
  * correction with Backspace) and the moment its window runs out.
  */

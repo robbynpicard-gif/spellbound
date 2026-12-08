@@ -48,3 +48,11 @@ _Append-only. Each entry records the assets added, the code changed, the systems
 - **Owner direction:** bigger, more echoey, more mysterious; same dynamic nature; even more ambient and magical.
 - **Code:** `src/typel/audio.ts` `Music` only (new space in `fx()`; `pad` and `air` layers; calmer tempos; sparser calm lute) plus two voices, `ambientPad()` and `breath()`. No sound effects, gameplay or settings changed.
 - **Tested:** `npm run check` passed (620 tests). The real `Music` engine was recorded in headless Chrome for 80 s, old and new, through the same script (calm → rising danger → Rush → recovery). Measured: level matched (calm −38.2 vs −38.0 dB RMS), ~8 dB wider stereo, sound in 99 % of moments (was 91 %), peaks −22 to −24 dBFS (no clipping), danger and Rush still lift the level and brightness. Renders sent to the owner (MP3, both raised 18 dB for listening). **Not listened to by Claude.**
+
+## 2026-12-08 · Entry 6 — Spell signatures at every scale (D-155)
+
+- **Owner direction:** each spell gets a recognisable signature: cast, atmosphere while it lasts, world reactions, a musical vocabulary for its apprenticeship and Arcane Trials, and its master's motif.
+- **Code:** `src/typel/spellSounds.ts` (spec); `src/typel/audio.ts` (`motifNote`, `castSignature`, reactions, `aura`, `setTheme`, `Music.spellMusic`/`playMotif`/`stateMotif`, theme tints, Slow tempo); `src/typel/render/PlayScene.ts` (event hooks; Barrier blocks now `blockRing()` instead of re-playing the cast); `src/typel/app.ts` (themes for apprenticeships, Crosswind, the Final Examination). Test `tests/spell-sounds.test.ts`.
+- **Unchanged:** every spell's existing cast sound (kept as the gesture), spell mechanics, scoring, input.
+- **Tested:** `npm run check` passed (632 tests). Headless Chrome recording of the real engine: all eight casts with their reactions and atmospheres, then themed music with each aura: no runtime errors, peaks ≤ −10 dBFS, each signature spectrally distinct (centroids 300 Hz Block/Shock lows to 3.6 kHz Ice). Sent to the owner. **Not listened to by Claude.**
+- **Paid-plan prompts:** `requests/PROMPTS_A03_spell-signatures.md`.

@@ -172,6 +172,24 @@ Rule: **the mechanical transient comes first and is felt; the magic follows as a
 
 ## 11. Spellcasting sounds
 
+**APPROVED (owner, 2026-12-08, D-155):** "Each spell should have its own recognizable sonic signature that works at multiple scales: a short, satisfying casting sound; an atmospheric layer while its effect persists; environmental sound reactions; a musical vocabulary that can be expanded into its apprenticeship and Arcane Trials; a recognizable musical motif associated with its master."
+
+**IMPLEMENTED (D-155), spec in `src/typel/spellSounds.ts` (one source for every scale):**
+
+| Spell | Master | Voice | Motif (semitones from D) | Cast | While it lasts | World reacts | Apprenticeship / Trial colour |
+|---|---|---|---|---|---|---|---|
+| Slow | The Chronomancer | clock-chime bell | 7 0 5 −2 0 (a settling pendulum) | existing chord slide + ticks, then the motif's head | pendulum tick-tock in tempo, a low sinking tone; the score slows to 85 % | each stack deepens the chime; release unwinds upward | calm tempo 94 % |
+| Block | Master of Wards | singing bowls | 0 7 14 12 (stacked fifths sealing) | bowl + motif head | bowl hum on the tonic, beating faster at one layer | blocked scroll rings the bowl and glances off; seal releases a falling fifth | open fifths, steadier |
+| Wind | Master of Winds | breathy flute | 0 4 7 11 14 16 (Lydian lift) | gust + motif head + whistling tail | (instant) the tail | pushed scrolls flutter up, staggered | breaths of air twice as often |
+| Fire | Master of Flame | low brass | 0 3 7 8 7 (flat sixth burning) | flare + motif head + ember bed | (instant) the ember bed | each scroll catches with a whump in step with the flames | darker, lower pad |
+| Ice | Master of Frost | glass / celesta | 26 24 19 17 12 (crystals tumbling) | glass partials + motif head | high glassy shimmer and creaks | crack and melt when the freeze ends (thaw kept) | brighter pad, more glinting bells |
+| Shock | Master of Storms | tremolo strings | 0 6 7 12 6 (the tritone) | zaps + motif head + thunder roll | (instant) the thunder | each arc steps through the motif | tremolo motif |
+| Alter | Master of Ink | quill / harpsichord | 0 1 3 2 5 4 (curling chromatic) | ink blips + motif head + bubbling | (instant) the bubbling | each rewritten scroll: quill scratch + ink drop | plucked, curling lines |
+| Harvest | Master of Harvest | lute | 7 4 2 0 4 7 12 (pastoral) | sweep + glock run + motif head + golden shimmer | (instant) the shimmer | every claimed scroll rings a rising coin | warm major |
+
+**Musical vocabulary:** each run carries a theme (`PlaySetup.theme`): an apprenticeship's spell, the Crosswind Arcane Trial's `wind`, or `grand` for the Final Examination, which walks through every master in turn. A fresh themed run states the master's motif as it starts (this fills the missing level-start cue for apprenticeships). In calm bars (stress < 0.5), the motif returns in the middle of every eight bars, in the master's voice, in the music's tempo and key. All motifs are original; values Proposed; sounds synthesized placeholders (paid-plan prompts: `requests/PROMPTS_A03_spell-signatures.md`).
+
+**Earlier structure (still the frame):** 
 Structure every spell as up to four components, each optional: **cast** (the player's action; immediate), **sustain** (while active; quiet, loopable), **impact** (on each affected word; short, capped in count), **end** (expiry or release). Today only the cast exists for most spells (plus Shock arcs, Ice Focus and thaw). Claimed-scroll flight (`swish`), rack knock (`thunk`), overflow and fizzle are the rack's mechanical language.
 
 ## 12. Grandmaster voice (Grand Wizard in the code)
@@ -236,6 +254,7 @@ When things collide, the more important sound must stay clear (proposed order; t
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-21 | `docs/assets/AUDIO_BIBLE.md`: documented the D-085/D-092 synthesized audio; request spec |
+| 2.3 | 2026-12-08 | D-155: spell signatures: casts, lasting atmospheres, world reactions, masters' motifs and themed vocabulary. |
 | 2.2 | 2026-12-08 | D-150: the music made bigger, more echoing, mysterious and ambient (vast hall, long echoes, breathing pad, glinting bells, breaths of air; calmer, sparser rest), dynamics kept. |
 | 2.1 | 2026-12-08 | Reconciled with the Production Bible (AUD-001/002/003) and the dev branch: music direction now AUD-001, D-092 score marked as the superseded implemented baseline; Wind/All-In per D-115; `rushFade`; Grandmaster naming; six mix groups. |
 | 2 | 2026-11-22 | Moved to `docs/audio/` (D-141). Full identity per the owner's audio brief; statuses per line; audit verdicts; Rush stages; music production consequence; accessibility; rejected list. No sound changed. |

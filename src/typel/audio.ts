@@ -5,6 +5,7 @@
  * layers up with pressure. All timbres and mixes are EXPLORATORY.
  */
 import type { SpellId } from '../gameplay/SpellManager';
+import { SPELL_SIGNATURES, type MotifVoice, type MusicTheme } from './spellSounds';
 
 type Channel = 'music' | 'sfx' | 'voice';
 export interface AudioSettings {
@@ -48,6 +49,12 @@ const RING_FILE = 'assets/typel/audio/score/AUD-SCR-003_milestone-ring_v01.wav';
 export const SAMPLE_MIX = { click: 0.34, captureClick: 0.2, ring: 0.55 } as const;
 
 type Mood = 'silent' | 'menu' | 'play' | 'boss';
+/** Spells whose effect lasts, and so have an atmosphere in the music (D-155). */
+export type AuraSpell = 'slow' | 'ice' | 'barrier';
+const MOTIF_ORDER = Object.keys(SPELL_SIGNATURES) as SpellId[];
+/** Octave each master's voice sits in, relative to the tonic, and its loudness (D-155). */
+const VOICE_OCTAVE: Record<MotifVoice, number> = { clockBell: 12, bowl: -12, flute: 12, brass: -12, glass: 0, storm: 0, quill: 12, lute: 0 };
+const VOICE_PEAK: Record<MotifVoice, number> = { clockBell: 0.03, bowl: 0.05, flute: 0.06, brass: 0.05, glass: 0.06, storm: 0.035, quill: 0.07, lute: 0.1 };
 /** [step in the bar (16ths), semitones from the tonic, length in 16ths] */
 type Note = [step: number, semis: number, length: number];
 
@@ -117,6 +124,10 @@ class Music {
   private delays: DelayNode[] = [];
   /** 16th positions in the current bar where a faint bell glints (D-150). */
   private glints = new Set<number>();
+  /** D-155: lasting spell effects (Slow stacks, Ice on/off, Barrier layers left). */
+  aura: Record<AuraSpell, number> = { slow: 0, ice: 0, barrier: 0 };
+  /** D-155: whose musical vocabulary colours this run. */
+  theme: MusicTheme = null;
 
   constructor(private readonly a: TypeLAudio) {}
 
@@ -223,7 +234,7 @@ class Music {
   }
 
   private targets(): Record<string, number> {
-    if (this.mood === 'menu') return { lute: 0.5, bass: 0.42, melody: 0.4, viol: 0.3, pad: 0.6, air: 0.55, shimmer: 0, drums: 0, reed: 0, tremolo: 0 };
+    if (this.mood === 'menu') return { lute: 0.5, bass: 0.42, melody: 0.4, viol: 0.3, pad: 0.6, air: 0.55, aura: 0, motif: 0.85, shimmer: 0, drums: 0, reed: 0, tremolo: 0 };
     const st = this.stress;
     const s = this.surge;
     return {
@@ -236,6 +247,9 @@ class Music {
       // rises; Arcane Rush lights the bells up again.
       pad: 0.62 - st * 0.27 + (this.mood === 'boss' ? 0.1 : 0),
       air: Math.max(0, 0.55 - st * 0.6) + s * 0.4,
+      // D-155: spell atmospheres stay audible; the master's motif lives in calm bars.
+      aura: 0.9,
+      motif: 0.85,
       shimmer: s > 0 ? 0.35 + s * 0.35 : 0,
       drums: st < 0.22 ? 0 : Math.min(0.65, (st - 0.22) * 1.3),
       reed: st < 0.5 ? 0 : Math.min(0.5, (st - 0.5) * 1.5),
@@ -260,7 +274,9 @@ class Music {
     for (const [k, v] of Object.entries(targets)) this.layer(k).gain.setTargetAtTime(v, now, 0.6);
     // Relaxed while things go well; faster only as the danger climbs.
     // D-150: calmer and more spacious at rest; danger still drives it up to ~90.
-    const goal = this.mood === 'menu' ? 54 : this.mood === 'boss' ? 52 + this.stress * 40 : 44 + this.stress * 46 + this.surge * 3;
+    const base = this.mood === 'menu' ? 54 : this.mood === 'boss' ? 52 + this.stress * 40 : 44 + this.stress * 46 + this.surge * 3;
+    // D-155: time thickens under Slow; the Chronomancer's runs rest a little slower.
+    const goal = this.mood === 'menu' ? base : base * (this.aura.slow > 0 ? 0.85 : 1) * (this.theme === 'slow' ? 0.94 : 1);
     while (this.nextTime < now + 0.15) {
       if (this.step % 12 === 0) {
         this.beat += (goal - this.beat) * 0.5;
@@ -272,6 +288,58 @@ class Music {
       this.bar(this.step, this.nextTime, targets);
       this.nextTime += this.s16();
       this.step++;
+    }
+  }
+
+  /** D-155: a master's motif in the master's voice, starting at t, s16 seconds per sixteenth. */
+  playMotif(spell: SpellId, tonic: number, t: number, s16: number, gain = 1): void {
+    const sig = SPELL_SIGNATURES[spell];
+    const dest = this.layer('motif', 0.2);
+    let at = 0;
+    for (const [semi, len] of sig.motif) {
+      this.a.motifNote(sig.voice, midi(tonic + VOICE_OCTAVE[sig.voice] + semi), t + at * s16, len * s16 * 0.92, VOICE_PEAK[sig.voice] * gain, dest);
+      at += len;
+    }
+  }
+
+  /** The master's motif stated at the start of a themed run (D-155). */
+  stateMotif(spell: SpellId): void {
+    if (!this.a.ctx) return;
+    this.playMotif(spell, 62, this.a.ctx.currentTime + 0.5, Math.max(0.16, this.s16()), 1.3);
+  }
+
+  /** D-155: spell atmospheres in tempo, and the theme's motif in calm bars. */
+  private spellMusic(n: number, pos: number, t: number, s16: number, tonic: number): void {
+    const a = this.a;
+    const bar = s16 * 12;
+    const aura = this.layer('aura');
+    // Slow: a pendulum tick-tock on the two beats and a low tone sinking under each bar.
+    if (this.aura.slow > 0) {
+      if (pos === 0 || pos === 6) {
+        a.clockTick(t, 0.08, aura);
+        a.bell(midi(tonic + (pos === 0 ? 7 : 0)), t, 0.008, aura);
+      }
+      if (pos === 0) a.osc('triangle', midi(tonic - 12), t, bar, 0.025, aura, midi(tonic - 14), 0.3);
+    }
+    // Ice: a high glassy shimmer held in the air, and now and then the creak of settling ice.
+    if (this.aura.ice > 0 && pos === 0) {
+      for (const [semi, det] of [[24, -0.002], [31, 0.002], [36, 0]] as const) a.osc('sine', midi(tonic + semi) * (1 + det), t, bar * 1.15, 0.006, aura, undefined, 0.6);
+      if (Math.random() < 0.3) a.noiseHit(t + Math.random() * bar, 0.25, 'bandpass', 300, 6, 0.03, aura, 180);
+    }
+    // Barrier: a bowl hum on the tonic; it beats faster when one layer is left.
+    if (this.aura.barrier > 0 && pos === 0) {
+      const f = midi(tonic - 12);
+      const beat = this.aura.barrier === 1 ? 3 : 1.2;
+      a.osc('sine', f, t, bar * 1.05, 0.03, aura, undefined, 0.3);
+      a.osc('sine', f + beat, t, bar * 1.05, 0.022, aura, undefined, 0.3);
+      a.osc('sine', f * 1.5, t, bar * 1.05, 0.01, aura, undefined, 0.3);
+    }
+    // The theme: the master's motif in the middle of every eight bars, while calm.
+    // The Final Examination walks through every master in turn.
+    const barNo = Math.floor(n / 12);
+    if (this.theme && pos === 0 && barNo % 8 === 4 && this.stress < 0.5) {
+      const spell = this.theme === 'grand' ? MOTIF_ORDER[Math.floor(barNo / 8) % MOTIF_ORDER.length]! : this.theme;
+      this.playMotif(spell, tonic, t, s16);
     }
   }
 
@@ -297,12 +365,15 @@ class Music {
     // each bar's pad overlapping the next so it never stops.
     if (pos === 0 && on.pad! > 0.01) {
       const root = tonic - 12 + mod12(chord[0]!);
-      a.ambientPad([midi(root - 12), midi(root - 5), midi(root), midi(root + 14)], t, s16 * 12 * 1.7, 0.13, this.layer('pad'), boss || darken ? 520 : 760);
+      const tint = this.theme === 'fire' ? 560 : this.theme === 'ice' ? 1100 : 760;
+      a.ambientPad([midi(root - 12), midi(root - 5), midi(root), midi(root + 14)], t, s16 * 12 * 1.7, 0.13, this.layer('pad'), boss || darken ? 520 : tint);
     }
     // Faint bells glinting high up in the hall, at random places in the bar.
     if (pos === 0) {
       this.glints.clear();
-      const count = Math.random() < 0.7 ? 1 + Math.floor(Math.random() * 2) : 0;
+      // The Master of Frost's runs glint more (D-155).
+      const frost = this.theme === 'ice' && !menu;
+      const count = Math.random() < (frost ? 0.95 : 0.7) ? 1 + Math.floor(Math.random() * (frost ? 3 : 2)) : 0;
       for (let i = 0; i < count; i++) this.glints.add(Math.floor(Math.random() * 12));
     }
     if (on.air! > 0.01 && this.glints.has(pos)) {
@@ -313,7 +384,11 @@ class Music {
       a.bell(midi(Math.min(tone, 100)), t, 0.012, place);
     }
     // Now and then, a slow breath of air moves through the room.
-    if (pos === 0 && on.air! > 0.01 && Math.floor(n / 12) % 4 === 2) a.breath(t, s16 * 12, 0.03, this.layer('air'));
+    // The Master of Winds' runs breathe twice as often (D-155).
+    const breathEvery = this.theme === 'wind' && !menu ? 2 : 4;
+    if (pos === 0 && on.air! > 0.01 && Math.floor(n / 12) % breathEvery === breathEvery / 2) a.breath(t, s16 * 12, 0.03, this.layer('air'));
+
+    if (!menu) this.spellMusic(n, pos, t, s16, tonic);
 
     // Bass viol on the strong beats; it starts driving the off-beats under pressure.
     if (pos === 0) a.bassViol(midi(bass), t, s16 * (menu ? 11 : 5.5), 0.17, this.layer('bass'));
@@ -897,6 +972,183 @@ export class TypeLAudio {
     src.stop(t + dur + 0.05);
   }
 
+  /** D-155: one note in a master's voice. */
+  motifNote(voice: MotifVoice, f: number, t: number, dur: number, peak: number, dest: AudioNode): void {
+    switch (voice) {
+      case 'clockBell':
+        this.bell(f, t, peak, dest);
+        this.clockTick(t, peak * 1.5, dest);
+        break;
+      case 'bowl':
+        this.osc('sine', f, t, Math.max(1.6, dur * 2), peak, dest, undefined, 0.03);
+        this.osc('sine', f + 1.4, t, Math.max(1.6, dur * 2), peak * 0.7, dest, undefined, 0.03);
+        this.osc('sine', f * 2.71, t, 1.2, peak * 0.3, dest, undefined, 0.03);
+        break;
+      case 'flute':
+        this.recorder(f, t, dur, peak, dest);
+        this.noiseHit(t, dur, 'bandpass', Math.min(9000, f * 2), 4, peak * 0.25, dest);
+        break;
+      case 'brass':
+        this.reed('sawtooth', f, t, dur, peak, dest, 1500);
+        break;
+      case 'glass':
+        this.glock(f, t, peak, dest);
+        this.osc('sine', f * 2, t, 1.4, peak * 0.25, dest, undefined, 0.002);
+        break;
+      case 'storm': {
+        // Tremolo strings: the note re-bowed every 70 ms.
+        const n = Math.max(2, Math.round(dur / 0.07));
+        for (let i = 0; i < n; i++) this.strings([f], t + i * 0.07, 0.065, peak, dest);
+        break;
+      }
+      case 'quill':
+        this.pluck(f, t, peak, dest, 0.5);
+        this.osc('sawtooth', f * 2, t, 0.12, peak * 0.2, dest, undefined, 0.001);
+        break;
+      case 'lute':
+        this.lute(f, t, peak, dest);
+        break;
+    }
+  }
+
+  /**
+   * D-155 cast signature, played with each spell's existing cast sound: the
+   * first three notes of its master's motif in the master's voice, then a short
+   * afterglow for the instant spells (the lasting ones get their atmosphere in
+   * the music instead).
+   */
+  castSignature(spell: SpellId): void {
+    if (!this.ok) return;
+    const t = this.now + 0.12;
+    const out = this.bus('sfx');
+    const sig = SPELL_SIGNATURES[spell];
+    sig.motif.slice(0, 3).forEach(([semi], i) =>
+      this.motifNote(sig.voice, midi(62 + VOICE_OCTAVE[sig.voice] + semi), t + i * 0.09, 0.2, VOICE_PEAK[sig.voice] * 1.4, out));
+    const g = t + 0.3;
+    switch (spell) {
+      case 'fire': // an ember bed crackling as the chain burns
+        for (let i = 0; i < 18; i++) this.noiseHit(g + Math.random() * 1.6, 0.01, 'highpass', 2500, 1, 0.04 + Math.random() * 0.05, out);
+        this.noiseHit(g, 1.6, 'lowpass', 400, 0.7, 0.06, out, 200, 0.2);
+        break;
+      case 'shock': // thunder rolling away
+        this.noiseHit(g + 0.1, 1.8, 'lowpass', 180, 0.8, 0.22, out, 60, 0.15);
+        break;
+      case 'wind': // a whistle of air trailing the gust
+        this.osc('sine', 1400, g, 1.4, 0.012, out, 900, 0.3);
+        this.breath(g, 1.5, 0.05, out);
+        break;
+      case 'alter': // ink still bubbling
+        for (let i = 0; i < 6; i++) this.osc('sine', 300 + Math.random() * 500, g + Math.random() * 0.8, 0.06, 0.04, out, 700 + Math.random() * 600);
+        break;
+      case 'harvest': // a golden shimmer
+        [24, 28, 31, 36].forEach((semi, i) => this.glock(midi(62 + semi), g + i * 0.15, 0.025, out));
+        break;
+      default:
+        break;
+    }
+  }
+
+  // ── D-155 environmental reactions ──
+
+  /** A blocked scroll: the bowl rings and the scroll glances off. */
+  blockRing(): void {
+    if (!this.ok) return;
+    const t = this.now;
+    const out = this.bus('sfx');
+    this.motifNote('bowl', midi(62), t, 0.8, 0.09, out);
+    this.noiseHit(t, 0.25, 'bandpass', 2400, 2, 0.08, out, 5200);
+  }
+
+  /** The seal releases: a soft falling fifth. */
+  barrierRelease(): void {
+    if (!this.ok) return;
+    const t = this.now;
+    this.motifNote('bowl', midi(57), t, 0.6, 0.05, this.bus('sfx'));
+    this.motifNote('bowl', midi(50), t + 0.25, 0.8, 0.05, this.bus('sfx'));
+  }
+
+  /** Each Slow stack deepens the chime. */
+  slowStack(stacks: number): void {
+    if (!this.ok) return;
+    this.motifNote('clockBell', midi(62 - 2 * stacks), this.now + 0.05, 0.6, 0.05, this.bus('sfx'));
+  }
+
+  /** Time resumes: a rising unwind and the ticking catches up. */
+  slowRelease(): void {
+    if (!this.ok) return;
+    const t = this.now;
+    const out = this.bus('sfx');
+    this.osc('triangle', midi(50), t, 0.7, 0.05, out, midi(62));
+    for (let i = 0; i < 5; i++) this.clockTick(t + 0.4 - i * 0.07 + i * 0.12, 0.06, out);
+  }
+
+  private lastThaw = -10;
+
+  /** The freeze ends: a crack and a short melt (skipped if the board just melted). */
+  iceRelease(): void {
+    if (!this.ok || this.now - this.lastThaw < 3) return;
+    const t = this.now;
+    const out = this.bus('sfx');
+    this.noiseHit(t, 0.08, 'bandpass', 2200, 1.5, 0.12, out);
+    for (let i = 0; i < 3; i++) this.osc('sine', 1700 - i * 220, t + 0.12 + i * 0.13, 0.08, 0.03, out, 800);
+  }
+
+  /** A scroll catches fire: a soft whump, delayed to match the flames spreading. */
+  burnCatch(delay: number): void {
+    if (!this.ok) return;
+    const t = this.now + delay;
+    const out = this.bus('sfx');
+    this.osc('sine', 95, t, 0.18, 0.08, out, 48);
+    this.noiseHit(t, 0.16, 'lowpass', 700, 0.8, 0.06, out, 250, 0.01);
+  }
+
+  /** Claimed scrolls ring coins, rising as they are gathered in. */
+  harvestCoins(count: number): void {
+    if (!this.ok) return;
+    const t = this.now + 0.1;
+    const out = this.bus('sfx');
+    for (let i = 0; i < Math.min(12, count); i++) this.glock(midi(degree(74, MAJOR, i)), t + i * 0.045, 0.035, out);
+  }
+
+  /** Rewritten scrolls: a quill scratch and an ink drop each. */
+  transmuteScratches(count: number): void {
+    if (!this.ok) return;
+    const t = this.now + 0.1;
+    const out = this.bus('sfx');
+    for (let i = 0; i < Math.min(10, count); i++) {
+      this.noiseHit(t + i * 0.04, 0.07, 'bandpass', 3200, 3, 0.04, out, 5000);
+      this.osc('sine', 500 + i * 40, t + i * 0.04 + 0.03, 0.05, 0.03, out, 260);
+    }
+  }
+
+  /** Pushed scrolls flutter upward, like paper in a draught. */
+  windFlutters(count: number): void {
+    if (!this.ok) return;
+    const t = this.now + 0.15;
+    const out = this.bus('sfx');
+    for (let i = 0; i < Math.min(8, count); i++) this.noiseHit(t + i * 0.035, 0.12, 'bandpass', 1500, 2.5, 0.035, out, 3200, 0.01);
+  }
+
+  /**
+   * D-155: lasting effects. Slow stacks, Ice on/off and Barrier layers drive
+   * their atmospheres in the music; the transitions get their reactions.
+   */
+  aura(spell: AuraSpell, level: number): void {
+    const before = this.music.aura[spell];
+    this.music.aura[spell] = Math.max(0, level);
+    if (spell === 'slow' && level > before && level > 1) this.slowStack(level);
+    if (spell === 'slow' && level === 0 && before > 0) this.slowRelease();
+    if (spell === 'barrier' && level === 0 && before > 0) this.barrierRelease();
+    if (spell === 'ice' && level === 0 && before > 0) this.iceRelease();
+  }
+
+  /** D-155: the run's musical theme (a master's vocabulary), with its motif stated at the start. */
+  setTheme(theme: MusicTheme, announce: boolean): void {
+    this.music.theme = theme;
+    this.music.aura = { slow: 0, ice: 0, barrier: 0 };
+    if (announce && theme && theme !== 'grand' && this.ctx && this.settings.music.on) this.music.stateMotif(theme);
+  }
+
   /** Crumhorn: the nasal Renaissance reed, for urgency. */
   crumhorn(f: number, t: number, dur: number, peak: number, dest: AudioNode): void {
     this.reed('square', f, t, dur, peak, dest, 1300);
@@ -1100,6 +1352,9 @@ export class TypeLAudio {
     if (!this.ok) return;
     const t = this.now;
     this.osc('square', 2200 - depth * 150, t, 0.06, 0.04, this.bus('sfx'), 300);
+    // D-155: each jump steps through the Master of Storms' motif.
+    const motif = SPELL_SIGNATURES.shock.motif;
+    this.motifNote('storm', midi(62 + motif[depth % motif.length]![0]), t, 0.14, 0.03, this.bus('sfx'));
   }
 
   // ───────────── momentum and rewards ─────────────
@@ -1231,6 +1486,7 @@ export class TypeLAudio {
   /** Ice melting early on a cleared board: drips and a soft chime. */
   thaw(): void {
     if (!this.ok) return;
+    this.lastThaw = this.now;
     const t = this.now;
     const out = this.bus('sfx');
     for (let i = 0; i < 6; i++) this.osc('sine', 900 + Math.random() * 900, t + i * 0.13 + Math.random() * 0.05, 0.12, 0.06, out, 1600);
