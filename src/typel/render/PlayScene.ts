@@ -280,21 +280,22 @@ class ScrollView extends Phaser.GameObjects.Container {
   private gild(scene: Phaser.Scene): void {
     const w = this.scrollWidth;
     const h = SCROLL_H;
-    const aura = scene.add.image(0, 0, 'typel-glow-gold').setDisplaySize(w + 50, h + 44).setTint(0xffd35a).setAlpha(0.32).setBlendMode(Phaser.BlendModes.ADD);
+    const aura = scene.add.image(0, 0, 'typel-glow-gold').setDisplaySize(w + 70, h + 60).setTint(0xffc83a).setAlpha(0.55).setBlendMode(Phaser.BlendModes.ADD);
     this.addAt(aura, 0);
     this.img.setTint(this.parchmentTint());
     const g = scene.add.graphics();
-    const inner = w / 2 - 22;
+    const inner = w / 2 - 24;
+    // a gilt double border: dark gold rule, bright gold rule inside it
     for (const sy of [-1, 1] as const) {
-      g.lineStyle(2, 0xb8860b, 0.95).lineBetween(-inner, sy * (h / 2 - 8), inner, sy * (h / 2 - 8));
-      g.lineStyle(1, 0xfff0b0, 0.9).lineBetween(-inner, sy * (h / 2 - 12), inner, sy * (h / 2 - 12));
+      g.lineStyle(3, 0x8a5a00, 0.95).lineBetween(-inner, sy * (h / 2 - 11), inner, sy * (h / 2 - 11));
+      g.lineStyle(2, 0xffe27a, 1).lineBetween(-inner, sy * (h / 2 - 15), inner, sy * (h / 2 - 15));
     }
     const sx = w / 2 - 42;
-    g.fillStyle(0x000000, 0.25).fillCircle(sx + 1.5, 2.5, 16);
-    g.fillStyle(0x8a5a00, 1).fillCircle(sx, 1, 16);
-    g.fillStyle(0xf2c23a, 1).fillCircle(sx, 0, 13);
-    g.lineStyle(1.5, 0xfff4c8, 0.7).strokeCircle(sx, 0, 10.5);
-    const mark = scene.add.text(sx, 0, '×2', { fontFamily: FONT_ARCADE, fontStyle: '700', fontSize: '14px', color: '#4a2a00' }).setOrigin(0.5);
+    g.fillStyle(0x000000, 0.3).fillCircle(sx + 1.5, 2.5, 17);
+    g.fillStyle(0x7a4a00, 1).fillCircle(sx, 1, 17);
+    g.fillStyle(0xf6c93c, 1).fillCircle(sx, 0, 14.5);
+    g.lineStyle(1.5, 0xfff4c8, 0.8).strokeCircle(sx, 0, 12);
+    const mark = scene.add.text(sx, 0, '×2', { fontFamily: FONT_ARCADE, fontStyle: '700', fontSize: '17px', color: '#3d2200' }).setOrigin(0.5);
     this.addAt([g, mark], this.getIndex(this.done));
   }
 
@@ -343,7 +344,7 @@ class ScrollView extends Phaser.GameObjects.Container {
   private parchmentTint(): number {
     const spell = this.word.spell;
     // D-157: Double-Point parchment is gilded; Armored is washed steel-grey while its armor holds.
-    if (!spell && this.word.variety === 'double') return 0xffe2a0;
+    if (!spell && this.word.variety === 'double') return 0xffd77a;
     if (!spell && (this.word.armor ?? 0) > 0) return 0xdde2e8;
     if (!spell) return 0xffffff;
     if (spell === 'ice') return 0xd6f3ff;
@@ -892,13 +893,17 @@ export class TypeLPlayScene extends Phaser.Scene {
       if (volley > 1) this.rushBonus += points * (1 - 1 / volley);
       this.rushPeak = Math.max(this.rushPeak, this.engine.volleyMultiplier);
       const at = this.posOf(word);
-      this.views.get(word.id)?.breakArmor(this.reduced);
+      const v = this.views.get(word.id);
+      v?.breakArmor(this.reduced);
       sound.armorBreak();
-      this.burst(at.x, at.y, 0xc9d3dd, 16);
-      this.callout(at.x, at.y - 56, 'CRACK!', '#eef3f8', 26, '#2c3036');
+      // The word must stay readable (it is typed again): sparks fly from the straps, labels sit above.
+      const reach = (v?.scrollWidth ?? 200) / 2 - 24;
+      this.burst(at.x - reach, at.y, 0xc9d3dd, 9);
+      this.burst(at.x + reach, at.y, 0xc9d3dd, 9);
+      this.callout(at.x, at.y - 58, 'CRACK!', '#eef3f8', 26, '#2c3036');
       const quiet = this.quietScore;
       if (!quiet) this.tally(base, 1 + Math.floor(combo / 10), volley, this.engine.wardInfo.allInMultiplier, points);
-      if (this.setup.showSequenceScore && !quiet) this.floatPoints(at.x, at.y + 30, points);
+      if (this.setup.showSequenceScore && !quiet) this.floatPoints(at.x, at.y - 100, points);
     });
     ev.on('typingError', ({ wordId }) => {
       sound.typo();
