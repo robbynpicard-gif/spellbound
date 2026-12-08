@@ -2542,6 +2542,7 @@ _2026-12-08 · Implementation record under D-156 · Branch `dev/apprenticeship-p
 - **Look and sound** (`src/typel/render/PlayScene.ts`, `src/typel/audio.ts`):
   - **Armored:** steel-grey wash, riveted straps either side of the word and steel rims. On a break the straps spring off and fall, the rims fade, the scroll jolts, sparks, "CRACK!", a metal clang (`sound.armorBreak`).
   - **Double-Point:** gilded parchment, a steady soft gold light, a gilt double border and a gold "×2" medallion. On capture: two extra chimes, a gold burst and "×2".
+  - **Preview check (same day):** the break's sparks and points were moved off the word (sparks from the straps, points above "CRACK!"), because the player types the word again; the Double-Point gilding, light, border and ×2 were strengthened after they read too faintly on the live preview.
   - **Reduced motion:** quick fades.
 - **Player text:** Codex rules "Scroll varieties (Sandbox only, for now)".
 - **Verification:** `tests/scroll-varieties.test.ts` (19 tests: values, the draw, validation, spell-only exclusion, independent chances and isolation, unchanged sky, off by default, the break, the 150 % capture with Combo and Rush, targeting after the break, wrong Enter, misses intact and broken, Double-Point scoring, Fire, Shock, Harvest, Alter, Slow/Ice/Wind/Block, replay, Sandbox controls); full suite.
