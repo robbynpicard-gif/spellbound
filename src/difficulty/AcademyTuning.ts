@@ -61,7 +61,7 @@ export interface AcademyRules {
   /** D-132: a full spell's share of the scroll draw × this (scrolls refill what was spent). Absent = 1 (D-130). */
   fullSpellWeight?: number;
   /**
-   * D-146 (owner): if none of a stage's first `guaranteeWithin − 1` scrolls carried
+   * D-148 (owner): if none of a stage's first `guaranteeWithin − 1` scrolls carried
    * a spell, the next one does. A stage is a Learn, Master or Boss Examination
    * phase of an apprenticeship (the stage banner). Absent = no guarantee (Endless).
    */
@@ -108,7 +108,7 @@ export interface AcademyTuning {
   spellBank: number;
   encounter: { quotaScale: number; bossScale: number };
   adaptation: { spellReliefSeconds: number; spellIdlePauseMs: number };
-  /** D-146: a spell scroll within the first this-many scrolls of every stage. Absent = none. */
+  /** D-148: a spell scroll within the first this-many scrolls of every stage. Absent = none. */
   guaranteeWithin?: number;
   /** D-138: early-apprenticeship intensity. Absent = every Exam uses the base profile (D-134). */
   early?: EarlyAcademy;
@@ -170,7 +170,7 @@ export const ACADEMY_TUNING: AcademyTuning = {
    * D-134: a steady supply. Per spawn: `chance`. In the few seconds before a
    * surge: at least `preSurgeChance` (D-129 wanted scrolls before peaks; D-133
    * wants it modest). The D-132 need-driven rules are off.
-   * D-146 (owner): spell scrolls 10 % more often (0.22 → 0.242, 0.32 → 0.352).
+   * D-148 (owner): spell scrolls 10 % more often (0.22 → 0.242, 0.32 → 0.352).
    */
   drops: {
     chance: 0.242,
@@ -186,7 +186,7 @@ export const ACADEMY_TUNING: AcademyTuning = {
   encounter: { quotaScale: 0.7, bossScale: 0.8 },
   /** D-134: owner-proposed relief after a cast (4–6 s) and idle pause after a clear (0.65–0.9 s). */
   adaptation: { spellReliefSeconds: 5, spellIdlePauseMs: 800 },
-  /** D-146 (owner): every stage brings a spell scroll within its first 7 scrolls. */
+  /** D-148 (owner): every stage brings a spell scroll within its first 7 scrolls. */
   guaranteeWithin: 7,
   /** D-138: the early apprenticeships' own intensity (values at Exam 1, faded out by Exam 6). */
   early: {
@@ -197,7 +197,7 @@ export const ACADEMY_TUNING: AcademyTuning = {
     peakExtraWords: 2.5,
     peakFall: 0.16,
     eventGap: 0.75,
-    // D-146: +10 % (was 0.08).
+    // D-148: +10 % (was 0.08).
     dropChance: 0.088,
     easeFloor: -0.5,
     adaptiveFall: 0.5,

@@ -12,7 +12,6 @@ import Phaser from 'phaser';
 import layout from './keyart.json';
 import { remarkAnchor, REMARK_WRAP } from './remark';
 import { SPELL_ORDER } from '../apprenticeship';
-import { castLabel } from '../../gameplay/SpellManager';
 
 type Box = { x: number; y: number; w: number; h: number; capL?: number; capR?: number; pivotX?: number; pivotY?: number };
 type Pt = [number, number];
@@ -87,15 +86,6 @@ export function shelfSpot(i: number, id: string): { x: number; y: number } {
 export function placeRack(scene: Phaser.Scene, i: number, id: string, depth: number): Phaser.GameObjects.Image {
   const p = shelfSpot(i, id);
   return scene.add.image(p.x, p.y, `ka-rack_${id}`).setScale(rackScale(i, id)).setDepth(depth);
-}
-/**
- * Owner (2026-12-08): each shelf names its cast word, written on the scroll's
- * plain left half, so the words can be looked up at a glance (D-142).
- */
-export function placeCastLabel(scene: Phaser.Scene, scroll: Phaser.GameObjects.Image, word: string, depth: number): Phaser.GameObjects.Text {
-  return scene.add.text(scroll.x - scroll.displayWidth * 0.24, scroll.y + 1, word, {
-    fontFamily: '"Cinzel", Georgia, serif', fontStyle: '700', fontSize: '15px', color: '#2a1608', stroke: '#fff3d8', strokeThickness: 3,
-  }).setOrigin(0.5).setDepth(depth);
 }
 const RIBBON_SCALE = 0.62;
 /** D-096: the spell's colour ribbon, hanging at the left of its compartment. */
@@ -328,7 +318,7 @@ export function buildWorld(scene: Phaser.Scene, reduced: boolean): World {
 export function dressForMenu(scene: Phaser.Scene): void {
   SPELL_ORDER.forEach((id, i) => {
     placeRibbon(scene, i, id, 20.9);
-    placeCastLabel(scene, placeRack(scene, i, id, 21), castLabel(id), 21.2);
+    placeRack(scene, i, id, 21);
   });
   placed(scene, 'hand_l', 24);
   placed(scene, 'hand_r', 24);

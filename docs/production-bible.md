@@ -263,5 +263,5 @@ After completion:
   - **Starting banks:** no run in any mode starts with spell charges; charges come only from claimed spell scrolls.
   - Implementation: D-140.
 - **2026-12-08 · D-142:** **The cast words are SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST** (refines GAME-001). Barrier is cast by typing BLOCK. The word bank keeps no word that equals, starts with or begins a cast word. Implementation: D-143.
-- **2026-12-08 · D-145:** **Spell scrolls are 10 % more common** (Academy and Casual Arcade), and **every Academy stage brings a spell scroll within its first 7 scrolls**: Learn, Master and the Boss Examination of each apprenticeship. This owner-requested guarantee overrides D-137's guidance against guaranteed drops for this rule only. Implementation: D-146.
+- **2026-12-08 · D-147:** **Spell scrolls are 10 % more common** (Academy and Casual Arcade), and **every Academy stage brings a spell scroll within its first 7 scrolls**: Learn, Master and the Boss Examination of each apprenticeship. This owner-requested guarantee overrides D-137's guidance against guaranteed drops for this rule only. Implementation: D-148.
 

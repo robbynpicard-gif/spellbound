@@ -41,7 +41,7 @@ describe('D-140 Arcade: the same climb in fifty levels', () => {
       expect(arcadePace(n)).toEqual(arcadePace(old, ARCADE_D138_TUNING));
       expect(arcadeLengthWeights(n)).toEqual(arcadeLengthWeights(old, ARCADE_D138_TUNING));
       expect(arcadeSpellWeights(n)).toEqual(arcadeSpellWeights(old, ARCADE_D138_TUNING));
-      // D-146: spell scrolls are 10 % more common than on the frozen D-138 profile.
+      // D-148: spell scrolls are 10 % more common than on the frozen D-138 profile.
       expect(arcadeDropChance(n)).toBeCloseTo(arcadeDropChance(old, ARCADE_D138_TUNING) * 1.1, 9);
     }
     for (let n = 2; n < 50; n++) {

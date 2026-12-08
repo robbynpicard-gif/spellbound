@@ -686,7 +686,7 @@
   },
   {
    "id": "RCK-002",
-   "name": "Clean shelf scrolls ×8 (long, plain left half)",
+   "name": "Lettered shelf scrolls ×8 (cast words in the art)",
    "function": "rack_<spell> layers: fill their shelves; the live cast word is written on the plain left half (owner 2026-12-08, D-142)",
    "category": "visual/hud-part",
    "delivery_format": "PNG sheet on #FF00FF",
@@ -701,7 +701,7 @@
     "file": "docs/assets/requests/BATCH-02a_shelf-scrolls.md",
     "style_block": "TYPEL SHARED STYLE v1"
    },
-   "status": "REQUESTED",
+   "status": "UNDER REVIEW",
    "status_history": [
     {
      "status": "PLANNED",
@@ -710,12 +710,22 @@
     {
      "status": "REQUESTED",
      "date": "2026-12-08"
+    },
+    {
+     "status": "GENERATED",
+     "date": "2026-12-08",
+     "note": "owner upload: unlettered a/b, then lettered edit of a (v2)"
+    },
+    {
+     "status": "UNDER REVIEW",
+     "date": "2026-12-08",
+     "note": "integrated on dev for review (D-145); spelling checked: all 8 correct"
     }
    ],
    "approved_source": null,
-   "final_path": null,
+   "final_path": "public/assets/typel/keyart/rack_<spell>.png",
    "integration_notes": "Replace rack_<spell>.png and their keyart sprite sizes; rackScale() refits automatically. Label offset may change with the band position.",
-   "test_status": "not tested",
+   "test_status": "CI green; preview check pending",
    "known_limitations": ""
   },
   {

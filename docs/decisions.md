@@ -2383,15 +2383,39 @@ _2026-12-08 · **Owner decision** ("use the two 5 second sound clips above to ov
 **Unchanged:** Backspace, typo, wrong entry, spells, Rush, music, voice, settings; scoring, spells, difficulty and input.
 
 
-### D-145 — More spell scrolls; a guaranteed spell scroll early in every Academy stage (2026-12-08)
-_2026-12-08 · Owner-approved (owner message, 2026-12-08) · Values Experimental · Supersedes, for this rule only, D-137's "avoid guaranteed emergency drops" · Builds on D-140 (empty starting banks)_
+### D-145 — The shelf scrolls fill their shelves and carry their cast words (2026-12-08)
+_2026-12-08 · Owner requests (chat, 2026-12-08) · Rendering only · Builds on D-096, D-115, D-142 (GAME-001)_
+
+**Owner decisions:**
+- Enlarge the spell-shelf scrolls so each one occupies most of its shelf.
+- Show each spell's cast word on its shelf so it can be looked up easily: SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST (D-142).
+- The name is to be lettered **stylistically into the scroll art**, not shown as generic text over it. Owner-supplied Flow art: RCK-002, lettered version.
+
+**Implementation:**
+- **Fit:** each scroll is fitted to its compartment: the visible height is measured on the plate (`shelf.slotH`), the scroll rests on the shelf's front lip (`shelf.lip`), and it is at most 210 px wide.
+- **Art:**
+  - The scrolls are the RCK-002 sheet, keyed from magenta, split, and shipped at 124 px tall as `rack_<spell>.png`. They replace the cut-outs from the painting, which carried its painted counts.
+  - This is a deliberate exception to the art bible's no-painted-text rule: the cast words are fixed (GAME-001) and owner-requested.
+- **Counts:** each count sits on its scroll's rolled end. An empty shelf keeps its scroll, dimmed, so the word stays readable.
+- **Flight:** the flying claimed scroll is scaled to its shelf.
+
+**Unchanged:** spell order (`SPELL_ORDER`), cast words, charges, casting, scoring and input.
+
+**Status:**
+- Implemented on the dev branch and CI-verified.
+- Preview verification pending.
+- Asset approval: the owner supplied the art in response to the request; explicit approval is still to be confirmed.
+
+
+### D-147 — More spell scrolls; a guaranteed spell scroll early in every Academy stage (2026-12-08)
+_2026-12-08 · Owner-approved (owner message, 2026-12-08) · Renumbered from D-145 (collision with the shelf-scroll D-145, per D-101) · Values Experimental · Supersedes, for this rule only, D-137's "avoid guaranteed emergency drops" · Builds on D-140 (empty starting banks)_
 
 - **More scrolls:** increase the spell-scroll spawn rate by 10 %.
 - **Guarantee:** guarantee a spell scroll within the first 7 scrolls of each Academy stage.
 
 
-### D-146 — Implementing D-145 (2026-12-08)
-_2026-12-08 · Implementation record under D-145 · Branch `dev/apprenticeship-prototype-20261119`_
+### D-148 — Implementing D-147 (2026-12-08)
+_2026-12-08 · Implementation record under D-147 · Renumbered from D-146 (collision with the shelf-scroll D-145, per D-101) · Branch `dev/apprenticeship-prototype-20261119`_
 
 - **+10 %, where spell scrolls are tuned for play:**
   - **Academy** (`ACADEMY_TUNING.drops` and `early`): base chance 0.22 → 0.242, pre-surge rise 0.32 → 0.352, early-apprenticeship chance at Exam 1 0.08 → 0.088. The early fade in between follows.

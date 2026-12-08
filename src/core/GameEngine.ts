@@ -305,7 +305,7 @@ export class GameEngine {
   /** D-116: skill-responsive pressure inside the Director's bounds (null when off). */
   private controller: PressureController | null = null;
   private emptyTicks = 0;
-  /** D-146: scrolls spawned since the current Academy stage began, and whether one carried a spell. */
+  /** D-148: scrolls spawned since the current Academy stage began, and whether one carried a spell. */
   private stageScrolls = 0;
   private stageHadSpell = false;
   /** D-130: tick of the last spell cast (Academy: an emptied field after a cast earns a longer pause). */
@@ -1290,7 +1290,7 @@ export class GameEngine {
       // Only while there is room to fill: a full bank has nothing to seek.
       if (academy.postSurgeDropChance && emptiness > 0 && this.director.envelope(ctx).event === 'recovery') dropChance = Math.max(dropChance, academy.postSurgeDropChance);
     }
-    // D-146: a stage that has not yet brought a spell scroll brings one by its Nth scroll (still one draw).
+    // D-148: a stage that has not yet brought a spell scroll brings one by its Nth scroll (still one draw).
     const guarantee = this.config.academy?.guaranteeWithin;
     if (guarantee && !this.stageHadSpell && this.stageScrolls >= guarantee - 1) dropChance = 1;
     const spell =
@@ -1600,7 +1600,7 @@ export class GameEngine {
     this.segmentIndex++;
     const to = run.segments[this.segmentIndex]!;
     this.config = to.config;
-    // D-146: a new stage (Learn → Master → Boss Examination) starts a new guarantee count.
+    // D-148: a new stage (Learn → Master → Boss Examination) starts a new guarantee count.
     if (to.phase !== from.phase) {
       this.stageScrolls = 0;
       this.stageHadSpell = false;

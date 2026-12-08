@@ -8,9 +8,9 @@ import { ACADEMY_RULES, apprenticeshipEndless, apprenticeshipRun, BOSS_LEVEL, le
 import { arcaneTrialConfig, CROSSWIND } from '../src/typel/arcaneTrials';
 import { RUN_RULESET } from '../src/typel/runSave';
 
-/** D-145 (owner request) and D-146 (implementation): +10 % spell scrolls; a spell scroll in every Academy stage's first 7. */
+/** D-147 (owner request) and D-148 (implementation): +10 % spell scrolls; a spell scroll in every Academy stage's first 7. */
 
-describe('D-146 spell scrolls are 10 % more common', () => {
+describe('D-148 spell scrolls are 10 % more common', () => {
   it('in the Academy: the base, the pre-surge rise and the early-apprenticeship chance', () => {
     expect(ACADEMY_TUNING.drops.chance).toBeCloseTo(ACADEMY_D136_TUNING.drops.chance * 1.1, 9);
     expect(ACADEMY_TUNING.drops.preSurgeChance).toBeCloseTo(ACADEMY_D136_TUNING.drops.preSurgeChance * 1.1, 9);
@@ -31,7 +31,7 @@ describe('D-146 spell scrolls are 10 % more common', () => {
   });
 });
 
-describe('D-146 every Academy stage brings a spell scroll within its first 7 scrolls', () => {
+describe('D-148 every Academy stage brings a spell scroll within its first 7 scrolls', () => {
   it('is a rule of apprenticeship stages only: not Endless, the Opening Trial, Arcade or the Arcane Trial', () => {
     for (const exam of [1, 5, 9]) {
       for (const level of [1, 7, BOSS_LEVEL]) expect(runSegmentConfig(ACADEMY_RULES, exam, level).academy?.guaranteeWithin).toBe(7);

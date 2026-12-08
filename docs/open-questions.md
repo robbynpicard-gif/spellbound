@@ -178,7 +178,7 @@ Questions for the owner's first play of the Crosswind Trial:
   - Do the swells (every 14–24 s) read as exciting, and invite a spell?
   - For fast typists, is a quick climb through the early levels engaging enough?
 - **Arcade runs** are shorter (25–41 minutes for 60–120 WPM, was 47–60). Is that a good length?
-- **Simulation heuristic (D-146):** the synthetic scroll-seeking typist chases scrolls over urgent words when its bank is half empty, and since empty banks (D-140) plus more scrolls (D-146) it can lose early apprenticeships it would otherwise clear. Should the seek policy weigh urgency before the next balancing pass?
+- **Simulation heuristic (D-148):** the synthetic scroll-seeking typist chases scrolls over urgent words when its bank is half empty, and since empty banks (D-140) plus more scrolls (D-148) it can lose early apprenticeships it would otherwise clear. Should the seek policy weigh urgency before the next balancing pass?
 - **Arcade spell scarcity:** do scarcer spell scrolls at the top (0.16 → 0.04 per spawn) make charges feel precious, or starved?
 
 **Q-42 · Fifty levels, level breaks and empty banks** (D-139, D-140)

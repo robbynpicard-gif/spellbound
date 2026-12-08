@@ -308,7 +308,7 @@ function withDirector(classic: DifficultyConfig, rules: Rules, trialIndex: numbe
   // D-130: shorter, more intense encounters and a richer spell economy (Academy only).
   const academyFields: Partial<DifficultyConfig> = tuning
     ? {
-        // D-146: the stage guarantee belongs to apprenticeship stages (Learn, Master, Boss), not Endless.
+        // D-148: the stage guarantee belongs to apprenticeship stages (Learn, Master, Boss), not Endless.
         academy: (({ guaranteeWithin, ...r }) => (kind === 'endless' || !guaranteeWithin ? r : { ...r, guaranteeWithin }))({ ...academyRules(tuning), preSurgeDropChance: exam!.preSurgeChance }),
         spellDropChance: classic.spellDropChance > 0 ? exam!.dropChance : 0,
         ...(classic.requiredWords ? { requiredWords: Math.max(8, Math.round(classic.requiredWords * tuning.encounter.quotaScale)) } : {}),

@@ -68,7 +68,7 @@ const recordKey = runRecordKey;
  * D-135: Casual Arcade records for The Hundred Levels. Earlier tables (the adaptive-era
  * 'arcade:casual' and D-128's 'arcade:casual:curve-1') are kept, never compared.
  */
-const CASUAL_RECORD = 'arcade:casual:fifty-2'; // D-146: +10 % spell scrolls (fifty-1, hundred-1/-2/-3 kept, never compared)
+const CASUAL_RECORD = 'arcade:casual:fifty-2'; // D-148: +10 % spell scrolls (fifty-1, hundred-1/-2/-3 kept, never compared)
 /** D-128: Opening Trial best under the unified Academy pace (older 'normal'/'hardcore' bests are kept, not compared). */
 const OPENING_RECORD = 'academy';
 

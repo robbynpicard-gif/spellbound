@@ -105,7 +105,7 @@ describe('D-138 Priority 1: the early Academy profile', () => {
 
   it('spells now matter early: casting cuts breaches sharply, and casting is far more frequent than at D-136 (seeded simulation)', () => {
     for (const exam of [1, 2, 3]) {
-      // Casting without scroll-chasing: since D-140's empty banks (and D-146's extra scrolls), the synthetic
+      // Casting without scroll-chasing: since D-140's empty banks (and D-148's extra scrolls), the synthetic
       // "seek when half empty" heuristic can chase scrolls over urgent words and lose early (Exam 2, seed 11).
       const now = [11, 22].map((seed) => [academy(ACADEMY_RULES, exam, 90, seed, false), academy(ACADEMY_RULES, exam, 90, seed, true, false)]);
       const breaches = (i: number) => mean(now.map((pair) => pair[i]!.missed));

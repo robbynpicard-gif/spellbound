@@ -141,3 +141,15 @@ _Append-only. Records which assets were added, what code changed, which systems 
   - Their seal band sits under the word.
   - RCK-002 has been requested (batch 02a).
 - **Not deployed:** waiting for RCK-002, so the bigger scrolls go live clean.
+
+## 2026-12-08 · Entry 8 — Lettered shelf scrolls (RCK-002 v2) in place of the painting cut-outs (D-145)
+
+- **Received:**
+  - unlettered sheets a and b;
+  - a lettered edit of a (`RCK-002_shelf-scrolls_lettered_v2.jpg`, 2576×1449 JPEG).
+- **Checks:**
+  - Spelling, letter by letter: SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST, all correct.
+  - Magenta background flat (#f807f8, JPEG). Keyed with tolerance 80 / soft 45 plus despill: no magenta fringes (≤ 8 tinted px per scroll).
+  - Split into the eight scrolls in SPELL_ORDER and shipped at 124 px tall.
+- **Code:** the live cast-word label from earlier today is removed, because the word is now in the art. Counts sit on the rolled end. The empty shelf is dimmed but readable.
+- **Tested:** CI (see the commit's run); static mock-up of the shelf, including an empty shelf.
