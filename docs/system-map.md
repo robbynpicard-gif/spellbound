@@ -226,11 +226,11 @@ by anything.
 - **Saves:** run ruleset `run-11`.
 - **Tests:** `tests/cast-words.test.ts`.
 
-## Spell-scroll supply and the stage guarantee (D-147)
-**Implemented (D-148); Verified by tests; values Experimental.**
-- **+10 %:** `ACADEMY_TUNING.drops` and `ACADEMY_TUNING.early.dropChance` in `src/difficulty/AcademyTuning.ts`; `ARCADE_TUNING.spells` in `src/difficulty/ArcadeCurve.ts`.
+## Spell-scroll supply and the stage guarantee (D-147, D-153)
+**Implemented (D-148, D-154); Verified by tests; values Experimental.**
+- **+10 %, twice (×1.21 the D-136/D-138 values; D-148, D-154):** `ACADEMY_TUNING.drops` and `ACADEMY_TUNING.early.dropChance` in `src/difficulty/AcademyTuning.ts`; `ARCADE_TUNING.spells` in `src/difficulty/ArcadeCurve.ts`.
 - **Guarantee:** `ACADEMY_TUNING.guaranteeWithin` and `AcademyRules.guaranteeWithin` (set on apprenticeship stages by `withDirector`, `src/typel/apprenticeship.ts`, not on Endless). It works through `GameEngine.spawn` and the stage-count reset in `advanceSegment`.
-- **Saves and records:** run ruleset `run-12`; record key `arcade:casual:fifty-2`.
+- **Saves and records:** run ruleset `run-14`; record key `arcade:casual:fifty-4` (D-154).
 - **Tests:** `tests/scroll-supply.test.ts`.
 
 ## Combo on Enter, Rush on every slip (D-151)
@@ -244,4 +244,4 @@ by anything.
 | Backspace / clearing a non-empty entry breaks Rush | `GameEngine.breakRushForCorrection` | `tests/combo-entry.test.ts` |
 | Rush ×1 the moment its window runs out | `arcaneVolleyMultiplier` in `src/gameplay/ArcaneVolley.ts` | `src/gameplay/ArcaneVolley.test.ts`, `tests/combo-entry.test.ts` |
 
-Ruleset `run-13`; Casual records `arcade:casual:fifty-3`.
+Ruleset `run-13`; Casual records `arcade:casual:fifty-3` (since moved on by D-154: `run-14`, `fifty-4`).

@@ -171,12 +171,13 @@ export const ACADEMY_TUNING: AcademyTuning = {
    * surge: at least `preSurgeChance` (D-129 wanted scrolls before peaks; D-133
    * wants it modest). The D-132 need-driven rules are off.
    * D-148 (owner): spell scrolls 10 % more often (0.22 → 0.242, 0.32 → 0.352).
+   * D-154 (owner): 10 % more again (0.242 → 0.2662, 0.352 → 0.3872).
    */
   drops: {
-    chance: 0.242,
+    chance: 0.2662,
     depletionBonus: 0,
     postSurgeChance: 0,
-    preSurgeChance: 0.352,
+    preSurgeChance: 0.3872,
     preSurgeSeconds: 5,
     fullSpellWeight: 1,
   },
@@ -197,8 +198,8 @@ export const ACADEMY_TUNING: AcademyTuning = {
     peakExtraWords: 2.5,
     peakFall: 0.16,
     eventGap: 0.75,
-    // D-148: +10 % (was 0.08).
-    dropChance: 0.088,
+    // D-148: +10 % (was 0.08); D-154: +10 % again (was 0.088).
+    dropChance: 0.0968,
     easeFloor: -0.5,
     adaptiveFall: 0.5,
     holdSurges: true,
