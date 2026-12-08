@@ -5,7 +5,8 @@ import type { DifficultyConfig } from '../src/difficulty/DifficultyConfig';
 import { validateLevels } from '../src/difficulty/DifficultyConfig';
 import { arcadeCurve } from '../src/difficulty/ArcadeCurve';
 import { precisionComboMultiplier } from '../src/gameplay/PrecisionComboPrototype';
-import { pickScrollVariety, SCROLL_VARIETIES, scrollVarietyProblems } from '../src/gameplay/ScrollVariety';
+import { MODE_VARIETY_SHARE, pickScrollVariety, SCROLL_VARIETIES, scrollVarietyProblems, varietyChancesFromSpellRate } from '../src/gameplay/ScrollVariety';
+import { arcaneTrialConfig, CROSSWIND } from '../src/typel/arcaneTrials';
 import { CAST_WORDS } from '../src/gameplay/SpellManager';
 import { arcaneScore } from '../src/gameplay/WardScar';
 import type { WordState } from '../src/gameplay/Word';
@@ -93,13 +94,47 @@ describe('D-157 spawning', () => {
     expect(sky({ scrollVarieties: { armored: 0.4, double: 0.4 } })).toEqual(sky({}));
   });
 
-  it('is off by default: Academy, Casual and Ranked Arcade, Endless and the default Sandbox never ask for varieties', () => {
-    expect(runSegmentConfig(ACADEMY_RULES, 3, 6).scrollVarieties).toBeUndefined();
-    expect(openingRun(ACADEMY_RULES).segments.every((s) => !s.config.scrollVarieties)).toBe(true);
-    expect(arcadeCurve([...SPELL_ORDER]).config(10).scrollVarieties).toBeUndefined();
-    expect(apprenticeshipEndless('hardcore', 9).scrollVarieties).toBeUndefined();
-    expect(apprenticeshipEndless('normal', 9).scrollVarieties).toBeUndefined();
-    expect(sandboxPracticeConfig(defaultSandboxSettings()).scrollVarieties).toBeUndefined();
+  it('D-160: each variety at 80 % of the spell-scroll rate in the Academy, Endless and both Arcades; not in the Opening or Arcane Trials', () => {
+    expect(MODE_VARIETY_SHARE).toBe(0.8);
+    expect(runSegmentConfig(ACADEMY_RULES, 3, 6).scrollVarietyRate).toBe(0.8);
+    expect(arcadeCurve([...SPELL_ORDER]).config(10).scrollVarietyRate).toBe(0.8);
+    expect(apprenticeshipEndless('hardcore', 9).scrollVarietyRate).toBe(0.8);
+    expect(apprenticeshipEndless(ACADEMY_RULES, 4).scrollVarietyRate).toBe(0.8);
+    // the spell-free Opening has no spell scrolls, so 80 % of nothing
+    expect(openingRun(ACADEMY_RULES).segments.every((s) => s.config.spellDropChance === 0)).toBe(true);
+    expect(arcaneTrialConfig(CROSSWIND).scrollVarietyRate).toBeNull();
+    // the Sandbox keeps explicit sliders, starting at 80 % of its own spell rate (14.4 %): 13 % each
+    expect(defaultSandboxSettings().varieties).toEqual({ armored: 13, double: 13 });
+    expect(sandboxPracticeConfig(defaultSandboxSettings()).scrollVarieties).toEqual({ armored: 0.13, double: 0.13 });
+  });
+
+  it('D-160: the chance per spell-less scroll is 0.8 p / (1 − p), capped so the two never exceed every spell-less scroll', () => {
+    const c = varietyChancesFromSpellRate(0.2662, 0.8)!;
+    expect(c.armored).toBeCloseTo((0.8 * 0.2662) / (1 - 0.2662), 12);
+    expect(c.double).toBe(c.armored);
+    // share of all scrolls = (1 − p) × chance = 0.8 p
+    expect((1 - 0.2662) * c.armored!).toBeCloseTo(0.8 * 0.2662, 12);
+    expect(varietyChancesFromSpellRate(0.45, 0.8)).toEqual({ armored: 0.5, double: 0.5 });
+    expect(varietyChancesFromSpellRate(0, 0.8)).toBeNull();
+    expect(varietyChancesFromSpellRate(1, 0.8)).toBeNull();
+  });
+
+  it('D-160: in play each variety turns up at about 80 % as often as spell scrolls', () => {
+    const e = mk({ scrollVarietyRate: 0.8, availableSpells: ['slow', 'fire'], spellDropChance: 0.25, maxActiveWords: 1, initialFallSpeed: 20 });
+    const seen = { spell: 0, armored: 0, double: 0, all: 0 };
+    e.events.on('wordSpawned', ({ word }) => {
+      seen.all++;
+      if (word.spell) seen.spell++;
+      else if (word.variety) seen[word.variety]++;
+    });
+    // capture every scroll as it lands on the field (armored ones twice), so the run never ends
+    for (let i = 0; i < 60 * 60 * 20; i++) {
+      e.step();
+      const w = e.state.words[0];
+      if (w) submit(e, w);
+    }
+    expect(seen.all).toBeGreaterThan(2000);
+    for (const id of ['armored', 'double'] as const) expect(seen[id] / seen.spell).toBeGreaterThan(0.7), expect(seen[id] / seen.spell).toBeLessThan(0.9);
   });
 });
 
@@ -321,6 +356,6 @@ describe('D-157 determinism and the Sandbox controls', () => {
     // an older settings object without varieties still works
     const old = { ...defaultSandboxSettings() } as Partial<ReturnType<typeof defaultSandboxSettings>>;
     delete old.varieties;
-    expect(cleanSandboxSettings(old as ReturnType<typeof defaultSandboxSettings>).varieties).toEqual({ armored: 0, double: 0 });
+    expect(cleanSandboxSettings(old as ReturnType<typeof defaultSandboxSettings>).varieties).toEqual({ armored: 0, double: 0 }); // an old object without the field: none
   });
 });

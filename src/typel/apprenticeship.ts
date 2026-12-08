@@ -7,6 +7,7 @@
  * climb into 12 levels plus a spell boss, and its starting point rises along
  * the old stage 1 → 5 curve. Masters, names and every line are PLACEHOLDERS.
  */
+import { MODE_VARIETY_SHARE } from '../gameplay/ScrollVariety';
 import { averageWordLength, type DifficultyConfig } from '../difficulty/DifficultyConfig';
 import { DIRECTOR_TUNING, type DirectorSpec, type EncounterKind } from '../difficulty/DifficultyDirector';
 import type { RunPlan, RunSegment } from '../core/GameEngine';
@@ -321,6 +322,8 @@ function withDirector(classic: DifficultyConfig, rules: Rules, trialIndex: numbe
     // The director chooses lengths (soft windows with rare tails), so the generator holds every usable length.
     minWordLength: DIRECTOR_TUNING.lengths.library[0],
     maxWordLength: DIRECTOR_TUNING.lengths.library[1],
+    // D-159/D-160: Armored and Double-Point scrolls, each at 80 % of the spell-scroll rate (Academy, Endless, Ranked Arcade).
+    scrollVarietyRate: MODE_VARIETY_SHARE,
     // Within-run variation and surges come from the director's continuous model, not per-level ramps.
     spawnRamp: 0,
     speedRamp: 0,

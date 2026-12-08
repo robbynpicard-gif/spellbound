@@ -136,7 +136,8 @@ describe('D-132 engine capability (frozen D-132 profile): need-driven drops', ()
 describe('D-134 the loop in seeded simulation (casting and seeking typist)', () => {
   it('lulls are much shorter than D-130, clears are unchanged and casting holds up', () => {
     for (const [trial, wpm] of [[5, 90], [7, 120]] as const) {
-      const [b, a] = [ACADEMY_D130_RULES, ACADEMY_RULES].map((r) => summarizeLoop([11, 22].map((seed) => runLoop(r, trial, wpm, seed))));
+      // D-160: measured without Armored/Double-Point scrolls (they post-date the D-130/D-134 comparison).
+      const [b, a] = [ACADEMY_D130_RULES, ACADEMY_RULES].map((r) => summarizeLoop([11, 22].map((seed) => runLoop(r, trial, wpm, seed, false))));
       expect(a!.meanLull).toBeLessThan(b!.meanLull * 0.75);
       expect(a!.p90Lull).toBeLessThan(b!.p90Lull);
       expect(a!.lullShare).toBeLessThan(b!.lullShare);

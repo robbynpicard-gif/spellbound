@@ -51,7 +51,7 @@ import {
 } from '../gameplay/SpellManager';
 import { commonPrefixLength, guessIntendedWord, mostUrgent, wordsMatching } from '../gameplay/TargetManager';
 import { lengthClassOf, type WordState } from '../gameplay/Word';
-import { anyScrollVariety, pickScrollVariety, startingArmor, submissionShare, submissionsLeft, type ScrollVarietyId } from '../gameplay/ScrollVariety';
+import { anyScrollVariety, pickScrollVariety, startingArmor, submissionShare, submissionsLeft, varietyChancesFromSpellRate, type ScrollVarietyId } from '../gameplay/ScrollVariety';
 import { WordGenerator } from '../gameplay/WordGenerator';
 import { DifficultyDirector, type DirectorContext, type Envelope, type RunPhase, type SpawnPlan } from '../difficulty/DifficultyDirector';
 
@@ -1821,9 +1821,14 @@ export class GameEngine {
     return this.basePoints(word) * submissionsLeft(word);
   }
 
-  /** D-157: the variety of a new scroll without a spell, or null. */
+  /**
+   * D-157: the variety of a new scroll without a spell, or null. Explicit chances (the Sandbox)
+   * win; otherwise D-160 derives them from the config's spell-scroll chance.
+   */
   private drawVariety(): ScrollVarietyId | null {
-    const chances = this.config.scrollVarieties;
+    const chances = anyScrollVariety(this.config.scrollVarieties)
+      ? this.config.scrollVarieties!
+      : varietyChancesFromSpellRate(this.config.availableSpells.length > 0 ? this.config.spellDropChance : 0, this.config.scrollVarietyRate ?? 0);
     if (!anyScrollVariety(chances)) return null;
     return pickScrollVariety(chances!, this.varietyRng.next());
   }

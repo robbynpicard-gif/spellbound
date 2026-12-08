@@ -87,6 +87,8 @@ export function arcaneTrialConfig(def: ArcaneTrialDef, adaptation: TrialAdaptati
     openingWords: 0,
     availableSpells: [...SPELL_ORDER],
     introducesSpell: null,
+    // D-160: no Armored or Double-Point scrolls in Arcane Trials until playtesting places them (D-156).
+    scrollVarietyRate: null,
     director,
   };
 }

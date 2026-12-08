@@ -1,4 +1,5 @@
 import { FIELD } from '../core/GameConfig';
+import { MODE_VARIETY_SHARE } from '../gameplay/ScrollVariety';
 import type { SpellId } from '../gameplay/SpellManager';
 import { SeededRandom } from '../core/Random';
 import { validateLevels, type DifficultyConfig } from './DifficultyConfig';
@@ -321,7 +322,8 @@ export function arcadeLevelConfig(level: number, spells: readonly SpellId[], t: 
     escalation: null,
   }]);
   const weights2 = arcadeSpellWeights(level, t);
-  return { ...config!, level, ...(weights2 ? { spellDropWeights: weights2 } : {}), ...(t.spellBank ? { spellBank: t.spellBank } : {}) };
+  // D-159/D-160: Armored and Double-Point scrolls, each at 80 % of the level's spell-scroll rate.
+  return { ...config!, level, scrollVarietyRate: MODE_VARIETY_SHARE, ...(weights2 ? { spellDropWeights: weights2 } : {}), ...(t.spellBank ? { spellBank: t.spellBank } : {}) };
 }
 
 /** D-138: the spell-scroll chance at a level (linear from `dropChance` to `dropChanceEnd`). */

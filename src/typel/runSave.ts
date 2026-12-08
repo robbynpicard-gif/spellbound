@@ -19,7 +19,7 @@ const KEY = 'typel.activeRun.v1';
 /** Bump when the run's structure or generation changes: old saves are then discarded, never replayed wrongly. */
 // D-132: run-7 (the spell loop changes drops, the bank and the event timeline; D-130 saves would replay wrongly).
 // D-134: run-8 (the bank, drops, recovery and relief changed again; run-7 saves would replay wrongly).
-export const RUN_RULESET = 'run-14'; // D-154: spell scrolls +10 % again (run-13: D-152 Combo on Enter)
+export const RUN_RULESET = 'run-15'; // D-160: Armored and Double-Point scrolls in play (run-14: D-154 spell scrolls +10 %)
 
 /**
  * Records for the continuous ruleset are kept apart from the old level-based
