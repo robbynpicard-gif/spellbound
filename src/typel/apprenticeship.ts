@@ -89,7 +89,7 @@ export const TRIALS: readonly Trial[] = [
   },
   {
     index: 2, id: 'barrier', spell: 'barrier', title: 'The Apprenticeship of Wards', master: 'Master of Wards', bossName: 'The Siege of Quills',
-    intro: [{ who: 'Master of Wards', text: 'BARRIER raises two layers for a few breaths. Each stops one scroll at the Ward. It guards the Ward, not your hands: a slip still costs you.' }],
+    intro: [{ who: 'Master of Wards', text: 'BLOCK raises two layers for a few breaths. Each stops one scroll at the Ward. It guards the Ward, not your hands: a slip still costs you.' }],
     hints: {
       3: { who: 'Master of Wards', text: 'Raise it when two scrolls will land together. A shield is for the moment you cannot catch everything.' },
       7: { who: 'Master of Wards', text: 'The layers fade quickly. Raise them too early and they are gone when you need them.' },

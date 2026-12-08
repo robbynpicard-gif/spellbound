@@ -2337,3 +2337,32 @@ _2026-11-22 owner brief, committed 2026-12-08 · **Owner decisions** (audio work
 **Audit findings** (code-read on `9aaf03c`, re-checked on `dbe6c10`, not listened): no background-tab handling for the music scheduler; no voice caps; no final limiter; recorded voice lines not preloaded; no music ducking under voice; trembling-viol threshold below 60 % Ward vs D-092's 40 %; Read & Type and Free Type Backspace use an older sound than play; square-wave tally tick; dead code including `wager()`, `heal()` and `volleyBreak()` since D-115; no SFX sample player. Details: `docs/audio/AUDIO_EVENT_MAP.md` §8.
 
 **Unchanged:** all game code, sounds, music and settings.
+
+
+### D-142 — The cast words (2026-12-08)
+_2026-12-08 · Owner-approved (owner message, 2026-12-08) · Refines GAME-001 (fixed dedicated spell commands) · Preserves D-107, D-112, D-115_
+
+- **The cast words:** the words typed to cast the spells are **SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST**. Only these are required to cast.
+- **No confusion:** the word bank must have no overlaps that could cause confusion with them.
+
+
+### D-143 — Implementing D-142 (2026-12-08)
+_2026-12-08 · Implementation record under D-142 · Branch `dev/apprenticeship-prototype-20261119`_
+
+- **The table:** `CAST_WORDS`, `CAST_WORD_LIST`, `spellForCastWord` and `castLabel` in `src/gameplay/SpellManager.ts` map each spell to its cast word. Only Barrier changes: it is now cast by typing **BLOCK** (was its id, "barrier"). Typing "barrier" no longer casts.
+- **Internal ids unchanged:** saves, records, art, sounds and the spell itself (Arcane Shield, 2 layers for 7 s) are unaffected.
+- **Matching:**
+  - in the engine: the Enter handler, input validity and retargeting in `GameEngine` all match typed text against the cast words;
+  - in the older game's console: `TypingConsole` uses `spellForCastWord`.
+- **Word bank:**
+  - **Reservation:** `clashesWithCastWord` (`src/data/wordList.ts`) reserves the cast words. No falling word may equal one, start with one, or be the start of one.
+  - **Removed:** `bloc`, `block` and `blockade` were the only words in `src/data/words.json` that clashed (6,840 → 6,837 words).
+  - **Kept:** words that only share opening letters (blot, blow, blood) stay, as "slot" does beside SLOW.
+  - **Between cast words:** no cast word is the start of another. The word "barrier" is not in the file.
+- **Player-facing:**
+  - the spell's book name in `spells.json` is "Block", and its description says Block;
+  - the Codex spell cards and the apprenticeship spell card read "type “block”", the Academy menu "learn BLOCK", the shelf list and the cast callout "BLOCK";
+  - the Master of Wards' intro, the Codex rules and the Options cap list say Block.
+- **Saves:** run ruleset `run-11`, because saved runs replay keystrokes.
+- **Verification:** `tests/cast-words.test.ts` (5 tests). The spell test helpers now type each spell's cast word. Full suite passes.
+

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CAST_WORDS } from '../src/gameplay/SpellManager';
 import { BARRIER_TUNING, GameEngine, type EngineOptions } from '../src/core/GameEngine';
 import type { DifficultyConfig } from '../src/difficulty/DifficultyConfig';
 import { addCharge, emptyCharges, SPELL_CAP_CANDIDATES } from '../src/gameplay/SpellManager';
@@ -17,9 +18,10 @@ const fill = (e: GameEngine, n: number) => {
   for (let i = 0; i < 20_000 && e.state.words.length < n; i++) e.step();
   expect(e.state.words.length).toBeGreaterThanOrEqual(n);
 };
+/** Types a spell's cast word (D-143: e.g. "block" for Barrier) and presses Enter. */
 const cast = (e: GameEngine, spell: string) => {
   e.clearInput();
-  for (const c of spell) e.typeChar(c);
+  for (const c of spell in CAST_WORDS ? CAST_WORDS[spell as keyof typeof CAST_WORDS] : spell) e.typeChar(c);
   e.submit();
 };
 const pts = (e: GameEngine) => e.state.score - (e.stats().runePoints ?? 0);

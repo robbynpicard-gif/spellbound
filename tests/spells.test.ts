@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CAST_WORDS } from '../src/gameplay/SpellManager';
 import { FIELD } from '../src/core/GameConfig';
 import { FIRE_MIN_DEPTH, GameEngine, type EngineOptions } from '../src/core/GameEngine';
 import type { DifficultyConfig } from '../src/difficulty/DifficultyConfig';
@@ -63,11 +64,13 @@ function typeWord(engine: GameEngine, text: string): void {
 }
 
 /** Cast the way a player does: empty the console, type the spell's name, press Enter. */
+/** Types a spell's cast word (D-143: e.g. "block" for Barrier) and presses Enter. */
 function cast(engine: GameEngine, spell: string): void {
   engine.clearInput();
-  type(engine, spell);
+  type(engine, castWordOf(spell));
   engine.submit();
 }
+const castWordOf = (spell: string) => (spell in CAST_WORDS ? CAST_WORDS[spell as keyof typeof CAST_WORDS] : spell);
 
 describe('spell pool', () => {
   it('shares one pool of 8 charges across all spells, with no per-spell cap', () => {

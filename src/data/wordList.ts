@@ -1,4 +1,4 @@
-import { SPELL_IDS } from '../gameplay/SpellManager';
+import { CAST_WORD_LIST } from '../gameplay/SpellManager';
 import allWords from './words.json';
 
 /**
@@ -8,7 +8,7 @@ import allWords from './words.json';
  * books, films or games. Matching is always case-insensitive; words keep
  * their written case only for display (so names show as "Merlin").
  *
- * Cast words (the spell ids: slow, ice, barrier, shock, alter, fire, wind,
+ * Cast words (CAST_WORDS, D-143: slow, block, wind, fire, ice, shock, alter,
  * harvest) are reserved: a falling word may not equal a cast word, start
  * with one, or be the start of one, so typing a spell is never ambiguous.
  * The word file is kept clean of these (a test checks); the filter below
@@ -19,7 +19,7 @@ export const ALL_WORDS: readonly string[] = allWords;
 /** True if `word` clashes with a cast word (equal to one, starts with one, or is the start of one). */
 export function clashesWithCastWord(word: string): boolean {
   const w = word.toLowerCase();
-  return SPELL_IDS.some((cast) => w.startsWith(cast) || cast.startsWith(w));
+  return CAST_WORD_LIST.some((cast) => w.startsWith(cast) || cast.startsWith(w));
 }
 
 function buildPool(): string[] {

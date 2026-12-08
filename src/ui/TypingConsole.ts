@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { FONTS, PALETTE } from '../core/GameConfig';
-import { isSpellId, type SpellCharges } from '../gameplay/SpellManager';
+import { spellForCastWord, type SpellCharges } from '../gameplay/SpellManager';
 import { hex, SPELL_COLORS } from '../render/layout';
 import { SPELLS } from '../spells/SpellRegistry';
 
@@ -86,12 +86,14 @@ export class TypingConsole {
     if (completeWord) {
       this.hint.setText('↵ Enter').setColor(hex(PALETTE.rust));
       this.okText.setColor(hex(PALETTE.rust));
-    } else if (isSpellId(input)) {
-      const has = charges[input] > 0;
+    } else if (spellForCastWord(input)) {
+      // D-143: the typed cast word (e.g. "block") names the spell.
+      const spell = spellForCastWord(input)!;
+      const has = charges[spell] > 0;
       this.hint
-        .setText(has ? `↵ cast ${SPELLS[input].name}` : `no ${SPELLS[input].book} charges`)
-        .setColor(hex(has ? inkOf(SPELL_COLORS[input]) : PALETTE.crimson));
-      this.okText.setColor(hex(inkOf(SPELL_COLORS[input])));
+        .setText(has ? `↵ cast ${SPELLS[spell].name}` : `no ${SPELLS[spell].book} charges`)
+        .setColor(hex(has ? inkOf(SPELL_COLORS[spell]) : PALETTE.crimson));
+      this.okText.setColor(hex(inkOf(SPELL_COLORS[spell])));
     } else {
       this.hint.setText('');
       this.okText.setColor(hex(PALETTE.ink));
