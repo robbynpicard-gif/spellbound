@@ -71,6 +71,24 @@ export function pickScrollVariety(chances: ScrollVarietyChances, r: number): Scr
   return null;
 }
 
+/**
+ * D-159 (owner): in play, each variety appears at 80 % of the mode's spell-scroll rate,
+ * measured over all scrolls. Varieties only go on scrolls without a spell, so the chance
+ * per such scroll is share × p / (1 − p), where p is the spell-scroll chance.
+ */
+export const MODE_VARIETY_SHARE = 0.8;
+
+/**
+ * D-160: per-variety chances (on scrolls without a spell) that make each variety's share of all
+ * scrolls `share` × the spell-scroll chance `spellRate`. Capped so the varieties never take more
+ * than every spell-less scroll between them. No spells (p = 0) → no varieties; p = 1 → no room.
+ */
+export function varietyChancesFromSpellRate(spellRate: number, share: number): ScrollVarietyChances | null {
+  if (!(share > 0) || !(spellRate > 0) || spellRate >= 1) return null;
+  const each = Math.min(1 / SCROLL_VARIETY_ORDER.length, (share * spellRate) / (1 - spellRate));
+  return Object.fromEntries(SCROLL_VARIETY_ORDER.map((id) => [id, each]));
+}
+
 /** Share of the standard base value the scroll's next submission pays (1 for a standard scroll). */
 export const submissionShare = (word: Pick<WordState, 'variety'>): number =>
   word.variety ? SCROLL_VARIETIES[word.variety].baseShare : 1;

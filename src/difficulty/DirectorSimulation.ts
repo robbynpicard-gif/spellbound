@@ -176,9 +176,29 @@ export interface SimOptions {
   arcade?: ArcadeCurve;
   /** D-135: inspect the engine before the run starts (extra event listeners for reports). */
   onEngine?: (engine: GameEngine) => void;
+  /**
+   * D-160: false runs without Armored and Double-Point scrolls, so comparisons with
+   * profiles from before D-159 measure what they were written to measure.
+   */
+  varieties?: false;
 }
 
-export function simulate(o: SimOptions): RunReport {
+const noVarieties = (c: DifficultyConfig): DifficultyConfig => ({ ...c, scrollVarieties: null, scrollVarietyRate: null });
+
+/** D-160: the same options with every config's Armored and Double-Point scrolls switched off. */
+export function withoutVarieties(o: SimOptions): SimOptions {
+  const arcade = o.arcade;
+  return {
+    ...o,
+    ...(o.plan ? { plan: { ...o.plan, segments: o.plan.segments.map((s) => ({ ...s, config: noVarieties(s.config) })) } } : {}),
+    ...(o.config ? { config: noVarieties(o.config) } : {}),
+    ...(o.endless ? { endless: noVarieties(o.endless) } : {}),
+    ...(arcade ? { arcade: { ...arcade, config: (level: number) => noVarieties(arcade.config(level)) } } : {}),
+  };
+}
+
+export function simulate(options: SimOptions): RunReport {
+  const o = options.varieties === false ? withoutVarieties(options) : options;
   const config = o.plan ? o.plan.segments[0]!.config : o.config!;
   const engine = new GameEngine({ config, run: o.plan, seed: o.seed, words: o.words, hardcore: o.hardcore, experimentalScoring: true, pressureControl: o.pressureControl, initialSpells: o.initialSpells, arcade: o.arcade });
   o.onEngine?.(engine);

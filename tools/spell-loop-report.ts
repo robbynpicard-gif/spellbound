@@ -94,11 +94,11 @@ export function summarizeLoop(runs: RunReport[]): LoopSummary {
   };
 }
 
-export function runLoop(rules: Rules, trial: number, wpm: number, seed: number): RunReport {
+export function runLoop(rules: Rules, trial: number, wpm: number, seed: number, varieties?: false): RunReport {
   const spells = learnedSpells(trial);
   return simulate({
     plan: apprenticeshipRun(rules, trial, 'learn', { spells }), words: WORDS, seed, typist: { ...typistAt(wpm), casts: true, seeks: true },
-    initialSpells: startingBank(TRIALS[trial - 1]!, spells), maxSeconds: 1500, sampleEvery: 0.5,
+    initialSpells: startingBank(TRIALS[trial - 1]!, spells), maxSeconds: 1500, sampleEvery: 0.5, varieties,
   });
 }
 

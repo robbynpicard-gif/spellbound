@@ -58,7 +58,7 @@ describe('Unified Academy (D-127/D-128)', () => {
       const stat = (rules: 'normal' | 'hardcore' | 'academy-d128') => {
         const sp: number[] = [], fall: number[] = [], len: number[] = [];
         for (const seed of [11, 22]) {
-          const r = simulate({ plan: apprenticeshipRun(rules, trial), words: WORDS, seed, typist, hardcore: rules === 'hardcore', pressureControl: false, maxSeconds: 600 });
+          const r = simulate({ varieties: false /* D-160: pace comparison predates varieties */, plan: apprenticeshipRun(rules, trial), words: WORDS, seed, typist, hardcore: rules === 'hardcore', pressureControl: false, maxSeconds: 600 });
           sp.push(r.spawns.length / (r.seconds / 60));
           fall.push(mean(r.spawns.map((s) => s.fallSeconds)));
           len.push(mean(r.spawns.map((s) => s.length)));
@@ -177,6 +177,6 @@ describe('Casual Arcade universal curve (D-127/D-128; now The Hundred Levels, D-
   it('Casual uses the curve; Ranked keeps its prototype profile', () => {
     expect(app).toMatch(/arcadeCurve\(spells\)/);
     expect(app).toMatch(/apprenticeshipEndless\('hardcore', 9, spells\)/);
-    expect(app).toMatch(/'arcade:ranked:prototype'/);
+    expect(app).toMatch(/'arcade:ranked:prototype-2'/); // D-160: new table once varieties arrived
   });
 });

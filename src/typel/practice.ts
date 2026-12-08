@@ -8,7 +8,7 @@ import { FIELD } from '../core/GameConfig';
 import type { DifficultyConfig } from '../difficulty/DifficultyConfig';
 import { SPELL_DROP_CHANCE } from '../difficulty/Stages';
 import type { SpellCharges, SpellId } from '../gameplay/SpellManager';
-import { SCROLL_VARIETY_ORDER, type ScrollVarietyId } from '../gameplay/ScrollVariety';
+import { MODE_VARIETY_SHARE, SCROLL_VARIETY_ORDER, varietyChancesFromSpellRate, type ScrollVarietyId } from '../gameplay/ScrollVariety';
 import { sandboxConfig, SPELL_ORDER } from './apprenticeship';
 
 // ───────────────────────── Sandbox ─────────────────────────
@@ -44,7 +44,7 @@ export const SANDBOX_LIMITS = {
   spawnMs: { min: 300, max: 4000, step: 100 },
   fallSeconds: { min: 3, max: 20, step: 1 },
   maxActive: { min: 1, max: 16, step: 1 },
-  variety: { min: 0, max: 100, step: 5 },
+  variety: { min: 0, max: 100, step: 1 },
 } as const;
 
 /** Word-length profiles (relative weights by letters). Short follows D-123's early vocabulary. */
@@ -60,6 +60,14 @@ export const SANDBOX_LIMITED_CHARGES = 3;
 /** With escalation on: every `perWords` captures, scrolls fall and arrive this much faster. */
 export const SANDBOX_ESCALATION = { perWords: 10, speed: 0.04, spawn: 0.05 } as const;
 
+/**
+ * D-160: the Sandbox starts each variety where the modes have it: 80 % of the spell-scroll
+ * rate (the Sandbox's own spell drops, 14.4 %), as a whole percent: 13 % each.
+ */
+export const SANDBOX_DEFAULT_VARIETIES: Readonly<Record<ScrollVarietyId, number>> = Object.fromEntries(
+  SCROLL_VARIETY_ORDER.map((id) => [id, Math.round((varietyChancesFromSpellRate(SPELL_DROP_CHANCE, MODE_VARIETY_SHARE)?.[id] ?? 0) * 100)]),
+) as Record<ScrollVarietyId, number>;
+
 export function defaultSandboxSettings(): SandboxSettings {
   return {
     spawnMs: 1600,
@@ -71,7 +79,7 @@ export function defaultSandboxSettings(): SandboxSettings {
     drops: false,
     scoring: true,
     seed: null,
-    varieties: { armored: 0, double: 0 },
+    varieties: { ...SANDBOX_DEFAULT_VARIETIES },
   };
 }
 

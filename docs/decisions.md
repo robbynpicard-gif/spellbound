@@ -2563,3 +2563,33 @@ _2026-12-08 · **Owner decision** ("The audio for the spells is great, I would l
 - The pad loses its sub-octave and plays on alternate bars at about half the level; breaths of air half as often.
 - The tune and lute lead again: melody 0.5, calm play back to eighth-note lute; calm tempo 44 → 50 BPM, menu 54 → 58.
 - Measured (same script): calm movement 7.4 dB (D-150: 5.9; D-092: 7.6), melody-band share 13 % (D-150: 10.9 %), lowest low-end share of the three versions, same level (−38.0 dB).
+
+### D-159 — Armored and Double-Point scrolls in every mode, each at 80 % of the spell-scroll rate (2026-12-08)
+_2026-12-08 · **Owner decision** ("let's make each of the scroll types spawn rate slightly lower than the spell scroll spawn rate", with answers to two clarifying questions: every mode; 80 %) · Supersedes D-156's "not in the Academy, Casual Arcade or Ranked Arcade by default" · Values Experimental_
+
+- Each variety, Armored and Double-Point, spawns at **80 % of the spell-scroll rate** of the mode it is in.
+- **Every mode:** the Academy (with its Endless), Casual Arcade, Ranked Arcade and the Sandbox's starting values.
+- **Not in Arcane Trials:** D-156 left their placement to playtesting. **Not in the Opening:** it has no spell scrolls, so 80 % of none.
+- D-156's other rules are unchanged: non-spell scrolls only, no compound varieties, scoring, spell interactions.
+
+### D-160 — Implementing D-159 (2026-12-08)
+_2026-12-08 · Implementation record under D-159 · Branch `dev/apprenticeship-prototype-20261119`_
+
+- **Rate:** `MODE_VARIETY_SHARE = 0.8`, measured over all scrolls. Varieties go only on scrolls without a spell, so each variety's chance on such a scroll is `0.8 p / (1 − p)` (`varietyChancesFromSpellRate`).
+  - `p` is the config's spell-scroll chance. The Academy's momentary rises (pre-surge, depletion, the stage guarantee) don't feed it, so around a surge varieties are a little rarer relative to spells.
+  - The two are capped at 50 % each of spell-less scrolls.
+  - Examples: Academy p 0.2662 → 29 % of spell-less scrolls each, 21.3 % of all scrolls; Casual Arcade level 1 p 0.1936 → 19.2 % each (15.5 % of all); Ranked p 0.144 → 13.5 % each (11.5 % of all).
+- **Where:** `DifficultyConfig.scrollVarietyRate`, set in `withDirector` (Academy, Endless, Ranked Arcade) and `arcadeLevelConfig` (Casual Arcade), and cleared (`null`) in `arcaneTrialConfig`. Explicit `scrollVarieties` (the Sandbox) win.
+- **Sandbox:** sliders now move in 1 % steps. Both start at 13 %: 80 % of its 14.4 % spell rate, by the same rule (`SANDBOX_DEFAULT_VARIETIES`).
+- **Saves and records:** ruleset `run-15`; Casual records `arcade:casual:fifty-5`. Ranked records move to `arcade:ranked:prototype-2`, its first new table, because Ranked's play changed.
+- **Codex:** "Armored and Double-Point scrolls" now says where they appear.
+- **Simulation:** `SimOptions.varieties: false` (`withoutVarieties`) switches them off. The D-127, D-134 and D-138 comparison tests use it, because their profiles predate varieties.
+- **Measured impact** (seeded simulation; casting, seeking typist; without → with varieties):
+  - **Academy (3 seeds each):** every run still cleared, but breaches rose and scores fell, because each breach costs the combo (D-152).
+    - Exam 3 at 70 WPM: breaches 6.0 → 11.7, score 213k → 101k.
+    - Exam 5 at 90 WPM: breaches 0.3 → 5.7, score 340k → 212k.
+    - Exam 9 at 120 WPM: breaches 0.3 → 2.0, score 582k → 409k.
+    - Runs took about 0.6–0.8 min longer.
+  - **Casual Arcade (2 seeds, 40 min cap), mean level reached:** 70 WPM 22 → 15.5; 90 WPM 31 → 22.5; 120 WPM 44.5 → 36.5.
+  - Armored scrolls add typing; Double-Point does not make up for the lost combos. Not retuned (Q-46, Q-47).
+- **Verification:** `tests/scroll-varieties.test.ts` (21 tests): where the rate applies, the formula and its cap, and about 80 % of the spell count over 20 simulated minutes; full suite.

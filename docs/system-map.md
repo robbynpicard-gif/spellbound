@@ -246,13 +246,14 @@ by anything.
 
 Ruleset `run-13`; Casual records `arcade:casual:fifty-3` (since moved on by D-154: `run-14`, `fifty-4`).
 
-## Scroll varieties: Armored and Double-Point (D-156)
-**Implemented (D-157); Verified by tests; values Approved (D-156); spell-versus-armor Experimental (Q-47); Sandbox only.**
+## Scroll varieties: Armored and Double-Point (D-156, D-159)
+**Implemented (D-157, D-160); Verified by tests; values Approved (D-156); rate 80 % of the spell rate (D-159, Experimental); spell-versus-armor Experimental (Q-47). In the Academy, Endless, both Arcades and the Sandbox; not the Opening or Arcane Trials.**
 
 | Part | Code | Tests |
 |---|---|---|
 | Variety table, draw, validation | `src/gameplay/ScrollVariety.ts`; `DifficultyConfig.scrollVarieties` | `tests/scroll-varieties.test.ts` |
 | Spawn (non-spell scrolls, own random stream) | `GameEngine.spawn`, `drawVariety`, `varietyRng` | same |
+| Rate from the spell rate (D-160) | `varietyChancesFromSpellRate`, `MODE_VARIETY_SHARE`; `scrollVarietyRate` in `withDirector`, `arcadeLevelConfig`; `null` in `arcaneTrialConfig`; `SANDBOX_DEFAULT_VARIETIES` | same |
 | Armor break and per-submission base | `GameEngine.complete`, `basePoints`; event `armorBroken`; `state.armorBroken` | same |
 | Shock / Harvest pay what is left | `GameEngine.remainingBase` | same |
 | Sandbox chances and isolation | `src/typel/practice.ts` (`varieties`, `cleanVarieties`), `src/typel/app.ts` (`sandboxPanel`) | same |

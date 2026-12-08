@@ -51,6 +51,12 @@ export interface DifficultyConfig {
    */
   scrollVarieties?: ScrollVarietyChances | null;
   /**
+   * D-160: when `scrollVarieties` is absent, each variety's share of all scrolls as a
+   * fraction of this config's `spellDropChance` (0.8 in the Academy, Endless and both
+   * Arcades, D-159). The moment-to-moment Academy rises (pre-surge, guarantee) don't feed it.
+   */
+  scrollVarietyRate?: number | null;
+  /**
    * D-135: which spell a scroll carries, as relative weights (only spells in
    * `availableSpells` count). Absent = the registry's weights. Arcade sets it.
    */
@@ -198,6 +204,8 @@ export function validateLevels(data: unknown): DifficultyConfig[] {
     if (!isNum(raw.spellDropChance) || raw.spellDropChance < 0 || raw.spellDropChance > 1)
       fail('spellDropChance must be between 0 and 1');
     for (const problem of scrollVarietyProblems(raw.scrollVarieties)) fail(problem);
+    if (raw.scrollVarietyRate !== undefined && raw.scrollVarietyRate !== null && (!isNum(raw.scrollVarietyRate) || raw.scrollVarietyRate < 0 || raw.scrollVarietyRate > 1))
+      fail('scrollVarietyRate must be between 0 and 1');
     if (raw.spellDropWeights !== undefined && raw.spellDropWeights !== null) {
       const w = raw.spellDropWeights as Record<string, unknown>;
       if (typeof w !== 'object') fail('spellDropWeights must be an object');

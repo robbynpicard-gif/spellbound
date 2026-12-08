@@ -22,6 +22,7 @@ const COUNTS = { 2: 40, 3: 80, 4: 120, 5: 150, 6: 150, 7: 120, 8: 90, 9: 60, 10:
 const academy = (rules: Rules, exam: number, wpm: number, seed: number, casts = true, seeks = casts): RunReport => {
   const spells = learnedSpells(exam);
   return simulate({
+    varieties: false, // D-160: these D-136/D-138 comparisons predate Armored and Double-Point scrolls
     plan: apprenticeshipRun(rules, exam, 'learn', { spells }), words: WORDS, seed, typist: { ...typistAt(wpm), casts, seeks },
     initialSpells: startingBank(TRIALS[exam - 1]!, spells), maxSeconds: 1500, sampleEvery: 0.5,
   });
@@ -236,7 +237,7 @@ describe('D-138 Priority 2: Arcade engages from the opening minutes', () => {
   it('the opening five minutes bring more captures, a sooner Combo and spells actually cast (seeded simulation)', () => {
     const run = (t: typeof ARCADE_TUNING, seed: number) => {
       const curve = arcadeCurve([...SPELL_ORDER], t);
-      return simulate({ config: curve.config(1), arcade: curve, words: WORDS, seed, typist: { ...typistAt(90), casts: true, seeks: true }, maxSeconds: 300, sampleEvery: 1 });
+      return simulate({ varieties: false /* D-160 */, config: curve.config(1), arcade: curve, words: WORDS, seed, typist: { ...typistAt(90), casts: true, seeks: true }, maxSeconds: 300, sampleEvery: 1 });
     };
     const [b, a] = [ARCADE_D136_TUNING, ARCADE_TUNING].map((t) => [11, 22].map((seed) => run(t, seed)));
     expect(mean(a!.map((r) => r.captured))).toBeGreaterThan(mean(b!.map((r) => r.captured)) * 1.15);

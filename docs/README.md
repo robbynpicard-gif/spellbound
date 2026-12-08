@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-158
+Decision log current through: D-160
 
 ## Current state (2026-12-07)
 
@@ -75,10 +75,13 @@ Decision log current through: D-158
   its shelf and carries its cast word, lettered into the owner's Flow art
   (SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST). Counts sit on the
   rolled ends. Rendering only.
-- **Armored and Double-Point scrolls (D-156, D-157; 2026-12-08):** two
-  non-spell scroll varieties, in the Sandbox only for now. Armored takes two
-  correct submissions (75 % of the base each); Double-Point pays 200 %.
-  How Fire, Shock and Harvest should treat armor is open (Q-47).
+- **Armored and Double-Point scrolls (D-156, D-157, D-159, D-160; 2026-12-08):**
+  two non-spell scroll varieties. Armored takes two correct submissions
+  (75 % of the base each); Double-Point pays 200 %. Since D-159 each appears
+  at 80 % of the spell-scroll rate in the Academy, Endless and both Arcades
+  (not the Opening or Arcane Trials); the Sandbox has a slider for each.
+  They make play harder in simulation. How Fire, Shock and Harvest should
+  treat armor is open (Q-47).
 - **Cleaner typing, livelier music (D-158; 2026-12-08):** the keystroke is
   the recorded click over a light, keyboard-pitched tock with a faint
   in-key glint (no more clunk); the music is less droney, with the tune and
