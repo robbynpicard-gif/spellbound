@@ -2546,3 +2546,20 @@ _2026-12-08 · Implementation record under D-156 · Branch `dev/apprenticeship-p
   - **Reduced motion:** quick fades.
 - **Player text:** Codex rules "Scroll varieties (Sandbox only, for now)".
 - **Verification:** `tests/scroll-varieties.test.ts` (19 tests: values, the draw, validation, spell-only exclusion, independent chances and isolation, unchanged sky, off by default, the break, the 150 % capture with Combo and Rush, targeting after the break, wrong Enter, misses intact and broken, Double-Point scoring, Fire, Shock, Harvest, Alter, Slow/Ice/Wind/Block, replay, Sandbox controls); full suite.
+
+### D-158 — Cleaner keystroke with character; the soundtrack less ambient and droney (2026-12-08)
+_2026-12-08 · **Owner decision** ("The audio for the spells is great, I would like to clean up the typing sound, it is all kinda clunky at the same time and lacks character. For our soundtrack, I would say it need[s] to be less ambient/droney.") · Implementation: `src/typel/audio.ts` (`key`, `capture` body, `Music`), `src/typel/app.ts` (Backspace) · Verification: `npm run check`; headless-Chrome recordings, old vs new, measured; not listened to by Claude · Deployment: not deployed_
+
+**Spells:** the owner approved the D-155 spell audio; unchanged.
+
+**Keystroke** (Proposed values):
+- **Clunk removed:** the 150 → 62 Hz sliding thump and the noise knock that fired with every key are gone. Measured on a 120-WPM sentence: energy below 200 Hz fell from 82 % to about 25 %.
+- **The recorded click leads** (D-144; `SAMPLE_MIX.click` 0.7), over a light wooden **tock pitched by the key's place** on a QWERTY keyboard (left lower, right higher, top row brighter), plus a faint **glint in D major pentatonic** mapped across the keyboard, so a typed word makes a tiny melody in the music's key. Space and punctuation have no glint. Loudness 2.6 dB below the old key (−25.0 vs −22.5 LUFS), peaks −8 dBFS.
+- **Capture:** a lighter body (thump 0.5 → 0.26, knock 0.3 → 0.14), so it doesn't stack a second clunk on the last key.
+- **Backspace:** Read & Type and Free Type now use the play scene's Backspace (`erase`), closing audit finding F7.
+
+**Soundtrack** (pulls back D-150; its echoes, glinting bells and danger dynamics stay):
+- Hall 7.5 → 5 s, hall send 0.55 → 0.4, echo send 0.46 → 0.36, echo feedback 0.62 → 0.55, dry 0.72 → 0.86.
+- The pad loses its sub-octave and plays on alternate bars at about half the level; breaths of air half as often.
+- The tune and lute lead again: melody 0.5, calm play back to eighth-note lute; calm tempo 44 → 50 BPM, menu 54 → 58.
+- Measured (same script): calm movement 7.4 dB (D-150: 5.9; D-092: 7.6), melody-band share 13 % (D-150: 10.9 %), lowest low-end share of the three versions, same level (−38.0 dB).

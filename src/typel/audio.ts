@@ -46,12 +46,28 @@ const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const CLICK_FILES = 'abcdefghijklmnop'.split('').map((l) => `assets/typel/audio/typing/AUD-TYP-001_click_v01_${l}.wav`);
 const RING_FILE = 'assets/typel/audio/score/AUD-SCR-003_milestone-ring_v01.wav';
 /** Playback levels of the recorded layers. Proposed; tune by ear here only. */
-export const SAMPLE_MIX = { click: 0.34, captureClick: 0.2, ring: 0.55 } as const;
+export const SAMPLE_MIX = { click: 0.7, captureClick: 0.2, ring: 0.55 } as const;
 
 type Mood = 'silent' | 'menu' | 'play' | 'boss';
 /** Spells whose effect lasts, and so have an atmosphere in the music (D-155). */
 export type AuraSpell = 'slow' | 'ice' | 'barrier';
 const MOTIF_ORDER = Object.keys(SPELL_SIGNATURES) as SpellId[];
+
+/**
+ * D-158 keystroke character: where a key sits on a QWERTY keyboard. Column 0–9
+ * left to right; row 0 top, 1 home, 2 bottom. Space and others have no place.
+ */
+const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+function keyPlace(char: string): { col: number; row: number } | null {
+  const c = char.toLowerCase();
+  for (let row = 0; row < KEY_ROWS.length; row++) {
+    const col = KEY_ROWS[row]!.indexOf(c);
+    if (col >= 0) return { col: col + row * 0.5, row };
+  }
+  return null;
+}
+/** D major pentatonic over two octaves, so typing glints in the music's key (D). */
+const KEY_TINK = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 /** Octave each master's voice sits in, relative to the tonic, and its loudness (D-155). */
 const VOICE_OCTAVE: Record<MotifVoice, number> = { clockBell: 12, bowl: -12, flute: 12, brass: -12, glass: 0, storm: 0, quill: 12, lute: 0 };
 const VOICE_PEAK: Record<MotifVoice, number> = { clockBell: 0.03, bowl: 0.05, flute: 0.06, brass: 0.05, glass: 0.06, storm: 0.035, quill: 0.07, lute: 0.1 };
@@ -59,8 +75,9 @@ const VOICE_PEAK: Record<MotifVoice, number> = { clockBell: 0.03, bowl: 0.05, fl
 type Note = [step: number, semis: number, length: number];
 
 /*
- * D-092 music, made bigger, more echoing, more mysterious and more ambient by
- * D-150: the same original tunes and the same danger-driven dynamics, now
+ * D-092 music, made bigger and more echoing by D-150, then pulled back from
+ * ambient drone by D-158 (shorter hall, tune and lute forward, a lighter pad on
+ * alternate bars, livelier tempo). D-150 described it as: the same original tunes and the same danger-driven dynamics, now
  * floating in a vast blooming hall with long ping-pong echoes, over a slowly
  * breathing open-fifth pad, with faint bells glinting in the dark and the odd
  * breath of air through the room. Calm play is slow and spacious; danger
@@ -141,14 +158,14 @@ class Music {
     const out = this.a.bus('music');
     const input = ctx.createGain();
     // A little make-up gain: the bigger room shouldn't make the music quieter.
-    input.gain.value = 1.3;
+    input.gain.value = 1.12;
     // Less of the close, dry sound: the room carries the music.
     const dry = ctx.createGain();
-    dry.gain.value = 0.72;
+    dry.gain.value = 0.86; // D-158: closer and clearer than D-150's 0.72
     input.connect(dry).connect(out);
     // Ping-pong echo: left, right, left… each repeat darker and further away.
     this.echoSend = ctx.createGain();
-    this.echoSend.gain.value = 0.46;
+    this.echoSend.gain.value = 0.36;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
     hp.frequency.value = 320;
@@ -157,7 +174,7 @@ class Music {
     dl.delayTime.value = dr.delayTime.value = 0.68;
     const fbL = ctx.createGain();
     const fbR = ctx.createGain();
-    fbL.gain.value = fbR.gain.value = 0.62;
+    fbL.gain.value = fbR.gain.value = 0.55;
     const dark = ctx.createBiquadFilter();
     dark.type = 'lowpass';
     dark.frequency.value = 2000;
@@ -175,7 +192,7 @@ class Music {
     // A vast hall: 7.5 s, a 70 ms pre-delay, and a tail that blooms in over
     // a quarter second before it fades, so every note swells into the room.
     const hall = ctx.createConvolver();
-    const len = Math.floor(ctx.sampleRate * 7.5);
+    const len = Math.floor(ctx.sampleRate * 5); // D-158: 5 s (D-150 had 7.5 s)
     const ir = ctx.createBuffer(2, len, ctx.sampleRate);
     const pre = Math.floor(ctx.sampleRate * 0.07);
     const bloom = ctx.sampleRate * 0.25;
@@ -185,7 +202,7 @@ class Music {
     }
     hall.buffer = ir;
     const hallSend = ctx.createGain();
-    hallSend.gain.value = 0.55;
+    hallSend.gain.value = 0.4;
     const hallTone = ctx.createBiquadFilter();
     hallTone.type = 'lowpass';
     hallTone.frequency.value = 2800;
@@ -234,18 +251,19 @@ class Music {
   }
 
   private targets(): Record<string, number> {
-    if (this.mood === 'menu') return { lute: 0.5, bass: 0.42, melody: 0.4, viol: 0.3, pad: 0.6, air: 0.55, aura: 0, motif: 0.85, shimmer: 0, drums: 0, reed: 0, tremolo: 0 };
+    if (this.mood === 'menu') return { lute: 0.6, bass: 0.45, melody: 0.5, viol: 0.3, pad: 0.35, air: 0.5, aura: 0, motif: 0.85, shimmer: 0, drums: 0, reed: 0, tremolo: 0 };
     const st = this.stress;
     const s = this.surge;
     return {
-      lute: 0.5 + st * 0.15,
+      lute: 0.6 + st * 0.1,
       bass: 0.5,
-      // The tune floats further back while calm and comes forward under pressure.
-      melody: 0.38 + st * 0.17,
+      // D-158: the tune leads again (D-150 had pushed it back to 0.38).
+      melody: 0.5 + st * 0.08,
       viol: 0.26 + st * 0.2,
       // D-150 ambience: the breathing pad thins and the glinting bells fade as danger
       // rises; Arcane Rush lights the bells up again.
-      pad: 0.62 - st * 0.27 + (this.mood === 'boss' ? 0.1 : 0),
+      // D-158: the pad is a soft cushion now, not a drone.
+      pad: 0.38 - st * 0.2 + (this.mood === 'boss' ? 0.08 : 0),
       air: Math.max(0, 0.55 - st * 0.6) + s * 0.4,
       // D-155: spell atmospheres stay audible; the master's motif lives in calm bars.
       aura: 0.9,
@@ -274,7 +292,8 @@ class Music {
     for (const [k, v] of Object.entries(targets)) this.layer(k).gain.setTargetAtTime(v, now, 0.6);
     // Relaxed while things go well; faster only as the danger climbs.
     // D-150: calmer and more spacious at rest; danger still drives it up to ~90.
-    const base = this.mood === 'menu' ? 54 : this.mood === 'boss' ? 52 + this.stress * 40 : 44 + this.stress * 46 + this.surge * 3;
+    // D-158: livelier rest than D-150 (44/54); danger still drives it to ~90.
+    const base = this.mood === 'menu' ? 58 : this.mood === 'boss' ? 54 + this.stress * 38 : 50 + this.stress * 40 + this.surge * 3;
     // D-155: time thickens under Slow; the Chronomancer's runs rest a little slower.
     const goal = this.mood === 'menu' ? base : base * (this.aura.slow > 0 ? 0.85 : 1) * (this.theme === 'slow' ? 0.94 : 1);
     while (this.nextTime < now + 0.15) {
@@ -283,7 +302,7 @@ class Music {
         // Echo repeats land in time: a dotted eighth (or an eighth in the menu air).
         const d = this.s16() * (this.mood === 'menu' ? 2 : 3);
         for (const dl of this.delays) dl.delayTime.setTargetAtTime(d, this.nextTime, 0.4);
-        this.echoSend.gain.setTargetAtTime(0.46 - this.stress * 0.18 + this.surge * 0.14, this.nextTime, 0.8);
+        this.echoSend.gain.setTargetAtTime(0.36 - this.stress * 0.14 + this.surge * 0.14, this.nextTime, 0.8);
       }
       this.bar(this.step, this.nextTime, targets);
       this.nextTime += this.s16();
@@ -363,10 +382,12 @@ class Music {
 
     // D-150 ambience. A slowly breathing pad: open fifth and ninth under the chord,
     // each bar's pad overlapping the next so it never stops.
-    if (pos === 0 && on.pad! > 0.01) {
+    // D-158: on alternate bars only, so the pad breathes instead of droning.
+    if (pos === 0 && on.pad! > 0.01 && Math.floor(n / 12) % 2 === 0) {
       const root = tonic - 12 + mod12(chord[0]!);
       const tint = this.theme === 'fire' ? 560 : this.theme === 'ice' ? 1100 : 760;
-      a.ambientPad([midi(root - 12), midi(root - 5), midi(root), midi(root + 14)], t, s16 * 12 * 1.7, 0.13, this.layer('pad'), boss || darken ? 520 : tint);
+      // D-158: no sub-octave drone; a lighter chord, so the pad cushions instead of humming.
+      a.ambientPad([midi(root - 5), midi(root), midi(root + 14)], t, s16 * 12 * 1.6, 0.07, this.layer('pad'), boss || darken ? 520 : tint);
     }
     // Faint bells glinting high up in the hall, at random places in the bar.
     if (pos === 0) {
@@ -385,7 +406,7 @@ class Music {
     }
     // Now and then, a slow breath of air moves through the room.
     // The Master of Winds' runs breathe twice as often (D-155).
-    const breathEvery = this.theme === 'wind' && !menu ? 2 : 4;
+    const breathEvery = this.theme === 'wind' && !menu ? 4 : 8; // D-158: half as often
     if (pos === 0 && on.air! > 0.01 && Math.floor(n / 12) % breathEvery === breathEvery / 2) a.breath(t, s16 * 12, 0.03, this.layer('air'));
 
     if (!menu) this.spellMusic(n, pos, t, s16, tonic);
@@ -400,7 +421,7 @@ class Music {
     const busy = !menu && st > 0.68;
     // D-150: while calm the lute plucks only on the beats and lets each note ring
     // into the hall; eighths return as pressure builds, sixteenths when it's hairy.
-    const sparse = menu || st < 0.3;
+    const sparse = menu; // D-158: calm play keeps its eighth-note lute again
     if (busy || (sparse ? pos % 4 === 0 : pos % 2 === 0)) {
       const note = busy ? arp[pos % 6]! : arp[pos / 2]!;
       a.lute(midi(note), t, pos === 0 ? 0.11 : 0.08, this.layer('lute', -0.45), busy ? 0.7 : sparse ? 2.4 : 1.4);
@@ -1157,25 +1178,37 @@ export class TypeLAudio {
   // ───────────── typing ─────────────
 
   /**
-   * One keystroke: the synthesized wooden thunk and knock (the body) merged
-   * with a recorded clicky typebar strike from the owner's clips (D-144), plus
-   * a fainter brass shimmer. Without the recordings, the synthesized tick plays.
+   * One keystroke (D-158). The recorded clicky strike from the owner's clips
+   * is the voice of the key (D-144). Under it, a light wooden tock pitched by
+   * where the key sits (left lower, right higher, top row brighter), and a
+   * faint glint in D major pentatonic mapped across the keyboard, so typing a
+   * word makes a tiny melody in the music's key. No sliding low thump: that
+   * was the clunk.
    */
   key(char: string): void {
     if (!this.ok) return;
     const t = this.now;
     const out = this.bus('sfx');
-    const v = 1 + ((char.charCodeAt(0) % 7) - 3) * 0.018 + (Math.random() - 0.5) * 0.02;
-    // A quick double strike sounds thinner, like a real machine.
+    const place = keyPlace(char);
+    // A quick double strike sounds lighter, like a real machine.
     const quick = t - this.lastKey < 0.07 ? 0.85 : 1;
     this.lastKey = t;
-    this.osc('sine', 150 * v, t, 0.07, 0.42 * quick, out, 62);
-    this.noiseHit(t, 0.035, 'bandpass', 620 * v, 1.3, 0.32 * quick, out);
+    const col = place?.col ?? 4.5;
+    const row = place?.row ?? 1;
+    const jitter = 1 + (Math.random() - 0.5) * 0.02;
+    // The tock: short and light, its pitch telling you where on the keyboard you are.
+    const tock = (175 + col * 11 + (1 - row) * 18) * jitter;
+    this.osc('triangle', tock, t, 0.028, 0.2 * quick, out);
     const click = this.nextClick();
-    if (click) this.playBuffer(click, t, SAMPLE_MIX.click * quick, v * (1 + (Math.random() - 0.5) * 0.03), out);
-    else this.noiseHit(t + 0.004, 0.008, 'highpass', 2600, 0.8, 0.12, out);
-    const shimmer = click ? 0.6 : 1;
-    [1, 2.32, 3.81].forEach((r, i) => this.osc('sine', 1480 * v * r, t + 0.006, 0.16 / (i + 1), (0.022 * shimmer) / (i + 1), out));
+    if (click) this.playBuffer(click, t, SAMPLE_MIX.click * quick, (0.97 + col * 0.006) * jitter, out);
+    else this.noiseHit(t + 0.003, 0.008, 'highpass', 2600, 0.8, 0.14, out);
+    // The glint: only for letters (Space and punctuation stay plain).
+    if (place) {
+      const step = Math.min(KEY_TINK.length - 1, Math.round(col) + (row === 0 ? 1 : row === 2 ? -1 : 0));
+      const f = midi(74 + KEY_TINK[Math.max(0, step)]!);
+      this.osc('sine', f, t + 0.012, 0.11, 0.026 * quick, out);
+      this.osc('sine', f * 3, t + 0.012, 0.035, 0.005 * quick, out);
+    }
   }
 
   /**
@@ -1211,8 +1244,9 @@ export class TypeLAudio {
     if (!this.ok) return;
     const t = this.now;
     const out = this.bus('sfx');
-    this.osc('sine', 120, t, 0.09, 0.5, out, 55);
-    this.noiseHit(t, 0.05, 'bandpass', 900, 1.1, 0.3, out);
+    // D-158: a lighter body, so a capture doesn't pile a second clunk onto the last key.
+    this.osc('sine', 130, t, 0.07, 0.26, out, 70);
+    this.noiseHit(t, 0.04, 'bandpass', 900, 1.1, 0.14, out);
     // The same machine as the keys: a recorded strike, slowed for weight (D-144); else three ticks.
     const click = this.nextClick();
     if (click) this.playBuffer(click, t + 0.03, SAMPLE_MIX.captureClick, 0.8, out);

@@ -336,7 +336,7 @@ export class TypeLApp {
         }
         lastWasWordChar = wordChar;
       } else if (e.inputType.startsWith('delete')) {
-        sound.backspace();
+        sound.erase(1); // D-158: the same Backspace as in play
       }
     });
     area.addEventListener('input', () => ((this.freeText = area.value), paint()));
@@ -970,7 +970,7 @@ export class TypeLApp {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Backspace') {
         e.preventDefault();
-        if (typed.length) (typed = typed.slice(0, -1)), sound.backspace();
+        if (typed.length) (typed = typed.slice(0, -1)), sound.erase(1);
         return paint();
       }
       if (e.key.length !== 1) return;

@@ -47,6 +47,8 @@ _Version 2.1 · 2026-12-08 (v2 2026-11-22) · reconciled with the Production Bib
 - **Same dynamics:** danger still raises the tempo (up to ~90), and brings eighth- then sixteenth-note lute, hand drum, tambourine, crumhorn and trembling viols; the pad thins and the bells fade as danger rises; Arcane Rush brings the harp and lights the bells up again.
 - **Level:** matched to the old music (calm −38.2 vs −38.0 dB in the same test), with sound in 99 % of moments (was 91 %).
 
+**Pulled back by D-158 (owner: "less ambient/droney"):** hall 5 s, less echo and hall, pad on alternate bars without the sub-octave, tune and eighth-note lute leading again, calm tempo 50 (menu 58). The echoes, glinting bells and danger dynamics stay.
+
 This is the implemented baseline for AUDIO-EXP-001 (AUD-002). The owner's instruction keeps the danger-driven dynamics; AUD-001's performance-responsive layers remain to be designed through the experiment.
 
 **D-092 (SUPERSEDED by AUD-001 for direction; it superseded D-086's orchestral scherzo/galop and the D-041 D-minor score):**
@@ -122,7 +124,9 @@ Rule: **the mechanical transient comes first and is felt; the magic follows as a
 - `wrongEntry`: a crumpled sheet and a low thud.
 - `capture`: carriage ka-chunk, a quick upward "zip", and a glockenspiel note that **climbs the D major scale with the Combo** (wraps after two octaves); louder when perfect; extra sparkles during Arcane Rush.
 
-**IMPLEMENTED since D-144 (owner-approved):** the keystroke merges the synthesized thump and knock (the low body) with a recorded **clicky typebar strike** from the owner's clips (16 variations, high-passed so they only add the top), and a quieter brass shimmer. Captures add the same click slowed to 0.8×. The owner accepted the clips' bright, clicky character, so the D-045 "never shrill" rule is read as: keep the body warm and the click tasteful, not as "no click".
+**IMPLEMENTED since D-158 (owner: "clean up the typing sound… clunky… lacks character"):** the recorded click leads, over a light wooden tock pitched by the key's place on the keyboard and a faint D-major-pentatonic glint mapped across it, so words make tiny melodies in the music's key. The sliding low thump and noise knock are gone; Backspace is the same in every mode.
+
+**Previously (D-144):** the keystroke merged the synthesized thump and knock (the low body) with a recorded **clicky typebar strike** from the owner's clips (16 variations, high-passed so they only add the top), and a quieter brass shimmer. Captures add the same click slowed to 0.8×. The owner accepted the clips' bright, clicky character, so the D-045 "never shrill" rule is read as: keep the body warm and the click tasteful, not as "no click".
 
 **Rare high ring (D-144):** the bell from the owner's clip rings only when the run score passes a significant milestone (25k, 50k, 100k, 250k, 500k, 1M…). It is reserved: never reuse it for routine feedback.
 
@@ -254,6 +258,7 @@ When things collide, the more important sound must stay clear (proposed order; t
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-21 | `docs/assets/AUDIO_BIBLE.md`: documented the D-085/D-092 synthesized audio; request spec |
+| 2.4 | 2026-12-08 | D-158: cleaner keystroke with keyboard-mapped character; music less ambient and droney. |
 | 2.3 | 2026-12-08 | D-155: spell signatures: casts, lasting atmospheres, world reactions, masters' motifs and themed vocabulary. |
 | 2.2 | 2026-12-08 | D-150: the music made bigger, more echoing, mysterious and ambient (vast hall, long echoes, breathing pad, glinting bells, breaths of air; calmer, sparser rest), dynamics kept. |
 | 2.1 | 2026-12-08 | Reconciled with the Production Bible (AUD-001/002/003) and the dev branch: music direction now AUD-001, D-092 score marked as the superseded implemented baseline; Wind/All-In per D-115; `rushFade`; Grandmaster naming; six mix groups. |

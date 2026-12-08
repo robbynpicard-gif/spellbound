@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-157
+Decision log current through: D-158
 
 ## Current state (2026-12-07)
 
@@ -79,6 +79,10 @@ Decision log current through: D-157
   non-spell scroll varieties, in the Sandbox only for now. Armored takes two
   correct submissions (75 % of the base each); Double-Point pays 200 %.
   How Fire, Shock and Harvest should treat armor is open (Q-47).
+- **Cleaner typing, livelier music (D-158; 2026-12-08):** the keystroke is
+  the recorded click over a light, keyboard-pitched tock with a faint
+  in-key glint (no more clunk); the music is less droney, with the tune and
+  lute leading again. Spell audio (D-155) approved and unchanged.
 - **Spell signatures (D-155; 2026-12-08):** each spell has its master's
   motif and voice, a cast signature, an atmosphere while it lasts, world
   reactions, and a themed musical vocabulary for its apprenticeship and the

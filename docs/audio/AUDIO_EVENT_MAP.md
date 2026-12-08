@@ -14,7 +14,7 @@ _2026-11-22 audit of `9aaf03c`, **re-checked 2026-12-08 against `dbe6c10`** (dev
 | Keystroke (Typing Trial, Free Type) | `app.ts` keydown handlers | `key(char)`; space plays as `'k'` | RETAINED | Keep | AUD-TYP-001 | |
 | Wrong letter | `typingError` | `typo()` | RETAINED | Keep | AUD-TYP-004 | D-092: a wrong letter no longer plunges |
 | Backspace (play) | `PlayScene.erase()` | `erase(len)` reverse schwip + ratchet | INADEQUATE | **Improve** | AUD-TYP-002 | Brief asks for reverse mechanism **and ink removal**; there is no ink layer. Batch A01 |
-| Backspace (Typing Trial, Free Type) | `app.ts` (two places) | `backspace()` — the older, plainer sound | INADEQUATE | **Improve** (code: use the same cue as play) | AUD-TYP-003 | Inconsistent with D-086's backspace. One-line fix; needs owner OK since it changes a sound |
+| Backspace (Typing Trial, Free Type) | `app.ts` (two places) | `erase(1)`, the play scene's Backspace (D-158) | IMPLEMENTED | **Improve** (code: use the same cue as play) | AUD-TYP-003 | Inconsistent with D-086's backspace. One-line fix; needs owner OK since it changes a sound |
 | Wrong submission (Enter) | `submitMissed` | `wrongEntry()` crumpled sheet | RETAINED | Keep | AUD-TYP-005 | |
 | Carriage return / margin bell | — | none (the capture's ka-chunk stands in) | MISSING | Owner review | AUD-TYP-006 | Optional flavour; not requested |
 | Word targeting / aim change | `targetChanged` | none | MISSING | Keep silent (proposed) | — | A sound on every retarget would clutter typing. Not proposed |

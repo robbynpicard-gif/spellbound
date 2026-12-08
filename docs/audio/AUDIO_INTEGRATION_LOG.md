@@ -56,3 +56,9 @@ _Append-only. Each entry records the assets added, the code changed, the systems
 - **Unchanged:** every spell's existing cast sound (kept as the gesture), spell mechanics, scoring, input.
 - **Tested:** `npm run check` passed (632 tests). Headless Chrome recording of the real engine: all eight casts with their reactions and atmospheres, then themed music with each aura: no runtime errors, peaks ≤ −10 dBFS, each signature spectrally distinct (centroids 300 Hz Block/Shock lows to 3.6 kHz Ice). Sent to the owner. **Not listened to by Claude.**
 - **Paid-plan prompts:** `requests/PROMPTS_A03_spell-signatures.md`.
+
+## 2026-12-08 · Entry 7 — Cleaner keystroke; soundtrack less droney (D-158)
+
+- **Owner:** spells approved; typing "clunky… lacks character"; soundtrack "less ambient/droney".
+- **Code:** `src/typel/audio.ts` (`key`, `capture` body, `SAMPLE_MIX.click` 0.7, `Music` space, pad, tempo, lute, melody), `src/typel/app.ts` (Backspace in Read & Type / Free Type → `erase`).
+- **Tested:** `npm run check`. Headless-Chrome recordings of the real engine, old vs new: a 120-WPM sentence with captures and four Backspaces (below-200 Hz energy 82 % → 25 %; −25.0 vs −22.5 LUFS; peaks −8 dBFS); the 80 s music script (calm movement 5.9 → 7.4 dB, melody share 10.9 → 13 %, level unchanged). Renders sent to the owner. **Not listened to by Claude.**
