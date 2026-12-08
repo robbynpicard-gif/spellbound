@@ -14,6 +14,7 @@ import {
 } from './apprenticeship';
 import { arcaneTrialConfig, CROSSWIND, type TrialAdaptation } from './arcaneTrials';
 import { lockReason, openingUnlocked, repertoire, startingBank, trialUnlocked } from './progression';
+import { levelCompleteTitle, type ArcadeLevelSummary } from './arcadeLevelBreak';
 import { SPELL_CAP_CANDIDATES } from '../gameplay/SpellManager';
 import { arcadeCurve } from '../difficulty/ArcadeCurve';
 import { clearRun, loadRun, RUN_RULESET, runRecordKey, saveRun, type SavedRun } from './runSave';
@@ -67,7 +68,7 @@ const recordKey = runRecordKey;
  * D-135: Casual Arcade records for The Hundred Levels. Earlier tables (the adaptive-era
  * 'arcade:casual' and D-128's 'arcade:casual:curve-1') are kept, never compared.
  */
-const CASUAL_RECORD = 'arcade:casual:hundred-3'; // D-138: livelier start, swells, scarcer top (hundred-1/-2 kept, never compared)
+const CASUAL_RECORD = 'arcade:casual:fifty-1'; // D-140: fifty levels (hundred-1/-2/-3 kept, never compared)
 /** D-128: Opening Trial best under the unified Academy pace (older 'normal'/'hardcore' bests are kept, not compared). */
 const OPENING_RECORD = 'academy';
 
@@ -166,10 +167,10 @@ export class TypeLApp {
     this.show(this.panel('Arcade',
       el('p', null, 'TypeL without examinations: endless scrolls, spells, Combo and Arcane Rush. Survive and beat your score.'),
       el('div', { class: 't-menu' },
-        btn('Casual · The Hundred Levels', () => this.startArcade(false), 'primary'),
+        btn('Casual · The Fifty Levels', () => this.startArcade(false), 'primary'),
         graduated ? btn('Ranked · fixed prototype', () => this.startArcade(true)) : el('p', { class: 't-small' }, 'Ranked unlocks after Academy graduation.'),
       ),
-      el('p', { class: 't-small' }, 'Casual: one hundred levels, the same climb for everyone. All eight spells can fall from the first level; your score raises the level, and each level brings scrolls a little faster and longer words a little more often (short ones never disappear). Clear the hundredth level to win.'),
+      el('p', { class: 't-small' }, 'Casual: fifty levels, the same climb for everyone. All eight spells can fall from the first level; your score raises the level, and each level brings scrolls faster and longer words more often (short ones never disappear). After each level the game pauses to show how you did, then gives you a moment to get ready. Clear the fiftieth level to win.'),
       el('p', { class: 't-small' }, 'Ranked currently uses one fixed prototype profile; curated presets and verified online rankings are not yet implemented.'),
       el('p', { class: 't-small' }, `Casual best: ${(prefs.data.bestEndless[CASUAL_RECORD] ?? 0).toLocaleString()}${prefs.data.bestEndlessLevel?.[CASUAL_RECORD] ? ` (level ${prefs.data.bestEndlessLevel[CASUAL_RECORD]})` : ''} · Ranked prototype best: ${(prefs.data.bestEndless['arcade:ranked:prototype'] ?? 0).toLocaleString()}`),
       el('div', { class: 't-row' }, btn('Back', () => this.showTitle())),
@@ -182,7 +183,7 @@ export class TypeLApp {
     // D-135: Casual offers all eight spells from Level 1, whatever the Academy progress; charges come only from scrolls.
     const spells = [...SPELL_ORDER];
     // Ranked (unchanged): the existing endless Director prototype. Casual (D-135):
-    // The Hundred Levels on the classic pace, standard charge economy.
+    // The Fifty Levels (D-140; was The Hundred Levels) on the classic pace, standard charge economy.
     const curve = ranked ? undefined : arcadeCurve(spells);
     const config = curve ? curve.config(1) : apprenticeshipEndless('hardcore', 9, spells);
     const key = ranked ? 'arcade:ranked:prototype' : CASUAL_RECORD;
@@ -194,9 +195,11 @@ export class TypeLApp {
       initialSpells: {},
       spells,
       title: 'Arcade',
-      subtitle: ranked ? 'Ranked · fixed prototype · local record only' : `The Hundred Levels · Level 1 · next level at ${curve!.threshold(2).toLocaleString()}`,
+      subtitle: ranked ? 'Ranked · fixed prototype · local record only' : `The Fifty Levels · Level 1 · next level at ${curve!.threshold(2).toLocaleString()}`,
       trialName: 'Arcade',
       onPause: () => this.pauseMenu(() => this.startArcade(ranked), () => this.showArcade()),
+      // D-140: Casual pauses at every level's end for a level-complete box.
+      ...(curve ? { onLevelComplete: (summary: ArcadeLevelSummary, cont: () => void) => this.levelCompleteBox(summary, cont) } : {}),
       onEnd: (result, stats) => {
         const best = prefs.data.bestEndless[key] ?? 0;
         const max = curve?.maxLevel ?? null;
@@ -208,10 +211,10 @@ export class TypeLApp {
         }
         this.record(stats, 0);
         prefs.save();
-        this.show(this.panel(cleared ? 'Arcade · all one hundred levels cleared' : 'Arcade · the Ward has fallen',
+        this.show(this.panel(cleared ? 'Arcade · all fifty levels cleared' : 'Arcade · the Ward has fallen',
           el('div', { class: 't-bigscore' }, stats.score.toLocaleString()),
           stats.score > best ? el('p', { class: 't-small' }, 'New personal best') : null,
-          cleared ? el('p', null, 'An exceptional victory: you held the Ward through the hundredth level.')
+          cleared ? el('p', null, 'An exceptional victory: you held the Ward through the fiftieth level.')
             : level !== null ? el('p', null, `Reached level ${level}${max !== null ? ` of ${max}` : ''}`) : null,
           el('div', { class: 't-stats' },
             stat('Scrolls', String(stats.completed)),
@@ -223,6 +226,42 @@ export class TypeLApp {
         ), { overlay: true });
       },
     });
+  }
+
+  /**
+   * D-140: the level-complete box. Play is paused behind it; Continue (click, or
+   * Enter) closes it, and the scene shows a short get-ready moment before the next level.
+   */
+  private levelCompleteBox(s: ArcadeLevelSummary, cont: () => void): void {
+    let done = false;
+    // A fast typist's next Enter should not skip the box by accident: Enter works after a short beat.
+    const openedAt = performance.now();
+    const go = () => {
+      if (done) return;
+      done = true;
+      this.clearUi();
+      cont();
+    };
+    const mins = Math.floor(s.seconds / 60);
+    const secs = Math.round(s.seconds % 60);
+    const next = s.maxLevel !== null ? `Level ${s.nextLevel} of ${s.maxLevel}` : `Level ${s.nextLevel}`;
+    this.show(this.panel(levelCompleteTitle(s),
+      el('div', { class: 't-bigscore' }, `+${s.points.toLocaleString()}`),
+      el('p', { class: 't-small' }, `Total score ${s.totalScore.toLocaleString()}`),
+      el('div', { class: 't-stats' },
+        stat('Time', mins > 0 ? `${mins}:${String(secs).padStart(2, '0')}` : `${secs} s`),
+        stat('Captured', String(s.captured)),
+        stat('Breaches', String(s.breaches)),
+        stat('Accuracy', `${Math.round(s.accuracy * 100)}%`),
+        stat('WPM', String(Math.round(s.wpm))),
+        stat('Best Combo', String(s.bestCombo)),
+        stat('Peak Rush', `×${s.peakRush.toFixed(1)}`),
+        stat('Spells cast', String(s.spellsCast)),
+        stat('Scrolls claimed', String(s.scrollsClaimed))),
+      el('p', null, `Next: ${next} · clear it at ${s.nextAt.toLocaleString()} points`),
+      el('div', { class: 't-row' }, btn('Continue', go, 'primary')),
+      el('p', { class: 't-small' }, 'Press Enter or Continue. You will have a moment to read the field before play resumes.'),
+    ), { overlay: true, onKey: (e) => e.key === 'Enter' && performance.now() - openedAt > 700 && go() });
   }
 
   /** D-125: Practice is open from the start; nothing here affects progression or Arcade records. */
@@ -657,7 +696,7 @@ export class TypeLApp {
     this.backdrop();
     this.show(this.panel(t.title,
       el('p', null, t.identity),
-      el('p', { class: 't-small' }, `Survive ${t.quota} scrolls in one continuous trial (about 8 to 12 minutes; no checkpoints, no breaks). All eight spells can drop; you start with one of each. The Ward is not restored. Prototype: every number is experimental.`),
+      el('p', { class: 't-small' }, `Survive ${t.quota} scrolls in one continuous trial (about 8 to 12 minutes; no checkpoints, no breaks). All eight spells can drop; you start with no charges, so claim their scrolls. The Ward is not restored. Prototype: every number is experimental.`),
       el('div', { class: 't-row' }, ...(['off', 'both', 'up'] as TrialAdaptation[]).map((m) =>
         btn(label[m], () => ((a.adaptation = m), this.showArcaneTrial()), a.adaptation === m ? 'primary small' : 'small'))),
       el('p', { class: 't-small' }, a.adaptation === 'off'
@@ -953,9 +992,9 @@ export class TypeLApp {
         h3('Backspace'), p('Backspace un-inks letters from the paper and the scroll. Fixing a slip is always allowed; the slip itself still broke your Combo.'),
         h3('The Ward'), p('Scrolls that reach the bottom crack the Ward. At 0% you fall. Barrier layers stop breaches for a few seconds. Nothing heals the Ward during a run; the Academy restores it at every checkpoint.'),
         h3('The Academy'), p('The Opening Trial comes first, with no spells. Then each apprenticeship teaches one spell, in this order: Slow, Barrier, Wind, Fire, Ice, Shock, Alter, Harvest, then the Final Examination with all eight. Clearing an apprenticeship opens the next one. There is one campaign for everyone: the sky is busy from the first scroll. Replaying an earlier apprenticeship keeps its difficulty, but every spell you have earned can drop there.'),
-        h3('Spell charges'), p('Claim a spell scroll by typing its word. In the Academy and in The Hundred Levels each spell holds up to 8 charges of its own. Pressure comes often, spells answer it, shelves run low, and spell scrolls fall steadily for you to chase and refill them: that is the rhythm of TypeL. They are a little more common just before a big surge. A scroll for a full spell fizzles for a few points. Elsewhere (Ranked Arcade, Arcane Trials) all spells share one pool of charges.'),
+        h3('Spell charges'), p('Claim a spell scroll by typing its word. In the Academy and in The Fifty Levels each spell holds up to 8 charges of its own. Every run starts with an empty shelf: charges come only from the spell scrolls you claim. Pressure comes often, spells answer it, shelves run low, and spell scrolls fall steadily for you to chase and refill them: that is the rhythm of TypeL. They are a little more common just before a big surge. A scroll for a full spell fizzles for a few points. Elsewhere (Ranked Arcade, Arcane Trials) all spells share one pool of charges.'),
         h3('Adaptation'), p('In every mode, spells are cast by typing their names and pressing Enter. The Academy adapts within limits: it watches your pace, accuracy and how close scrolls get, and adds or eases pressure inside each examination’s bounds, so the field stays busy without becoming unfair. After you cast a spell it adds no pressure for several seconds, so the room a spell makes is yours to enjoy. In the first apprenticeships it never smooths a surge away: it can ease, but only so far, and a big surge is meant to be answered with the spell you are learning. Casual Arcade never adapts: everyone climbs the same levels, and only your score moves you up them.'),
-        h3('The Hundred Levels'), p('Casual Arcade is one climb of exactly one hundred levels. All eight spells can fall from the first level, and their scrolls are your only source of charges, up to 8 for each spell; early on they are mostly Slow, Barrier and Wind, and later ones lean toward Shock, Alter and Harvest without ever losing the others. Your total score raises the level: the first level asks 5,000 points and each one after asks 250 more, and a big score can carry you through several at once. The current level, the next requirement and your progress toward it are always shown. The sky never resets between levels; it just keeps getting quicker, busier and wordier, and two- and three-letter words never disappear. Every level breathes: arrivals rise and fall, and every quarter-minute or so a swell brings a rush of quicker scrolls, the moment for a spell. Spell scrolls are plentiful in the first levels and grow scarcer as you climb, so charges at the top are worth weighing. Losing the Ward ends the run. Clearing the hundredth level is an exceptional victory.'),
+        h3('The Fifty Levels'), p('Casual Arcade is one climb of exactly fifty levels. All eight spells can fall from the first level, and their scrolls are your only source of charges, up to 8 for each spell; early on they are mostly Slow, Barrier and Wind, and later ones lean toward Shock, Alter and Harvest without ever losing the others. Your total score raises the level: the first level asks 10,250 points and each one after asks 1,000 more, and a big score can carry you through several at once. When a level is cleared the game pauses and shows how you did; after Continue you get a few seconds to read the field before the next level begins. The current level, the next requirement and your progress toward it are always shown. The sky never resets between levels; it just keeps getting quicker, busier and wordier, and two- and three-letter words never disappear. Every level breathes: arrivals rise and fall, and every quarter-minute or so a swell brings a rush of quicker scrolls, the moment for a spell. Spell scrolls are plentiful in the first levels and grow scarcer as you climb, so charges at the top are worth weighing. Losing the Ward ends the run. Clearing the fiftieth level is an exceptional victory.'),
         h3('One continuous examination'), p('Each apprenticeship is a single run in three phases: Learn (meet the spell and build momentum), Master (more frequent and overlapping pressure), and the Boss Examination, which builds to its climax in the final seconds. Nothing resets between them: your score, Combo and Arcane Rush carry through, and so does the field. Endless follows the boss if you wish; it never stops getting harder.'),
         h3('Difficulty'), p('The challenge is the battlefield: how many scrolls fall at once, how fast, and how close together they arrive. Easy to type, hard to keep up: the Opening Trial and the first apprenticeships use mostly two- and three-letter words, with the odd four-letter one, so captures, Combo and Arcane Rush come quickly. Longer words arrive gradually (6 and up by Harvest), and short words never disappear. Two scrolls on the field never share the same word. Pressure changes often: brief bursts every few seconds and bigger surges every half-minute or so. In the Academy the surges hit harder (more scrolls, sooner and faster) and each is followed by a real breather: fewer, slower scrolls for several seconds. Scrolls are spaced so two rarely reach the Ward at the same instant. The first apprenticeships keep their short words but bring surges sooner and harder, so the spell you are learning earns its place. Later apprenticeships start higher and fill the sky faster. In the Academy and its Endless the pressure also responds to how you are playing; the same seed and the same play still give exactly the same game. Every number behind this is an experimental prototype value.'),
         h3('Rune sequences'), p('Some Runes belong to spells. Casting opens that spell’s opportunity window; only what you type inside it counts. Casting alone never earns a Rune.'),

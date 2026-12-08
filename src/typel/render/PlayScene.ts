@@ -30,6 +30,7 @@ import { voice } from '../voice';
 import { MOCKERY, PRAISE, RUNE_CALLOUTS, SPECIAL, type VoiceLine } from '../voiceLines';
 import type { RuneDef } from '../../gameplay/runes/RuneCatalogue';
 import { arcadeLine } from '../arcadeHud';
+import { ARCADE_BREAK, ArcadeLevelTracker, type ArcadeLevelSummary, type LevelSnapshot } from '../arcadeLevelBreak';
 
 export interface Carry {
   spells: SpellCharges;
@@ -93,6 +94,12 @@ export interface PlaySetup {
   practice?: { scoring: boolean; unlimited: readonly SpellId[] };
   /** D-128 Casual Arcade: the universal level curve (the HUD shows the level and the next threshold). */
   arcade?: ArcadeCurve;
+  /**
+   * D-140 Casual Arcade: called when a level is cleared. The game is already
+   * paused (no ticks pass); call `cont` when the player chooses Continue, and
+   * the scene shows a get-ready moment before play resumes.
+   */
+  onLevelComplete?(summary: ArcadeLevelSummary, cont: () => void): void;
 }
 
 /** D-093: the battlefield is the sky between the score engine and the shelf; the paper's top edge is the Ward. */
@@ -268,6 +275,9 @@ export class TypeLPlayScene extends Phaser.Scene {
   private views = new Map<number, ScrollView>();
   private acc = 0;
   private paused = false;
+  /** D-140: Arcade per-level bookkeeping, and whether a level break (box or get-ready) is on. */
+  private levelTracker: ArcadeLevelTracker | null = null;
+  private levelBreak = false;
   private ended = false;
   private reduced = false;
   private world!: World;
@@ -373,6 +383,9 @@ export class TypeLPlayScene extends Phaser.Scene {
     };
     // D-102 resume: replaying the saved log restores the checkpoint exactly (field, score, Combo, Rush, Director, streams).
     this.engine = setup.resume ? GameEngine.replay(options, setup.resume.commands, setup.resume.tick) : new GameEngine(options);
+    // D-140: Casual Arcade tracks each level for its level-complete box.
+    this.levelBreak = false;
+    this.levelTracker = setup.arcade && setup.onLevelComplete ? new ArcadeLevelTracker(this.engine.arcadeLevel?.level ?? 1, this.levelSnapshot()) : null;
     // D-125: the Sandbox opens on a frozen, empty battlefield and waits for an explicit Start.
     this.paused = setup.practice !== undefined;
     this.shownScore = (setup.scoreOffset ?? 0) + (setup.resume ? this.engine.state.score : 0);
@@ -741,6 +754,7 @@ export class TypeLPlayScene extends Phaser.Scene {
     });
     ev.on('inputChanged', ({ input, valid }) => this.setPaper(input, valid));
     ev.on('wordCompleted', ({ word, points, combo, perfect, volley }) => {
+      this.levelTracker?.capture(combo, volley ?? 1);
       if ((volley ?? 1) > 1) this.rushBonus += points * (1 - 1 / volley!);
       // Track the peak at each capture, so a step-up and an expiry in the same frame still report the true peak.
       this.rushPeak = Math.max(this.rushPeak, this.engine.volleyMultiplier);
@@ -801,9 +815,13 @@ export class TypeLPlayScene extends Phaser.Scene {
       sound.spell('barrier');
       this.wardFlash(0x8fb8ff);
     });
-    ev.on('spellCollected', ({ spell, stored, x, y }) => this.claimSpell(spell, stored, toX(x), toY(y)));
+    ev.on('spellCollected', ({ spell, stored, x, y }) => {
+      this.levelTracker?.claim();
+      this.claimSpell(spell, stored, toX(x), toY(y));
+    });
     ev.on('manaPoolChanged', () => this.refreshRack());
     ev.on('spellCast', ({ spell }) => {
+      this.levelTracker?.cast();
       if (spell !== 'wind') sound.spell(spell);
       this.refreshRack();
       const tip = this.wizard.cast();
@@ -919,6 +937,8 @@ export class TypeLPlayScene extends Phaser.Scene {
       this.runRunes();
     });
     ev.on('arcadeLevelChanged', ({ level, nextAt }) => {
+      // D-140: with a level-complete box, pause at once (this tick finishes; no further tick runs) and show it.
+      if (this.levelTracker && this.setup.onLevelComplete) return this.levelComplete(level, nextAt);
       // D-135: the last level names the victory it leads to.
       const max = this.engine.arcadeMaxLevel;
       const sub = max !== null && level >= max ? `The last level · clear ${nextAt.toLocaleString()} to win` : `Faster now · next level at ${nextAt.toLocaleString()}`;
@@ -1028,7 +1048,60 @@ export class TypeLPlayScene extends Phaser.Scene {
     this.tweens.add({ targets: drop, y: y + 72, alpha: 0, duration: 520, ease: 'Quad.easeIn', onComplete: () => drop.destroy() });
   }
 
+  private levelSnapshot(): LevelSnapshot {
+    const s = this.engine.state;
+    return { tick: s.tick, score: s.score, completed: s.completed, missed: s.missed, correctChars: s.correctChars, errors: s.errors };
+  }
+
+  /** D-140: a level was cleared. Freeze play and hand the summary to the app's level-complete box. */
+  private levelComplete(level: number, nextAt: number): void {
+    this.paused = true;
+    this.levelBreak = true;
+    const summary = this.levelTracker!.summary(level, this.levelSnapshot(), nextAt, this.engine.arcadeMaxLevel);
+    // Let this tick finish (a win at the last level ends the run instead of opening the box).
+    this.time.delayedCall(0, () => {
+      if (this.ended || this.engine.status !== 'playing') return;
+      sound.levelClear();
+      this.world.wizard.nod();
+      this.setup.onLevelComplete!(summary, () => this.getReady(summary));
+    });
+  }
+
+  /** D-140: after Continue, a moment over the frozen field to read the words on screen, then play resumes. */
+  private getReady(summary: ArcadeLevelSummary): void {
+    if (!this.levelBreak || this.ended) return;
+    const max = summary.maxLevel;
+    const title = max !== null ? `Level ${summary.nextLevel} of ${max}` : `Level ${summary.nextLevel}`;
+    const sub = max !== null && summary.nextLevel >= max ? `The last level · clear ${summary.nextAt.toLocaleString()} to win` : `Get ready · next level at ${summary.nextAt.toLocaleString()}`;
+    const y = FIELD_RECT.y + 110;
+    const t = this.text(CX, y, title, 46, '#ffe9a8', { fontFamily: FONT_TITLE, fontStyle: '700', stroke: '#2a0040', strokeThickness: 8 }).setOrigin(0.5).setDepth(60);
+    const s = this.text(CX, y + 50, sub, 20, '#ffffff', { fontFamily: FONT_ARCADE, stroke: '#2a0040', strokeThickness: 5 }).setOrigin(0.5).setDepth(60);
+    const n = this.text(CX, y + 140, '', 84, '#ffffff', { fontFamily: FONT_TITLE, fontStyle: '700', stroke: '#2a0040', strokeThickness: 10 }).setOrigin(0.5).setDepth(60);
+    for (const o of [t, s]) this.fit(o, Number(o.style.fontSize.toString().replace('px', '')), FIELD_RECT.w - 60);
+    const steps = 3;
+    const each = ARCADE_BREAK.readyMs / steps;
+    for (let i = 0; i < steps; i++)
+      this.time.delayedCall(i * each, () => {
+        n.setText(String(steps - i)).setScale(1.25).setAlpha(1);
+        sound.rune(1);
+        if (!this.reduced) this.tweens.add({ targets: n, scale: 1, alpha: 0.75, duration: each * 0.8, ease: 'Quad.easeOut' });
+      });
+    this.time.delayedCall(ARCADE_BREAK.readyMs, () => {
+      for (const o of [t, s, n]) this.tweens.add({ targets: o, alpha: 0, duration: 250, onComplete: () => o.destroy() });
+      if (this.ended) return;
+      this.levelBreak = false;
+      this.levelTracker?.begin(summary.nextLevel, this.levelSnapshot());
+      this.resume();
+    });
+  }
+
+  /** D-140: true while a level-complete box or the get-ready moment is on. */
+  get inLevelBreak(): boolean {
+    return this.levelBreak;
+  }
+
   pause(): void {
+    // D-140: the level break is its own pause; Escape does not open the pause menu over it.
     if (this.paused) return;
     this.paused = true;
     if (this.setup.practice) this.input.keyboard?.disableGlobalCapture();
@@ -1060,7 +1133,8 @@ export class TypeLPlayScene extends Phaser.Scene {
     this.time0 = time;
     if (!this.paused && !this.ended) {
       this.acc += Math.min(delta, 250);
-      while (this.acc >= SIMULATION_STEP_MS && this.engine.status === 'playing') {
+      // D-140: a level break pauses mid-frame, so check every step.
+      while (this.acc >= SIMULATION_STEP_MS && this.engine.status === 'playing' && !this.paused) {
         this.engine.step();
         this.acc -= SIMULATION_STEP_MS;
       }

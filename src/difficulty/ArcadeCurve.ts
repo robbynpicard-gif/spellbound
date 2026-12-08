@@ -128,8 +128,8 @@ export const ARCADE_D136_TUNING: ArcadeTuning = {
   },
 };
 
-/** D-135: The Hundred Levels. Every value EXPERIMENTAL (owner brief D-133 starting points, calibrated in the D-135 report). */
-export const ARCADE_TUNING: ArcadeTuning = {
+/** D-138 as merged (2026-12-07): The Hundred Levels after the core refinement. Frozen for comparison only (D-140). */
+export const ARCADE_D138_TUNING: ArcadeTuning = {
   maxLevel: 100,
   // Level 1 clears at 5,000; each level asks 250 more than the one before (D-133).
   firstStep: 5000,
@@ -137,6 +137,44 @@ export const ARCADE_TUNING: ArcadeTuning = {
   stepIncrement: 250,
   // One linear baseline across all 100 levels (no ramp-then-escalate).
   rampLevels: 100,
+  // D-138: a slightly livelier start (32 WPM, 13 s falls); the same top (280 WPM, 3 s, 16).
+  demandWpm: [32, 280],
+  fallSeconds: [13, 3.0],
+  maxActive: [5, 16],
+  beyondGrowth: 0,
+  spawnFloorMs: 260,
+  fallFloorSeconds: 3,
+  // D-123: mostly 2–3-letter words at first; longer words grow linearly; short words keep about a fifth at level 100.
+  lengths: {
+    start: { 2: 5, 3: 5, 4: 2, 5: 0.6, 6: 0.2 },
+    end: { 2: 1.2, 3: 1.8, 4: 2, 5: 2.2, 6: 2.2, 7: 1.8, 8: 1.4, 9: 0.9, 10: 0.5 },
+  },
+  openingWords: 3,
+  // D-138: stronger breathing within each level, plus swells every 18–30 s.
+  variation: { spawn: 0.25, fall: 0.12, periods: [23, 9] },
+  swells: { every: [14, 24], length: 8, spawn: 0.35, fall: 0.75, extraWords: 3 },
+  spellBank: 8,
+  spells: {
+    // D-138: plentiful at first (spells from the opening minutes), scarcer at the top (charges are worth weighing).
+    dropChance: 0.16,
+    dropChanceEnd: 0.04,
+    // Owner-proposed shares (D-133), in the canonical Academy order.
+    start: { slow: 30, barrier: 25, wind: 20, fire: 9, ice: 7, shock: 4, alter: 3, harvest: 2 },
+    end: { slow: 9, barrier: 9, wind: 10, fire: 12, ice: 13, shock: 15, alter: 14, harvest: 18 },
+  },
+};
+
+/** D-135: The Hundred Levels. Every value EXPERIMENTAL (owner brief D-133 starting points, calibrated in the D-135 report). */
+export const ARCADE_TUNING: ArcadeTuning = {
+  // D-140: the same climb condensed into fifty levels. Level n plays and scores
+  // like the hundred-level curve's level 2n − 1: the steps double (10,250, then
+  // +1,000 each), so clearing level 50 still takes 1,737,500 points in all.
+  maxLevel: 50,
+  firstStep: 10250,
+  stepGrowth: 1,
+  stepIncrement: 1000,
+  // One linear baseline across all 50 levels (no ramp-then-escalate).
+  rampLevels: 50,
   // D-138: a slightly livelier start (32 WPM, 13 s falls); the same top (280 WPM, 3 s, 16).
   demandWpm: [32, 280],
   fallSeconds: [13, 3.0],

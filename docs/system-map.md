@@ -200,3 +200,14 @@ by anything.
 - **Simulation:** `tools/core-refinement-report.ts`.
 - **Report:** `core-refinement-report-2026-12-07.md`.
 
+## Remarks, fifty levels, level breaks, empty banks (D-139)
+**Implemented (D-140); Verified by tests; values Experimental; not human-playtested.**
+- **Remarks off the field:** `remarkAnchor`, `REMARK_WRAP` in `src/typel/render/remark.ts`; `GrandWizard.say` in `src/typel/render/keyart.ts`.
+- **Fifty levels:** `ARCADE_TUNING` (`maxLevel` 50, `rampLevels` 50, steps 10,250 + 1,000) and the frozen `ARCADE_D138_TUNING` in `src/difficulty/ArcadeCurve.ts`. Record key `arcade:casual:fifty-1`.
+- **Level breaks:**
+  - `ArcadeLevelTracker`, `ARCADE_BREAK` and `levelCompleteTitle` in `src/typel/arcadeLevelBreak.ts`;
+  - in `src/typel/render/PlayScene.ts`: `PlaySetup.onLevelComplete`, `levelComplete`, `getReady` and the per-step pause check in `update`;
+  - in `src/typel/app.ts`: `levelCompleteBox`, wired in `startArcade` for Casual only.
+- **Empty banks:** `startingBank` returns `{}` (`src/typel/progression.ts`); `CROSSWIND.startingBank` is `{}` (`src/typel/arcaneTrials.ts`). Run ruleset `run-10`.
+- **Tests:** `tests/arcade-fifty.test.ts`.
+

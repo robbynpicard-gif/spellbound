@@ -257,4 +257,9 @@ After completion:
   - **Arcade:** The Hundred Levels engages from its opening minutes through stronger in-level fluctuations and a recalibrated start and end. It keeps exactly 100 levels, a universal linear non-adaptive curve, all eight spells from level 1, short words at every level, and Level 100 practically impossible. The thresholds are kept unless testing shows a material pacing problem.
   - **Spell economy:** the loop Pressure → Casting → Depletion → Seeking → Replenishment → Pressure is fundamental. Supply and pressure are calibrated jointly, capacity stays 8 per spell, and there is no manipulation. The cadence reference is about one cast every 10–15 s.
   - All numbers are Experimental. Implementation: D-138.
+- **2026-12-07 · D-139:**
+  - **The Grandmaster's remarks:** his dialogue never appears on the game field; it appears by the TYPEL nameplate, top right.
+  - **Casual Arcade:** the same difficulty scaling, condensed into **50 levels** (supersedes D-133's 100). Play pauses at each level's end for a level-complete box with the level's statistics, then a short get-ready moment before the next level.
+  - **Starting banks:** no run in any mode starts with spell charges; charges come only from claimed spell scrolls.
+  - Implementation: D-140.
 

@@ -3,9 +3,23 @@ import { describe, expect, it } from 'vitest';
 import { GameEngine } from '../src/core/GameEngine';
 import { WORDS } from '../src/data/wordList';
 import {
-  ARCADE_D128_TUNING, ARCADE_TUNING, arcadeCurve, arcadeLengthWeights, arcadeLevelConfig, arcadeLevelFor, arcadePace, arcadeSpellWeights, arcadeThreshold,
-  arcadeVariation, shareAtMost, type ArcadeTuning,
+  ARCADE_D128_TUNING, ARCADE_D138_TUNING, arcadeCurve as curveOf, arcadeLengthWeights as lengthsOf, arcadeLevelConfig as levelConfigOf, arcadeLevelFor as levelOf,
+  arcadePace as paceOf, arcadeSpellWeights as spellWeightsOf, arcadeThreshold as thresholdOf, arcadeVariation, shareAtMost, type ArcadeTuning,
 } from '../src/difficulty/ArcadeCurve';
+
+/**
+ * D-140 condensed the live curve to fifty levels (tests/arcade-fifty.test.ts).
+ * These D-135 tests keep checking the hundred-level structure on its frozen
+ * profile, which the fifty-level curve maps onto (level n = level 2n − 1).
+ */
+const ARCADE_TUNING = ARCADE_D138_TUNING;
+const arcadeCurve = (spells: readonly SpellId[], t: ArcadeTuning = ARCADE_TUNING) => curveOf(spells, t);
+const arcadeLengthWeights = (l: number, t: ArcadeTuning = ARCADE_TUNING) => lengthsOf(l, t);
+const arcadeLevelConfig = (l: number, spells: readonly SpellId[], t: ArcadeTuning = ARCADE_TUNING) => levelConfigOf(l, spells, t);
+const arcadeLevelFor = (score: number, t: ArcadeTuning = ARCADE_TUNING) => levelOf(score, t);
+const arcadePace = (l: number, t: ArcadeTuning = ARCADE_TUNING) => paceOf(l, t);
+const arcadeSpellWeights = (l: number, t: ArcadeTuning = ARCADE_TUNING) => spellWeightsOf(l, t);
+const arcadeThreshold = (l: number, t: ArcadeTuning = ARCADE_TUNING) => thresholdOf(l, t);
 import type { SpellId } from '../src/gameplay/SpellManager';
 import { apprenticeshipEndless, SPELL_ORDER } from '../src/typel/apprenticeship';
 import { arcadeLine } from '../src/typel/arcadeHud';
@@ -194,7 +208,7 @@ describe('D-135 the battlefield is continuous across levels, and level 100 ends 
 
 describe('D-135 records and other modes', () => {
   it('records use a new table; Ranked keeps its prototype profile', () => {
-    expect(app).toMatch(/'arcade:casual:hundred-3'/);
+    expect(app).toMatch(/'arcade:casual:fifty-1'/);
     expect(app).toMatch(/apprenticeshipEndless\('hardcore', 9, spells\)/);
     expect(app).toMatch(/'arcade:ranked:prototype'/);
   });
