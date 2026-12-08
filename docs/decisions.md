@@ -2405,3 +2405,10 @@ _2026-12-08 · Owner requests (chat, 2026-12-08) · Rendering only · Builds on 
 - Implemented on the dev branch and CI-verified.
 - Preview verification pending.
 - Asset approval: the owner supplied the art in response to the request; explicit approval is still to be confirmed.
+
+### D-146 — Licence of the D-144 sounds recorded: ElevenLabs free plan, non-commercial (2026-12-08)
+_2026-12-08 · Numbered D-146 because another session used D-145 for the shelf scrolls (see D-101) · Owner fact ("I used the free eleven labs sound effect generator") · Records only; no code or sound changed · Deployment: not deployed_
+
+- The D-144 keystroke clicks, capture click layer and milestone ring are cut from clips the owner generated with ElevenLabs Sound Effects on the **free plan**.
+- ElevenLabs' help centre (checked 2026-12-08): free-plan output has **no commercial licence**, can't gain one by upgrading afterwards, and must be attributed ("elevenlabs.io" or "11.ai") when published non-commercially.
+- **Status:** allowed in the free prototype preview with attribution. **Release blocker** for the paid Steam release (PROD-001): replace these sounds before shipping (regenerate on a paid plan, record, or license). Recorded in `docs/audio/AUDIO_ASSET_MANIFEST.md` and `assets-src/audio/AUD-TYP-001/LICENSE/SOURCE.md`. Open: Q-45 (replacement route; in-game credit).

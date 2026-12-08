@@ -201,8 +201,14 @@ production path for the music variant AUDIO-EXP-001 picks (Q-20)?
 **Q-44 · Milestone ring and click levels (D-144)**
 How do the merged keys, the capture click and the milestone ring sound in
 play? Are 25k, 50k, 100k, 250k, 500k, 1M… the right milestones (rare enough,
-special enough)? Are the levels in `SAMPLE_MIX` right? And which generator
-made the clips (plan and date), for licensing?
+special enough)? Are the levels in `SAMPLE_MIX` right? (Generator answered:
+ElevenLabs free plan, non-commercial only; see Q-45.)
+
+**Q-45 · Commercial replacement and attribution for the ElevenLabs sounds (D-144)**
+The D-144 clicks and ring come from ElevenLabs' free plan: no commercial
+licence, attribution required while shared. Before release: regenerate on a
+paid plan, record, or license replacements? Meanwhile, add an in-game credit
+("Some sound effects: elevenlabs.io") to the public preview?
 
 ## Resolved
 
