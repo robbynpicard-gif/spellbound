@@ -2480,3 +2480,18 @@ _2026-12-08 · Implementation record under D-151 · Branch `dev/apprenticeship-p
 - **Found on the way:** the Barrier test in `tests/wind-apprenticeship.test.ts` still cast with "barrier" (not a cast word since D-143), so it was passing as a wrong submission. It now types BLOCK and checks the shield went up.
 - **Verification:** `tests/combo-entry.test.ts` (8 tests: Combo through a slip, +1 for a corrected word, a wrong Enter, Rush on a bad letter, on Backspace, at the window's end, replay); updated `tests/PreviewScoring.test.ts`, `tests/wind-apprenticeship.test.ts`, `src/gameplay/ArcaneVolley.test.ts`, `tests/core-refinement.test.ts`; full suite.
 - **Balance impact (seeded simulation, Casual Arcade, casting and seeking, 40 min cap):** Combo no longer resets on the synthetic typist's fixed typos, so combos run 3–5× higher and scores climb faster. Levels reached rose from 8 → 10 (50 WPM), 16 → 21 (70), 21 → 32 (90) and 30 → 42 (120). A tireless 200 WPM typist now clears all fifty levels in about 5 minutes (it was lost at level 44 after about 22). The D-138 guard "Level 100 out of reach at 200 WPM" now holds at 90 WPM instead. The level thresholds are **not retuned** (Q-46).
+
+### D-153 — Spell scrolls 10 % more common again (2026-12-08)
+_2026-12-08 · **Owner decision** ("let's increase spell scroll frequency by 10% overall") · Builds on D-147 · Values Experimental_
+
+- Spell scrolls appear 10 % more often again, on top of D-147's 10 %.
+- **Scope:** the same as D-147: the Academy and Casual Arcade. Ranked Arcade, the Arcane Trial, the Practice Sandbox's own setting and the frozen comparison profiles are unchanged. D-147's stage guarantee (a spell scroll in every stage's first 7) is unchanged.
+
+### D-154 — Implementing D-153 (2026-12-08)
+_2026-12-08 · Implementation record under D-153 · Branch `dev/apprenticeship-prototype-20261119`_
+
+- **Academy** (`ACADEMY_TUNING`): base chance 0.242 → 0.2662, pre-surge rise 0.352 → 0.3872, early-apprenticeship chance at Exam 1 0.088 → 0.0968; the early fade in between follows.
+- **Casual Arcade** (`ARCADE_TUNING.spells`): 0.176 → 0.1936 at level 1, 0.044 → 0.0484 at level 50, linear between.
+- Together with D-148 this is ×1.21 the D-136/D-138 values.
+- **Saves and records:** run ruleset `run-14`; Casual records move to `arcade:casual:fifty-4`.
+- **Verification:** updated `tests/scroll-supply.test.ts` (×1.21 against the frozen profiles), `tests/arcade-fifty.test.ts`, `tests/arcade-hundred.test.ts`; full suite (628 pass).

@@ -41,8 +41,8 @@ describe('D-140 Arcade: the same climb in fifty levels', () => {
       expect(arcadePace(n)).toEqual(arcadePace(old, ARCADE_D138_TUNING));
       expect(arcadeLengthWeights(n)).toEqual(arcadeLengthWeights(old, ARCADE_D138_TUNING));
       expect(arcadeSpellWeights(n)).toEqual(arcadeSpellWeights(old, ARCADE_D138_TUNING));
-      // D-148: spell scrolls are 10 % more common than on the frozen D-138 profile.
-      expect(arcadeDropChance(n)).toBeCloseTo(arcadeDropChance(old, ARCADE_D138_TUNING) * 1.1, 9);
+      // D-148, D-154: spell scrolls are 10 % more common, twice (×1.21), than on the frozen D-138 profile.
+      expect(arcadeDropChance(n)).toBeCloseTo(arcadeDropChance(old, ARCADE_D138_TUNING) * 1.1 * 1.1, 9);
     }
     for (let n = 2; n < 50; n++) {
       const k = (n - 1) / 49;
@@ -67,7 +67,7 @@ describe('D-140 Arcade: the same climb in fifty levels', () => {
     const c = arcadeCurve(ALL).config(1);
     expect(c.availableSpells).toEqual(ALL);
     expect(c.spellBank).toBe(8);
-    expect(app).toMatch(/'arcade:casual:fifty-3'/);
+    expect(app).toMatch(/'arcade:casual:fifty-4'/);
     expect(app).toMatch(/The Fifty Levels/);
   });
 });
@@ -82,7 +82,7 @@ describe('D-140 every run starts with an empty spell bank', () => {
     // Arcade and the Opening Trial pass {} directly; only the Practice Sandbox has its own (settings-driven) charges.
     const sources = [...app.matchAll(/initialSpells: (.*),$/gm)].map((m) => m[1]!.trim());
     for (const src of sources) expect(['{}', 'startingBank(trial, run.spells)', '{ ...t.startingBank }', 'sandboxStartingBank(st)']).toContain(src);
-    expect(RUN_RULESET).toBe('run-13');
+    expect(RUN_RULESET).toBe('run-14');
   });
 
   it('an engine started the way the Academy starts holds no charges', () => {

@@ -8,26 +8,28 @@ import { ACADEMY_RULES, apprenticeshipEndless, apprenticeshipRun, BOSS_LEVEL, le
 import { arcaneTrialConfig, CROSSWIND } from '../src/typel/arcaneTrials';
 import { RUN_RULESET } from '../src/typel/runSave';
 
-/** D-147 (owner request) and D-148 (implementation): +10 % spell scrolls; a spell scroll in every Academy stage's first 7. */
+/** D-147 (owner request) and D-148 (implementation): +10 % spell scrolls; a spell scroll in every Academy stage's first 7.
+ * D-153/D-154: +10 % again, so 1.1 × 1.1 = 1.21 × the D-136/D-138 values. */
+const BUFF = 1.1 * 1.1;
 
-describe('D-148 spell scrolls are 10 % more common', () => {
+describe('D-148/D-154 spell scrolls are 10 % more common, twice', () => {
   it('in the Academy: the base, the pre-surge rise and the early-apprenticeship chance', () => {
-    expect(ACADEMY_TUNING.drops.chance).toBeCloseTo(ACADEMY_D136_TUNING.drops.chance * 1.1, 9);
-    expect(ACADEMY_TUNING.drops.preSurgeChance).toBeCloseTo(ACADEMY_D136_TUNING.drops.preSurgeChance * 1.1, 9);
-    expect(ACADEMY_TUNING.early!.dropChance).toBeCloseTo(0.08 * 1.1, 9);
+    expect(ACADEMY_TUNING.drops.chance).toBeCloseTo(ACADEMY_D136_TUNING.drops.chance * BUFF, 9);
+    expect(ACADEMY_TUNING.drops.preSurgeChance).toBeCloseTo(ACADEMY_D136_TUNING.drops.preSurgeChance * BUFF, 9);
+    expect(ACADEMY_TUNING.early!.dropChance).toBeCloseTo(0.08 * BUFF, 9);
     for (const exam of [1, 3, 6, 9]) expect(runSegmentConfig(ACADEMY_RULES, exam, 6).spellDropChance).toBeCloseTo(academyExamProfile(ACADEMY_TUNING, exam).dropChance, 9);
-    expect(runSegmentConfig(ACADEMY_RULES, 9, 6).spellDropChance).toBeCloseTo(0.242, 9);
+    expect(runSegmentConfig(ACADEMY_RULES, 9, 6).spellDropChance).toBeCloseTo(0.2662, 9);
   });
 
   it('in Casual Arcade at every level; Ranked and the Arcane Trial are unchanged', () => {
-    expect(ARCADE_TUNING.spells!.dropChance).toBeCloseTo(ARCADE_D138_TUNING.spells!.dropChance * 1.1, 9);
-    expect(ARCADE_TUNING.spells!.dropChanceEnd!).toBeCloseTo(ARCADE_D138_TUNING.spells!.dropChanceEnd! * 1.1, 9);
+    expect(ARCADE_TUNING.spells!.dropChance).toBeCloseTo(ARCADE_D138_TUNING.spells!.dropChance * BUFF, 9);
+    expect(ARCADE_TUNING.spells!.dropChanceEnd!).toBeCloseTo(ARCADE_D138_TUNING.spells!.dropChanceEnd! * BUFF, 9);
     const curve = arcadeCurve([...SPELL_ORDER]);
-    expect(curve.config(1).spellDropChance).toBeCloseTo(0.176, 9);
-    expect(curve.config(50).spellDropChance).toBeCloseTo(0.044, 9);
+    expect(curve.config(1).spellDropChance).toBeCloseTo(0.1936, 9);
+    expect(curve.config(50).spellDropChance).toBeCloseTo(0.0484, 9);
     expect(apprenticeshipEndless('hardcore', 9).spellDropChance).toBe(0.144);
     expect(arcaneTrialConfig(CROSSWIND).academy ?? null).toBeNull();
-    expect(RUN_RULESET).toBe('run-13'); // D-152 moved it on from run-12
+    expect(RUN_RULESET).toBe('run-14'); // D-152, then D-154, moved it on from run-12
   });
 });
 

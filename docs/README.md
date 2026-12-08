@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-152
+Decision log current through: D-154
 
 ## Current state (2026-12-07)
 
@@ -87,8 +87,8 @@ Decision log current through: D-152
   AUD-001/002/003), event map, manifest, queue, mixing guide and requests.
   Batch A01 is requested and the keystroke's first generated takes are in
   review. Requests lead with copy-ready generator prompts.
-- **Spell-scroll supply (D-147, D-148; 2026-12-08):** spell scrolls are 10 %
-  more common in the Academy and Casual Arcade, and every Academy stage
+- **Spell-scroll supply (D-147, D-148, D-153, D-154; 2026-12-08):** spell
+  scrolls are 10 % more common, twice (×1.21), in the Academy and Casual Arcade, and every Academy stage
   (Learn, Master, Boss Examination) brings a spell scroll within its first 7
   scrolls.
 - **Cast words (D-142, D-143; 2026-12-08):** spells are cast by typing
