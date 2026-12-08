@@ -205,13 +205,9 @@ play? Are 25k, 50k, 100k, 250k, 500k, 1M… the right milestones (rare enough,
 special enough)? Are the levels in `SAMPLE_MIX` right? (Generator answered:
 ElevenLabs free plan, non-commercial only; see Q-45.)
 
-**Q-45 · Commercial replacement and attribution for the ElevenLabs sounds (D-144)**
-The D-144 clicks and ring come from ElevenLabs' free plan: no commercial
-licence, attribution required while shared. Before release: regenerate on a
-paid plan, record, or license replacements? Meanwhile, add an in-game credit
-("Some sound effects: elevenlabs.io") to the public preview?
-
 ## Resolved
+
+- **Q-45 (ElevenLabs free-plan sounds) · Commercial replacement and attribution?** Resolved by D-149: keep them in the preview with a menu credit ("some sound effects: elevenlabs.io"); the owner bulk-regenerates replacements on a paid plan before release.
 
 - **Q-39 (stockpiling lever) · Which lever first for early stockpiling?** Resolved by D-137/D-138: create natural demand first (sharper, more frequent early peaks; adaptation that holds through surges), with a lower early supply. Capacity stays 8 per spell. The human-cadence questions in Q-39 stay open.
 

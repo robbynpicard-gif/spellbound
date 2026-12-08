@@ -14,7 +14,7 @@ The four IDs created on 2026-11-21 in `docs/assets/asset-manifest.json` (AUD-VO-
 
 | Assets | Source | Problem | Fix before commercial release |
 |---|---|---|---|
-| AUD-TYP-001 clicks, AUD-CAP-001 click layer, AUD-SCR-003 ring | ElevenLabs Sound Effects, **free plan** | No commercial licence, and it can't be added afterwards; attribution "elevenlabs.io" required while shared | Regenerate on a paid ElevenLabs plan (its output keeps a commercial licence even after downgrading), record originals, or license replacements; then rebuild with `tools/audio/build_clip_merge.py` or its successor |
+| AUD-TYP-001 clicks, AUD-CAP-001 click layer, AUD-SCR-003 ring | ElevenLabs Sound Effects, **free plan** | No commercial licence, and it can't be added afterwards; attribution "elevenlabs.io" required while shared | **Chosen (D-149):** the owner bulk-generates replacements on a paid ElevenLabs plan before release; Claude rebuilds the game files. Meanwhile the menu credits elevenlabs.io |
 
 ## 1. Defaults by family (apply unless a record says otherwise)
 

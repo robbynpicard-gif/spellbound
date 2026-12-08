@@ -2439,3 +2439,10 @@ _2026-12-08 · Implementation record under D-147 · Renumbered from D-146 (colli
   - `tests/scroll-supply.test.ts` (6 tests: the +10 % values; the guarantee in Learn, Master and Boss for Exams 1, 2, 4, 7 and 9 over three seeds; the restart in one continuous run; scope; determinism);
   - updated `tests/arcade-fifty.test.ts`, `tests/arcade-hundred.test.ts` and `tests/core-refinement.test.ts`; full suite.
 - **Simulation note:** the synthetic "seek scrolls when half empty" typist can now chase the extra early scrolls over urgent words and lose an early apprenticeship. Exam 2 at 90 WPM, seed 11, was lost in 55 s, while the same typist casting without chasing cleared it. The D-138 "spells matter" test now measures casting without chasing. This is a weakness of the heuristic, not of the game (recorded in Q-41).
+
+### D-149 — Keep the free-plan ElevenLabs sounds in the preview, credited; replace them from a paid plan later (2026-12-08)
+_2026-12-08 · Numbered D-149 because another session used D-147 and D-148 (see D-101) · **Owner decision** ("I'll get the paid version later and I can bulk generate game sound via prompts, let's just include it for now while we build out the preview") · Implementation: one line of menu text · Verification: `npm run check` · Deployment: not deployed_
+
+- The D-144 sounds stay in the development preview while it is built out. The D-146 release blocker stands: before commercial release the owner will **bulk-generate replacements on a paid ElevenLabs plan** from prompts, and Claude will rebuild the game files from them.
+- **Attribution (ElevenLabs free-plan terms):** the main menu's footer now ends "· some sound effects: elevenlabs.io" (`src/typel/app.ts`). Remove it when the free-plan sounds are gone.
+- Answers Q-45's route and credit questions.

@@ -140,7 +140,7 @@ export class TypeLApp {
         btn('Codex', () => this.showCodex('rules')),
         btn('Options & Dev Tools', () => this.showOptions()),
       ),
-      el('p', { class: 't-foot' }, 'Development preview · Arcade and Arcane Trials are experimental · art and audio are placeholders'),
+      el('p', { class: 't-foot' }, 'Development preview · Arcade and Arcane Trials are experimental · art and audio are placeholders · some sound effects: elevenlabs.io'),
     );
     this.show(menu);
   }
