@@ -1286,8 +1286,8 @@ export class TypeLPlayScene extends Phaser.Scene {
     const fromPhase = from as 'learn' | 'master';
     const title = this.text(CX, y, `${academy.phaseTitle(fromPhase)} complete`, 48, '#ffe9a8', { fontFamily: FONT_TITLE, fontStyle: '700', stroke: '#2a0040', strokeThickness: 9 }).setOrigin(0.5).setDepth(60);
     const line = academy.ack(fromPhase);
-    const quote = this.text(CX, y + 62, `“${line.text}”\n— ${line.who}`, 20, '#ffffff', { fontFamily: FONT_BODY, fontStyle: '700', align: 'center', stroke: '#2a0040', strokeThickness: 5, wordWrap: { width: FIELD_RECT.w - 140 } }).setOrigin(0.5, 0).setDepth(60);
-    const next = this.text(CX, y + 180, '', 84, '#ffffff', { fontFamily: FONT_TITLE, fontStyle: '700', stroke: '#2a0040', strokeThickness: 10 }).setOrigin(0.5).setDepth(60);
+    const quote = this.text(CX, y + 62, `“${line.text}”\n— ${line.who}`, 24, '#ffffff', { fontFamily: FONT_BODY, fontStyle: '700', align: 'center', stroke: '#2a0040', strokeThickness: 6, wordWrap: { width: Math.min(760, FIELD_RECT.w - 140) } }).setOrigin(0.5, 0).setDepth(60);
+    const next = this.text(CX, y + 230, '', 84, '#ffffff', { fontFamily: FONT_TITLE, fontStyle: '700', stroke: '#2a0040', strokeThickness: 10 }).setOrigin(0.5).setDepth(60);
     this.fit(title, 48, FIELD_RECT.w - 60);
     for (const o of [title, quote]) {
       o.setAlpha(0);

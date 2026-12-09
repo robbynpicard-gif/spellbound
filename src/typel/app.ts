@@ -14,7 +14,7 @@ import {
   type Mode, type StartPhase, type Trial,
 } from './apprenticeship';
 import { arcaneTrialConfig, CROSSWIND, type TrialAdaptation } from './arcaneTrials';
-import { ACADEMY_REDESIGN, ACADEMY_TUNING_LIMITS, academyPhases, academyRun, academyText, cleanTuning, type AcademyPhase, type AcademyTuningOverride } from './academy';
+import { ACADEMY_REDESIGN, ACADEMY_TUNING_LIMITS, academyPhases, academyRun, academyText, cleanTuning, DISCIPLINE_TEXT, type AcademyPhase, type AcademyTuningOverride } from './academy';
 import { disciplineIdentity } from './disciplines';
 import { lockReason, openingUnlocked, repertoire, startingBank, trialUnlocked } from './progression';
 import { levelCompleteTitle, type ArcadeLevelSummary } from './arcadeLevelBreak';
@@ -81,7 +81,6 @@ const RANKED_RECORD = 'arcade:ranked:prototype-3';
 /** D-128: Opening Trial best under the unified Academy pace (older 'normal'/'hardcore' bests are kept, not compared). */
 const OPENING_RECORD = 'academy';
 
-const PHASE_NAME = { learn: 'Learn', master: 'Master', boss: 'Boss Examination', endless: 'Endless' } as const;
 
 export class TypeLApp {
   private run: Run | null = null;
@@ -442,7 +441,7 @@ export class TypeLApp {
     }
     const resume = saved
       ? el('div', { class: 't-row' },
-          btn(`Resume ${TRIALS[saved.trial - 1]!.title} · ${PHASE_NAME[saved.phase as keyof typeof PHASE_NAME] ?? saved.phase} · ${saved.score.toLocaleString()}`, () => this.resumeRun(saved), 'primary small'),
+          btn(`Resume ${academyText(saved.trial).name} · ${academyText(saved.trial).phaseTitle(saved.phase as AcademyPhase)} · ${saved.score.toLocaleString()}`, () => this.resumeRun(saved), 'primary small'),
           btn('Discard saved run', () => (clearRun(), this.showApprenticeship()), 'small'),
           el('span', { class: 't-small' }, 'Saved at its last checkpoint'))
       : null;
@@ -504,7 +503,7 @@ export class TypeLApp {
       isBest ? el('p', { class: 't-small' }, 'New best') : null,
       el('div', { class: 't-stats' }, stat('Scrolls', String(stats.completed)), stat('Accuracy', `${Math.round(stats.accuracy * 100)}%`), stat('WPM', String(Math.round(stats.wpm))), stat('Best Combo', String(stats.maxCombo)), stat('Peak Rush', `×${(stats.peakArcaneVolleyMultiplier ?? 1).toFixed(1)}`)),
       el('div', { class: 't-row' },
-        btn(`Continue: ${TRIALS[0]!.title}`, () => this.beginTrial(1, 'learn'), 'primary'),
+        btn(`Continue: ${academyText(1).name}`, () => this.beginTrial(1, 'learn'), 'primary'),
         btn('Try again', () => this.launchOpening()),
         btn('Leave', () => this.showApprenticeship())),
     ), { overlay: true, onKey: (e) => e.key === 'Enter' && this.beginTrial(1, 'learn') });
@@ -518,7 +517,11 @@ export class TypeLApp {
     this.run = { mode: this.mode, trial: index, start, seed, spells: repertoire(prefs.data, index), caps: prefs.data.spellCaps, endless: false, fell: false, assisted: false, tuning: prefs.data.academyTuning };
     if (start === 'learn') {
       this.backdrop();
-      this.show(this.panel(trial.title, this.mentor(trial.intro),
+      const tx = academyText(index);
+      const persona = trial.spell ? DISCIPLINE_TEXT[trial.spell].personality : null;
+      this.show(this.panel(`${tx.numeral} · ${tx.name}`, el('p', { class: 't-small' }, `${tx.discipline} · ${trial.master}${persona ? `: ${persona.charAt(0).toLowerCase()}${persona.slice(1)}` : ''}`),
+        this.mentor(trial.intro),
+        el('p', { class: 't-small' }, trial.spell ? 'Three short phases: Learn, Master, then the Examination (opening, escalation, climax).' : 'Three acts: The Foundations, The Elements, The Grand Finale. Every spell you know is yours to use.'),
         this.spellCard(trial.spell),
         el('div', { class: 't-row' }, btn('Begin', () => this.launchRun(), 'primary'), btn('Back', () => this.showApprenticeship()))),
       { onKey: (e) => e.key === 'Enter' && this.launchRun() });
@@ -620,7 +623,7 @@ export class TypeLApp {
     const run = this.run!;
     const trial = TRIALS[run.trial - 1]!;
     const saved = loadRun();
-    const phase = saved ? (PHASE_NAME[saved.phase as keyof typeof PHASE_NAME] ?? saved.phase) : null;
+    const phase = saved ? academyText(saved.trial).phaseTitle(saved.phase as AcademyPhase) : null;
     this.show(this.panel('The Ward has fallen',
       el('p', null, `${trial.master}: “Again. Every Master has fallen here.”`),
       el('div', { class: 't-bigscore' }, stats.score.toLocaleString()),
