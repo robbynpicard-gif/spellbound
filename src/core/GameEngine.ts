@@ -65,6 +65,8 @@ import { DifficultyDirector, type DirectorContext, type Envelope, type RunPhase,
 export interface RunSegment {
   config: DifficultyConfig;
   phase: Exclude<RunPhase, 'endless'>;
+  /** D-164: an authored movement within its phase (e.g. the Examination's 'climax'); shown, never scored. */
+  movement?: string;
   /** Hardcore: Ward points restored when this checkpoint is reached (never above its scar). */
   hardcoreRecovery?: number;
 }
@@ -74,6 +76,12 @@ export interface RunPlan {
   firstLevelIndex: number;
   /** Learn + Master checkpoints in the whole apprenticeship. */
   levelSegments: number;
+  /**
+   * D-164: when the Ward is restored. Absent = the established rule (Normal: fresh
+   * at every checkpoint). 'phase': only when a new phase begins (it carries
+   * between a phase's segments). 'never': it carries through the whole run.
+   */
+  wardRestore?: 'phase' | 'never';
 }
 export interface RunInfo {
   phase: RunPhase;
@@ -91,6 +99,7 @@ import type { GameEvents, GameResult } from './GameEvents';
 import { FIELD, SIMULATION_STEP_MS, type FieldConfig } from './GameConfig';
 import { createInitialState, type GameState, type GameStatus } from './GameState';
 import { SeededRandom } from './Random';
+import { EncounterSampler, shapeAt } from '../difficulty/EncounterShape';
 
 /**
  * A player action, stamped with the tick it happened on. The command log is
@@ -259,6 +268,10 @@ export class GameEngine {
   private readonly laneRng: SeededRandom;
   /** D-157: scroll varieties draw on their own stream, so turning them on never changes words, spells or lanes. */
   private readonly varietyRng: SeededRandom;
+  /** D-164: authored entries and groups draw on their own stream (only when a segment has a shape). */
+  private readonly shapeSampler: EncounterSampler;
+  /** D-164: the current group's leader (followers enter near it or opposite it, at its speed). */
+  private groupLeader: { x: number; speed: number } | null = null;
   /** 3–4 letter words Transmutation can turn long words into. */
   private readonly shortWords: readonly string[];
   private awardedLevelBonuses: Bonus[] = [];
@@ -351,6 +364,7 @@ export class GameEngine {
     this.speedRng = new SeededRandom((this.seed ^ 0x5eed5eed) >>> 0);
     this.laneRng = new SeededRandom((this.seed ^ 0x1a4e1a4e) >>> 0);
     this.varietyRng = new SeededRandom((this.seed ^ 0x5c011a7e) >>> 0);
+    this.shapeSampler = new EncounterSampler((this.seed ^ 0x5ea9e5ed) >>> 0);
     this.ward = this.experimentalScoring && options.initialWard ? parseWard(options.initialWard.cap, options.initialWard.wagers) : freshWard();
     // A scarred Ward can never start above its maximum.
     this.instability = new InstabilityManager(Math.max(100 - this.ward.cap, options.initialInstability ?? 0));
@@ -530,7 +544,8 @@ export class GameEngine {
     const levelIndex = this.run.firstLevelIndex + this.segmentIndex;
     const runProgress = seg.phase === 'boss' || this.endlessPhase ? 1 : Math.min(1, (levelIndex + this.progress) / this.run.levelSegments);
     let phaseProgress = this.progress;
-    if (!this.endlessPhase && seg.phase !== 'boss') {
+    // D-164: an Examination made of several movements reports its progress like the other phases.
+    if (!this.endlessPhase) {
       const same = this.run.segments.map((x, i) => ({ x, i })).filter((e) => e.x.phase === seg.phase);
       const first = same[0]!.i;
       phaseProgress = Math.min(1, (this.segmentIndex - first + this.progress) / same.length);
@@ -603,6 +618,15 @@ export class GameEngine {
         maxActiveWords: Math.max(3, Math.min(16, pace.maxActiveWords + env.extraWords + fx.extraWords)),
       };
     }
+    // D-164: the segment's authored shape (arrivals, descent, density), on top of the Director and its adaptation.
+    if (c.encounter) {
+      const fx = this.shapeEffect;
+      pace = {
+        fallSpeed: pace.fallSpeed / fx.fall,
+        spawnInterval: Math.max(120, pace.spawnInterval * fx.spawn),
+        maxActiveWords: Math.max(3, Math.min(16, pace.maxActiveWords + fx.extra)),
+      };
+    }
     return pace;
   }
 
@@ -671,6 +695,9 @@ export class GameEngine {
 
   private get progress(): number {
     const c = this.config;
+    // D-164: a capped segment is as far along as its quota or its clock says, whichever is further.
+    if (c.segmentMaxMs && c.requiredWords) return Math.min(1, Math.max(this.segmentCompleted / c.requiredWords, this.segmentElapsedMs / c.segmentMaxMs));
+    if (c.segmentMaxMs) return Math.min(1, this.segmentElapsedMs / c.segmentMaxMs);
     if (c.requiredWords) return Math.min(1, this.segmentCompleted / c.requiredWords);
     if (c.survivalMs) return Math.min(1, this.segmentElapsedMs / c.survivalMs);
     // Endless Practice: each quota's worth of words is one lap, with the level's surges again.
@@ -767,6 +794,12 @@ export class GameEngine {
     // Surviving the boss timer wins immediately, preserving the field for Endless.
     const remaining = this.survivalRemainingMs;
     if (remaining !== null && remaining <= 0) return this.end('won');
+    // D-164: a capped segment ends on time if its quota was not reached first.
+    const cap = this.config.segmentMaxMs;
+    if (cap && !isSurvival(this.config) && this.segmentElapsedMs >= cap) {
+      if (this.run && this.segmentIndex < this.run.segments.length - 1) this.advanceSegment();
+      else return this.end('won');
+    }
 
     this.syncArcadeLevel();
     if (s.status !== 'playing') return;
@@ -873,7 +906,15 @@ export class GameEngine {
       this.spawn(pace.fallSpeed);
       // D-102: the director varies each gap a little (seeded), so arrivals never tick like a metronome.
       s.spawnTimerMs = pace.spawnInterval * (this.director && this.lastPlan ? this.lastPlan.gapFactor : 1);
+      // D-164: a group's next scroll follows its leader quickly.
+      const follow = this.config.encounter ? this.shapeSampler.followerGapMs : null;
+      if (follow !== null) s.spawnTimerMs = Math.max(SIMULATION_STEP_MS, follow);
     }
+  }
+
+  /** D-164: the current segment's encounter shape at this moment (identity when it has none). */
+  get shapeEffect(): ReturnType<typeof shapeAt> {
+    return shapeAt(this.config.encounter, this.progress, this.segmentElapsedMs / 1000);
   }
 
   /** Current fall-speed multiplier from Temporal Distortion (1 = normal). */
@@ -1241,17 +1282,33 @@ export class GameEngine {
     // D-120: a trial's formation picks the side and entry height first (its own stream).
     const step = this.formation?.next() ?? null;
     if (step && startY === 0 && step.startShare > 0) startY = Math.round(this.field.height * step.startShare);
+    // D-164: an authored shape may stagger the entry or make this scroll part of a group (its own stream).
+    const shaped = this.config.encounter ? this.shapeSampler.next(this.config.encounter) : null;
+    if (shaped && startY === 0 && shaped.startShare > 0) startY = Math.round(this.field.height * shaped.startShare);
+    const follower = shaped?.group && shaped.group.index > 0 && this.groupLeader ? { ...shaped.group, leader: this.groupLeader } : null;
     // Director (D-097): plan length and time-to-Ward first (its own stream). Alter's easy window still decides the text.
     const plan = this.director ? this.director.next({ ...this.directorContext(), opening: startY > 0 }) : null;
     this.lastPlan = plan;
     const easy = s.easyTicks > 0 && this.easyGenerator;
     const text = easy ? this.easyGenerator!.next() : plan ? this.generator.nextOfLength(plan.length, s.words.map((w) => w.match)) : this.generator.next();
     const halfWidth = (text.length * this.field.approxCharWidth) / 2;
-    const [minX, maxX] = SpawnFormation.band(step?.side ?? null, this.field.sideMargin + halfWidth, this.field.width - this.field.sideMargin - halfWidth, this.formationSpec?.band ?? 1);
+    let [minX, maxX] = SpawnFormation.band(step?.side ?? null, this.field.sideMargin + halfWidth, this.field.width - this.field.sideMargin - halfWidth, this.formationSpec?.band ?? 1);
+    if (follower) {
+      // D-164: a cluster gathers around its leader; a spread group lands on the far side of the field.
+      const lx = follower.leader.x;
+      const mid = (minX + maxX) / 2;
+      const [lo, hi] = follower.layout === 'cluster' ? [lx - follower.spread, lx + follower.spread] : lx < mid ? [mid + (maxX - mid) * 0.25, maxX] : [minX, mid - (mid - minX) * 0.25];
+      const a = Math.max(minX, lo);
+      const b = Math.min(maxX, hi);
+      if (a < b) [minX, maxX] = [a, b];
+    }
     const H = this.field.height;
     let speed = plan ? H / plan.fallSeconds : this.spawnSpeed(fallSpeed);
+    // D-164: the shape's descent, and a group's shared speed (landing fairness below still spaces arrivals).
+    if (shaped) speed = follower ? follower.leader.speed : speed / this.shapeEffect.fall;
     // D-135: Arcade scrolls get the same landing and overtaking fairness as Director scrolls.
     const fair = !!plan || (this.arcade?.maxLevel ?? null) !== null;
+    const leaderSpeed = speed;
     if (fair) speed = this.fairSpeed(speed, startY);
     // Would the new scroll catch word w before w reaches the Ward? (D-113: no overtaking through text.)
     const overtakes = (w: WordState): boolean => {
@@ -1328,6 +1385,9 @@ export class GameEngine {
       ...(variety ? { variety, armor: startingArmor(variety) } : {}),
     };
     word.baseSpeed = word.speed;
+    // D-164: remember a group's leader (its x and its raw speed before fairness) for its followers.
+    if (shaped?.group?.index === 0) this.groupLeader = { x, speed: leaderSpeed };
+    else if (!shaped?.group) this.groupLeader = null;
     s.words.push(word);
     this.events.emit('wordSpawned', { word, ...(step ? { formation: { side: step.side, staggered: startY > 0, switched: step.switched } } : {}) });
     // A new word may match what is already typed.
@@ -1606,7 +1666,10 @@ export class GameEngine {
     const run = this.run!;
     const from = run.segments[this.segmentIndex]!;
     this.runeTracker?.checkpointReached();
-    if (this.hardcore) {
+    const nextPhase = run.segments[this.segmentIndex + 1]!.phase;
+    if (run.wardRestore === 'never' || (run.wardRestore === 'phase' && nextPhase === from.phase)) {
+      // D-164: the Ward carries (no restoration within a phase, or none at all).
+    } else if (this.hardcore) {
       const heal = from.hardcoreRecovery ?? 0;
       if (heal > 0) {
         const floor = 100 - this.ward.cap;
@@ -1625,6 +1688,9 @@ export class GameEngine {
     this.segmentIndex++;
     const to = run.segments[this.segmentIndex]!;
     this.config = to.config;
+    // D-164: a new segment begins with no half-finished group.
+    this.shapeSampler.reset();
+    this.groupLeader = null;
     // D-148: a new stage (Learn → Master → Boss Examination) starts a new guarantee count.
     if (to.phase !== from.phase) {
       this.stageScrolls = 0;

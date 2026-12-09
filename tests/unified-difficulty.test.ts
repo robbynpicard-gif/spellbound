@@ -21,7 +21,8 @@ describe('Unified Academy (D-127/D-128)', () => {
   it('the player-facing Academy offers no Hardcore variant', () => {
     expect(app).not.toMatch(/btn\('Hardcore'/);
     expect(app).not.toMatch(/hardcoreSeed/);
-    expect(app).toMatch(/apprenticeshipRun\(ACADEMY_RULES/);
+    // D-164: apprenticeships use the redesigned plan, which builds on ACADEMY_RULES segment configs.
+    expect(app).toMatch(/academyRun\(run\.trial/);
     expect(app).toMatch(/openingRun\(ACADEMY_RULES\)/);
     expect(app).toMatch(/apprenticeshipEndless\(ACADEMY_RULES/);
     expect(TRIUMPHS.some((t) => t.id === 'hardened')).toBe(false);

@@ -247,7 +247,7 @@ by anything.
 Ruleset `run-13`; Casual records `arcade:casual:fifty-3` (since moved on by D-154: `run-14`, `fifty-4`).
 
 ## Scroll varieties: Armored and Double-Point (D-156, D-159)
-**Implemented (D-157, D-160); Verified by tests; values Approved (D-156); rate Armored 16 % / Double-Point 8 % of the spell rate (D-161, Experimental; was 80 % each, D-159); spell-versus-armor Experimental (Q-47). In the Academy, Endless, both Arcades and the Sandbox; not the Opening or Arcane Trials.**
+**Implemented (D-157, D-160); Verified by tests; values Approved (D-156); rate Armored 16 % / Double-Point 8 % of the spell rate (D-161, Experimental; was 80 % each, D-159); spell-versus-armor Experimental (Q-47). In Endless, both Arcades and the Sandbox; not the Academy (D-163), the Opening or Arcane Trials.**
 
 | Part | Code | Tests |
 |---|---|---|
@@ -258,4 +258,24 @@ Ruleset `run-13`; Casual records `arcade:casual:fifty-3` (since moved on by D-15
 | Shock / Harvest pay what is left | `GameEngine.remainingBase` | same |
 | Sandbox chances and isolation | `src/typel/practice.ts` (`varieties`, `cleanVarieties`), `src/typel/app.ts` (`sandboxPanel`) | same |
 | Look and sound | `ScrollView.armor`, `gild`, `breakArmor` in `src/typel/render/PlayScene.ts`; `sound.armorBreak`, `doublePoints` | preview observation |
+
+## The redesigned Academy (D-163)
+**Implemented (D-164); Verified by tests and seeded simulation; direction Approved (D-163); values Experimental; Ward rule and VII/VIII difficulty open (Q-48). Not human-playtested.**
+
+| Part | Code | Tests |
+|---|---|---|
+| Plan: Learn, Master ×2, Examination (opening, escalation, climax); Grandmaster in three acts | `src/typel/academy.ts` (`academyRun`, `academySegmentPlans`, `ACADEMY_REDESIGN`) | `tests/academy-redesign.test.ts` |
+| Quota-or-time segments | `DifficultyConfig.segmentMaxMs`; `GameEngine.step`, `progress` | same |
+| Encounter shapes (ramps, waves, stagger, groups) | `src/difficulty/EncounterShape.ts`; `DifficultyConfig.encounter`; `GameEngine.pace`, `spawn`, `shapeSampler` | same |
+| Discipline profiles and text | `DISCIPLINES`, `DISCIPLINE_TEXT`, `GRAND_ACTS` in `src/typel/academy.ts` | same |
+| Length lean (Alter) | `DirectorSpec.lengthBias`, segment `vocabulary` shift | same |
+| Featured-spell drops | `featuredWeights` → `spellDropWeights` | same |
+| Ward restored per phase | `RunPlan.wardRestore`, `GameEngine.advanceSegment` | same |
+| Phase runes, transitions, movement banners, graduation | `PlayScene` (`buildPhaseRunes`, `academyTransition`, `academyMovement`, `celebrate`); `PlaySetup.academy` | preview observation |
+| Phase-entry saves, phase retries, uninterrupted records | `src/typel/app.ts` (`launchRun`, `runLost`, `trialWon`); `prefs.assistedTrials`; `RUN_RULESET` run-17 | `tests/academy-redesign.test.ts` |
+| Discipline identity hooks | `src/typel/disciplines.ts` | same |
+| Playtesting overrides | Options → Academy tuning; `cleanTuning`, `SavedRun.tuning` | same |
+| Comparison tool | `tools/academy-redesign-report.ts` → `docs/academy-redesign-simulation-2026-12-09.md` | — |
+
+The D-162 continuous apprenticeship (`apprenticeshipRun`) remains as the comparison reference and the source of the segment configs; Endless after an apprenticeship is unchanged (`apprenticeshipEndless`).
 

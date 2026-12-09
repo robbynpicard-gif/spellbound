@@ -10,10 +10,12 @@ import { SPELLS } from '../spells/SpellRegistry';
 import type { SpellCharges, SpellId } from '../gameplay/SpellManager';
 import { RUNES, RUNE_BY_ID } from '../gameplay/runes/RuneCatalogue';
 import {
-  ACADEMY_RULES, apprenticeshipEndless, apprenticeshipRun, BOSS_LEVEL, LEARN_CHECKPOINTS, OPENING, openingRun, SPELL_ORDER, TRIALS,
+  ACADEMY_RULES, apprenticeshipEndless, OPENING, openingRun, SPELL_ORDER, TRIALS,
   type Mode, type StartPhase, type Trial,
 } from './apprenticeship';
 import { arcaneTrialConfig, CROSSWIND, type TrialAdaptation } from './arcaneTrials';
+import { ACADEMY_REDESIGN, ACADEMY_TUNING_LIMITS, academyPhases, academyRun, academyText, cleanTuning, type AcademyPhase, type AcademyTuningOverride } from './academy';
+import { disciplineIdentity } from './disciplines';
 import { lockReason, openingUnlocked, repertoire, startingBank, trialUnlocked } from './progression';
 import { levelCompleteTitle, type ArcadeLevelSummary } from './arcadeLevelBreak';
 import { CAST_WORDS, castLabel, SPELL_CAP_CANDIDATES } from '../gameplay/SpellManager';
@@ -62,6 +64,10 @@ interface Run {
   endless: boolean;
   /** Resumed after the Ward fell: Flawless Perfection is no longer possible. */
   fell: boolean;
+  /** D-164: resumed or retried from a checkpoint (the completion is checkpoint-assisted, not a record). */
+  assisted: boolean;
+  /** D-164: the playtesting overrides this run started with. */
+  tuning?: AcademyTuningOverride;
 }
 
 const recordKey = runRecordKey;
@@ -413,17 +419,22 @@ export class TypeLApp {
       ),
     );
     for (const t of TRIALS) {
-      const pick = el('select', { class: 't-levelpick', 'aria-label': `Start ${t.title} at phase` },
-        el('option', { value: 'learn' }, 'From Learn'), el('option', { value: 'master' }, 'From Master'), el('option', { value: 'boss' }, 'Boss only'));
+      const tx = academyText(t.index);
+      const grand = !t.spell;
+      const pick = el('select', { class: 't-levelpick', 'aria-label': `Start ${tx.name} at phase` },
+        el('option', { value: 'learn' }, grand ? 'From Act I' : 'From Learn'), el('option', { value: 'master' }, grand ? 'From Act II' : 'From Master'), el('option', { value: 'boss' }, grand ? 'Act III only' : 'Examination only'));
       const best = prefs.data.bestTrialScore[recordKey(this.mode, t.index)];
+      const assisted = prefs.data.assistedTrials?.[recordKey(this.mode, t.index)] ?? 0;
       const open = trialUnlocked(prefs.data, this.mode, t.index);
       list.append(
         el('article', { class: `t-trial${done.has(t.index) ? ' done' : ''}${open ? '' : ' locked'}`, style: t.spell ? `--hue:${SPELL_HUE[t.spell]}` : '--hue:#d9a441' },
           el('div', { class: 't-trial-glyph' }, t.spell ? SPELL_GLYPH[t.spell] : '✶'),
           el('div', { class: 't-trial-body' },
-            el('h3', null, `${t.index}. ${t.title}`),
-            el('p', null, `${t.master}${t.spell ? ` · learn ${castLabel(t.spell)}` : ' · every spell'} · boss: ${t.bossName}`),
-            el('p', { class: 't-small' }, !open ? `🔒 ${lockReason(this.mode, t.index)}` : done.has(t.index) ? `Completed ✓ · best ${best?.toLocaleString() ?? '—'}` : best ? `Best ${best.toLocaleString()}` : 'Not yet completed'),
+            el('h3', null, `${tx.numeral} · ${tx.name}`),
+            el('p', null, `${tx.discipline} · ${t.master}${t.spell ? ` · learn ${castLabel(t.spell)}` : ' · every spell'}`),
+            el('p', { class: 't-small' }, !open ? `🔒 ${lockReason(this.mode, t.index)}` : done.has(t.index)
+              ? `Completed ✓ · ${best ? `record ${best.toLocaleString()}` : 'no uninterrupted record yet'}${assisted ? ` · ${assisted} with checkpoints` : ''}`
+              : best ? `Record ${best.toLocaleString()}` : 'Not yet completed'),
           ),
           el('div', { class: 't-trial-go' }, open ? btn(done.has(t.index) ? 'Replay' : 'Begin', () => this.beginTrial(t.index, pick.value as StartPhase), 'primary small') : null, open ? pick : null),
         ),
@@ -439,7 +450,7 @@ export class TypeLApp {
       resume,
       el('p', { class: 't-small' }, 'One campaign: type a spell’s name and press Enter to cast it. The sky is busy from the start; the pressure responds to how you play, within each examination’s limits, and the Ward is restored at every checkpoint. Replays keep their difficulty but give you every spell you have earned.'),
       list,
-      el('p', { class: 't-small' }, 'Each apprenticeship is one continuous examination: Learn, then Master, then the Boss Examination, then Endless if you wish. Score, Combo and Arcane Rush carry all the way through. Your run is saved at every checkpoint. The phase picker is a testing tool. ' + (prefs.data.unlockAll ? 'Everything is unlocked (Options).' : 'To open everything for testing, see Options.')),
+      el('p', { class: 't-small' }, `Academy: ${[...done].filter((i) => i <= TRIALS.length).length} of ${TRIALS.length} complete. Each apprenticeship is three short phases, about three to four minutes in all: Learn the spell, Master it, then pass its Examination. Each phase ends with a short pause, a rune and a word from your Master. Score, Combo, Arcane Rush and your spells carry all the way through. Your run is saved when each phase begins; if the Ward falls, you can retry that phase. Only uninterrupted runs from Learn set records. The phase picker is a testing tool. ` + (prefs.data.unlockAll ? 'Everything is unlocked (Options).' : 'To open everything for testing, see Options.')),
       el('div', { class: 't-row' }, btn('Back', () => this.showPlay())),
     ), { onKey: (e) => e.key === 'Escape' && this.showPlay() });
   }
@@ -504,7 +515,7 @@ export class TypeLApp {
     if (!trialUnlocked(prefs.data, this.mode, index)) return this.showApprenticeship();
     clearRun();
     const seed = Math.floor(Math.random() * 2 ** 31);
-    this.run = { mode: this.mode, trial: index, start, seed, spells: repertoire(prefs.data, index), caps: prefs.data.spellCaps, endless: false, fell: false };
+    this.run = { mode: this.mode, trial: index, start, seed, spells: repertoire(prefs.data, index), caps: prefs.data.spellCaps, endless: false, fell: false, assisted: false, tuning: prefs.data.academyTuning };
     if (start === 'learn') {
       this.backdrop();
       this.show(this.panel(trial.title, this.mentor(trial.intro),
@@ -515,7 +526,7 @@ export class TypeLApp {
   }
 
   private resumeRun(saved: SavedRun, fell = saved.fell): void {
-    this.run = { mode: saved.mode, trial: saved.trial, start: saved.start, seed: saved.seed, spells: saved.spells ?? repertoire(prefs.data, saved.trial), caps: saved.caps ?? false, endless: false, fell };
+    this.run = { mode: saved.mode, trial: saved.trial, start: saved.start, seed: saved.seed, spells: saved.spells ?? repertoire(prefs.data, saved.trial), caps: saved.caps ?? false, endless: false, fell, assisted: true, tuning: saved.tuning };
     this.launchRun(saved);
   }
 
@@ -536,8 +547,13 @@ export class TypeLApp {
   private launchRun(resume?: SavedRun): void {
     const run = this.run!;
     const trial = TRIALS[run.trial - 1]!;
-    const plan = apprenticeshipRun(ACADEMY_RULES, run.trial, run.start, { spells: run.spells });
-    const short = trial.title.replace(/^The Apprenticeship of /, '');
+    // D-164: the redesigned Academy (Learn, Master, an Examination in three movements; the Grandmaster in three acts).
+    const plan = academyRun(run.trial, run.start, { spells: run.spells, tuning: run.tuning });
+    const text = academyText(run.trial);
+    const short = text.name;
+    const phases = academyPhases(run.trial);
+    const startPhase = resume ? resume.phase : plan.segments[0]!.phase;
+    let savedPhase = startPhase;
     this.clearUi();
     this.startPlay({
       config: plan.segments[0]!.config,
@@ -548,23 +564,32 @@ export class TypeLApp {
       initialSpells: startingBank(trial, run.spells),
       spells: run.spells,
       spellCaps: run.caps ? SPELL_CAP_CANDIDATES : null,
-      title: trial.title,
-      subtitle: resume ? `Resuming · ${PHASE_NAME[resume.phase as keyof typeof PHASE_NAME] ?? resume.phase}` : PHASE_NAME[run.start],
+      title: `${text.numeral} · ${text.name}`,
+      subtitle: resume ? `Resuming · ${text.phaseTitle(resume.phase as AcademyPhase)}` : text.phaseTitle(startPhase as AcademyPhase),
       trialName: short,
       theme: trial.spell ?? 'grand',
-      bossName: trial.bossName,
-      bossLines: trial.bossIntro,
-      checkpointLines: (segment) => {
-        const level = Math.min(BOSS_LEVEL, (run.start === 'learn' ? 1 : run.start === 'master' ? LEARN_CHECKPOINTS + 1 : BOSS_LEVEL) + segment);
-        const hint = trial.hints[level];
-        return hint ? [hint] : undefined;
-      },
+      bossName: text.phaseTitle('boss'),
       lines: run.start === 'learn' && !resume ? trial.intro.slice(-1) : undefined,
       boss: run.start === 'boss',
-      onCheckpoint: (cp) => saveRun({
-        ruleset: RUN_RULESET, mode: run.mode, trial: run.trial, start: run.start, seed: run.seed, spells: run.spells, caps: run.caps,
-        tick: cp.tick, commands: cp.commands, phase: cp.phase, score: cp.score, savedAt: Date.now(), fell: run.fell,
-      }),
+      academy: {
+        phases,
+        completedBefore: Math.max(0, phases.indexOf(startPhase as AcademyPhase)),
+        phaseTitle: text.phaseTitle,
+        ack: text.ack,
+        movementTitle: text.movementTitle,
+        movementLine: text.movementLine,
+        hue: disciplineIdentity(trial.spell).hue,
+        transition: { ...ACADEMY_REDESIGN.transition },
+      },
+      // D-164: a run is saved when a phase begins (phase-entry state); retries replay to exactly that moment.
+      onCheckpoint: (cp) => {
+        if (cp.phase === savedPhase) return;
+        savedPhase = cp.phase;
+        saveRun({
+          ruleset: RUN_RULESET, mode: run.mode, trial: run.trial, start: run.start, seed: run.seed, spells: run.spells, caps: run.caps, tuning: run.tuning,
+          tick: cp.tick, commands: cp.commands, phase: cp.phase, score: cp.score, savedAt: Date.now(), fell: run.fell,
+        });
+      },
       onPause: () => this.pauseMenu(() => this.beginTrial(run.trial, run.start)),
       onEnd: (result, stats, carry) => this.runEnded(result, stats, carry.checkpoints),
     });
@@ -601,10 +626,10 @@ export class TypeLApp {
       el('div', { class: 't-bigscore' }, stats.score.toLocaleString()),
       el('div', { class: 't-stats' }, stat('Scrolls', String(stats.completed)), stat('Accuracy', `${Math.round(stats.accuracy * 100)}%`), stat('WPM', String(Math.round(stats.wpm))), stat('Best Combo', String(stats.maxCombo))),
       el('div', { class: 't-row' },
-        saved && saved.trial === run.trial ? btn(`Retry from checkpoint (${phase} · ${saved.score.toLocaleString()})`, () => this.resumeRun(saved, true), 'primary') : null,
+        saved && saved.trial === run.trial ? btn(`Retry this phase (${phase} · ${saved.score.toLocaleString()})`, () => this.resumeRun(saved, true), 'primary') : null,
         btn('Restart apprenticeship', () => this.beginTrial(run.trial, run.start), saved ? '' : 'primary'),
         btn('Leave', () => this.showApprenticeship())),
-      el('p', { class: 't-small' }, 'Retrying restores the run exactly as it was at its last checkpoint, with the score it had then (testing convenience).'),
+      el('p', { class: 't-small' }, 'Retrying restores the run exactly as it was when this phase began, with the score and charges it had then. A completion with a retry counts as complete, but only an uninterrupted run from Learn sets a record.'),
     ), { overlay: true });
   }
 
@@ -615,12 +640,15 @@ export class TypeLApp {
     if (!list.includes(run.trial)) list.push(run.trial);
     prefs.data.lifetime.bosses++;
     const best = prefs.data.bestTrialScore[key] ?? 0;
-    const isBest = stats.score > best;
+    // D-164: records come only from uninterrupted runs from Learn; checkpoint-assisted completions are kept apart.
+    const uninterrupted = run.start === 'learn' && !run.assisted;
+    const isBest = uninterrupted && stats.score > best;
     if (isBest) prefs.data.bestTrialScore[key] = stats.score;
+    if (!uninterrupted) (prefs.data.assistedTrials ??= {})[key] = (prefs.data.assistedTrials[key] ?? 0) + 1;
     prefs.save();
     sound.victory();
     // Flawless Perfection: the whole apprenticeship from the start, never fallen, every checkpoint and the boss Flawless.
-    const checkpoints = apprenticeshipRun(ACADEMY_RULES, run.trial, run.start, { spells: run.spells }).segments.length;
+    const checkpoints = academyRun(run.trial, run.start, { spells: run.spells, tuning: run.tuning }).segments.length;
     const perfection = run.start === 'learn' && !run.fell && (stats.runeCounts?.['flawless'] ?? 0) >= checkpoints;
     const perfectRune = RUNE_BY_ID.get('flawless-perfection')!;
     const runes: Record<string, number> = { ...(stats.runeCounts ?? {}) };
@@ -634,8 +662,21 @@ export class TypeLApp {
     }
     const runeText = Object.entries(runes).map(([id, n]) => `${RUNE_BY_ID.get(id)?.name ?? id}${n > 1 ? ` ×${n}` : ''}`);
     const nextTrial = TRIALS[run.trial];
-    this.show(this.panel(`${trial.title} — complete`,
+    const text = academyText(run.trial);
+    // D-164: overall Academy progress, and the graduation celebration after the Grandmaster's Examination.
+    const doneCount = prefs.data.completed[run.mode].filter((i) => i >= 1 && i <= TRIALS.length).length;
+    const graduation = run.trial === TRIALS.length;
+    if (graduation) {
+      window.setTimeout(() => sound.rune(3), 500);
+      window.setTimeout(() => sound.victory(), 1400);
+      this.play.celebrate();
+    }
+    this.show(this.panel(graduation ? 'Graduation — you are a wizard' : `${text.numeral} · ${text.name} — complete`,
       this.mentor(trial.victory),
+      el('p', { class: 't-academy-progress' }, graduation
+        ? 'All eight disciplines and the Grandmaster’s Examination: the Academy is complete. Arcade and the Arcane Trials await.'
+        : `${text.discipline} mastered · Academy ${doneCount} of ${TRIALS.length} complete`),
+      !uninterrupted ? el('p', { class: 't-small' }, run.start !== 'learn' ? 'Started from a later phase: complete, but not a record.' : 'Completed with a checkpoint retry: complete, but only an uninterrupted run sets a record.') : null,
       perfection
         ? el('div', { class: 't-perfection' }, el('img', { class: 't-medal-big', src: medalDataUrl(perfectRune, 128), alt: '' }),
             el('div', null, el('h3', null, 'Flawless Perfection'), el('p', null, `The Grandmaster: “${SPECIAL.flawlessPerfection.text}”`)))
@@ -645,7 +686,7 @@ export class TypeLApp {
       runeText.length ? el('p', { class: 't-runes' }, `Runes this apprenticeship: ${runeText.join(' · ')}`) : null,
       el('div', { class: 't-row' },
         btn('Enter Endless', () => this.enterEndless(), 'primary'),
-        nextTrial && trialUnlocked(prefs.data, run.mode, nextTrial.index) ? btn(`Next: ${nextTrial.title}`, () => this.beginTrial(nextTrial.index)) : null,
+        nextTrial && trialUnlocked(prefs.data, run.mode, nextTrial.index) ? btn(`Next: ${academyText(nextTrial.index).name}`, () => this.beginTrial(nextTrial.index)) : null,
         btn('Apprenticeship', () => this.showApprenticeship())),
       el('p', { class: 't-small' }, 'Endless continues this exact field, score and Combo, and it never stops getting harder.'),
     ), { overlay: true });
@@ -655,7 +696,7 @@ export class TypeLApp {
     const run = this.run!;
     run.endless = true;
     this.clearUi();
-    this.play.continueEndless(apprenticeshipEndless(ACADEMY_RULES, run.trial, run.spells), `Endless · ${TRIALS[run.trial - 1]!.title}`);
+    this.play.continueEndless(apprenticeshipEndless(ACADEMY_RULES, run.trial, run.spells), `Endless · ${academyText(run.trial).name}`);
   }
 
   private endlessOver(stats: GameStats): void {
@@ -1082,11 +1123,28 @@ export class TypeLApp {
     ua.addEventListener('change', () => ((prefs.data.unlockAll = ua.checked), prefs.save()));
     const caps = el('input', { type: 'checkbox', checked: prefs.data.spellCaps }) as HTMLInputElement;
     caps.addEventListener('change', () => ((prefs.data.spellCaps = caps.checked), prefs.save()));
+    // D-164: Academy playtesting overrides (a run keeps the values it started with).
+    const tuned = cleanTuning(prefs.data.academyTuning);
+    const tuningRange = (label: string, key: 'dropChance' | 'lengthScale', fmt: (v: number) => string, step: number) => {
+      const [lo, hi] = ACADEMY_TUNING_LIMITS[key];
+      const out = el('b', null, fmt(tuned[key]));
+      const input = el('input', { type: 'range', min: lo, max: hi, step, value: tuned[key], 'aria-label': label }) as HTMLInputElement;
+      input.addEventListener('input', () => {
+        prefs.data.academyTuning = { ...(prefs.data.academyTuning ?? {}), [key]: Number(input.value) };
+        out.textContent = fmt(Number(input.value));
+        prefs.save();
+      });
+      return el('label', { class: 't-setting' }, el('span', null, label), input, out);
+    };
     this.show(this.panel('Options',
       this.audioControls(),
       el('label', { class: 't-audio' }, rm, el('span', null, 'Reduced motion (no shakes, tilts or large bursts)')),
       el('label', { class: 't-audio' }, ua, el('span', null, 'Playtesting: unlock every apprenticeship and every spell')),
       el('label', { class: 't-audio' }, caps, el('span', null, 'Experiment: per-spell bank caps (Slow 4, Block 2, Wind 2, Fire 3, Ice 2, Shock 2, Alter 2, Harvest 1)')),
+      el('h3', null, 'Academy tuning (playtesting)'),
+      tuningRange('Spell-scroll chance', 'dropChance', (v) => `${Math.round(v * 100)}%`, 0.01),
+      tuningRange('Phase length', 'lengthScale', (v) => `×${v.toFixed(2)}`, 0.05),
+      el('div', { class: 't-row' }, btn('Reset Academy tuning', () => ((prefs.data.academyTuning = undefined), prefs.save(), this.showOptions()), 'small')),
       el('div', { class: 't-row' },
         btn('Back', () => this.showTitle(), 'primary'),
         btn('Reset prototype progress', () => {

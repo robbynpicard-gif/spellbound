@@ -4,7 +4,7 @@ This is the single entry point for anyone working on TypeL, human or AI.
 It says which documents are current, which are historical, and how
 conflicts are settled. The working rules are in [`AGENTS.md`](../AGENTS.md).
 
-Decision log current through: D-162
+Decision log current through: D-164
 
 ## Current state (2026-12-07)
 
@@ -75,11 +75,22 @@ Decision log current through: D-162
   its shelf and carries its cast word, lettered into the owner's Flow art
   (SLOW, BLOCK, WIND, FIRE, ICE, SHOCK, ALTER, HARVEST). Counts sit on the
   rolled ends. Rendering only.
+- **The Academy redesign (D-163, D-164; 2026-12-09):**
+  - **Structure:** each apprenticeship is now three short phases, about 3–4 minutes in all: Learn, Master, and an Examination in three movements (opening, escalation, climax). Each phase ends at a capture target or a time cap.
+  - **Transitions:** paused, with a rune, the Master's word and a countdown.
+  - **Spells:** drops lean to the featured spell (100 / 85 / 65 %); spell-scroll chance 32 %.
+  - **Encounters:** each discipline has its own, built with encounter shapes on top of the Director.
+  - **Ward:** restored at each new phase, carried within a phase (Q-48).
+  - **Saves and records:** saved at phase entry, with phase retries; records only from uninterrupted runs.
+  - **Grandmaster:** three acts, ending in a graduation celebration.
+  - **Not in the Academy:** Armored and Double-Point scrolls.
+  - **Unchanged:** the Opening Trial, Endless, Arcade and Arcane Trials.
+  - **Simulation:** [`academy-redesign-simulation-2026-12-09.md`](academy-redesign-simulation-2026-12-09.md).
 - **Armored and Double-Point scrolls (D-156, D-157, D-159–D-162; 2026-12-09):**
   two non-spell scroll varieties. Armored takes two correct submissions
   (75 % of the base each); Double-Point pays 200 %. Since D-161 they are rare:
-  Armored at 16 % and Double-Point at 8 % of the spell-scroll rate, in the
-  Academy, Endless and both Arcades (not the Opening or Arcane Trials); the
+  Armored at 16 % and Double-Point at 8 % of the spell-scroll rate, in
+  Endless and both Arcades (not the Academy since D-163, the Opening or Arcane Trials); the
   Sandbox has a slider for each. How Fire, Shock and Harvest should treat
   armor is open (Q-47).
 - **Cleaner typing, livelier music (D-158; 2026-12-08):** the keystroke is
@@ -232,6 +243,7 @@ Newer decisions win where these disagree.
 
 | Document | Scope |
 |---|---|
+| `docs/academy-redesign-simulation-2026-12-09.md` | D-164 seeded comparison of the redesigned Academy with the D-162 apprenticeship |
 | `docs/spell-order-proposal-2026-11-22.md` | Proposed spell order change (not adopted; D-103 keeps the order) |
 | `docs/wind-apprenticeship-prototype-2026-11-20.md` | D-084 Wind/Harvest/Ice/Barrier/Alter prototype rules and tuning (values still in code) |
 | `docs/typel-prototype-2026-11-20.md` | D-085 prototype status and playtest script |

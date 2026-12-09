@@ -1,3 +1,4 @@
+import { encounterShapeProblems, type EncounterShape } from './EncounterShape';
 import { scrollVarietyProblems, scrollVarietyShareProblems, type ScrollVarietyChances, type ScrollVarietyShares } from '../gameplay/ScrollVariety';
 import { isSpellId, type SpellId } from '../gameplay/SpellManager';
 import { validateDirectorSpec, type DirectorSpec } from './DifficultyDirector';
@@ -108,6 +109,14 @@ export interface DifficultyConfig {
    * before the level starts, and its scrolls drop more often here.
    */
   introducesSpell?: SpellId | null;
+  /**
+   * D-164: the segment also ends after this long (milliseconds of play), even
+   * if its quota is not met: capture-based progress for quick hands, a time
+   * cap so developing typists are never held back. Absent = quota only.
+   */
+  segmentMaxMs?: number | null;
+  /** D-164: the segment's authored encounter shape (arrivals, descent, waves, groups, entries). Absent = none. */
+  encounter?: EncounterShape | null;
   /**
    * Boss (survival) level: survive this long to clear it. Such levels have
    * no word quota (requiredWords is null).
@@ -223,6 +232,8 @@ export function validateLevels(data: unknown): DifficultyConfig[] {
       else if (Array.isArray(raw.availableSpells) && !raw.availableSpells.includes(raw.introducesSpell))
         fail('introducesSpell must be one of availableSpells');
     }
+    if (raw.segmentMaxMs !== undefined && raw.segmentMaxMs !== null && (!isNum(raw.segmentMaxMs) || raw.segmentMaxMs <= 0)) fail('segmentMaxMs must be a positive number');
+    for (const problem of encounterShapeProblems(raw.encounter)) fail(problem);
     if (raw.survivalMs !== undefined && raw.survivalMs !== null) {
       if (!isNum(raw.survivalMs) || raw.survivalMs <= 0) fail('survivalMs must be a positive number');
       if (raw.requiredWords !== null) fail('a survival level must have requiredWords: null');

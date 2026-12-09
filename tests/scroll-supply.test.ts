@@ -29,7 +29,7 @@ describe('D-148/D-154 spell scrolls are 10 % more common, twice', () => {
     expect(curve.config(50).spellDropChance).toBeCloseTo(0.0484, 9);
     expect(apprenticeshipEndless('hardcore', 9).spellDropChance).toBe(0.144);
     expect(arcaneTrialConfig(CROSSWIND).academy ?? null).toBeNull();
-    expect(RUN_RULESET).toBe('run-16'); // D-152, D-154, D-160, then D-162 moved it on from run-12
+    expect(RUN_RULESET).toBe('run-17'); // D-152, D-154, D-160, D-162, then D-164 moved it on from run-12
   });
 });
 

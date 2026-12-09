@@ -105,6 +105,26 @@ export interface PlaySetup {
    * the scene shows a get-ready moment before play resumes.
    */
   onLevelComplete?(summary: ArcadeLevelSummary, cont: () => void): void;
+  /**
+   * D-164 redesigned Academy: phase runes, paused phase transitions with the
+   * Master's acknowledgment and a countdown, and Examination movement banners.
+   */
+  academy?: AcademyPresentation;
+}
+
+/** D-164: what the play scene needs to present an Academy apprenticeship's progression. */
+export interface AcademyPresentation {
+  /** Phases in order (the rune row). */
+  phases: readonly ('learn' | 'master' | 'boss')[];
+  /** Phases already completed when the run starts (a phase picker or a retry begins later). */
+  completedBefore: number;
+  phaseTitle(phase: 'learn' | 'master' | 'boss'): string;
+  ack(phase: 'learn' | 'master'): Line;
+  movementTitle(movement: string): string;
+  movementLine(movement: string): Line | null;
+  /** The discipline's identity (D-164 Stage D hook): rune hue. */
+  hue: number;
+  transition: { recognitionMs: number; countdownMs: number };
 }
 
 /** D-093: the battlefield is the sky between the score engine and the shelf; the paper's top edge is the Ward. */
@@ -379,6 +399,9 @@ export class TypeLPlayScene extends Phaser.Scene {
   /** D-140: Arcade per-level bookkeeping, and whether a level break (box or get-ready) is on. */
   private levelTracker: ArcadeLevelTracker | null = null;
   private levelBreak = false;
+  /** D-164: the Academy's phase runes (lit, current, ahead). */
+  private phaseRunes: { g: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text; x: number; y: number }[] = [];
+  private phasesDone = 0;
   private ended = false;
   private reduced = false;
   private world!: World;
@@ -566,6 +589,9 @@ export class TypeLPlayScene extends Phaser.Scene {
     const BN = KA.banner;
     this.stageText = this.text(BN.x, BN.y - 8, '', 17, '#2b1a0a', { fontFamily: FONT_ARCADE, fontStyle: '700', align: 'center' }).setOrigin(0.5).setDepth(22);
     this.progressText = this.text(BN.x, BN.y + 12, '', 13, '#4a2c12', { fontFamily: FONT_BODY, fontStyle: '700', align: 'center' }).setOrigin(0.5).setDepth(22);
+    // D-164: the Academy's phase runes.
+    this.phaseRunes = [];
+    this.buildPhaseRunes();
     this.add.image(BN.seal[0], BN.seal[1], this.setup.hardcore ? 'ka-seal_hardcore' : 'ka-seal_normal').setDisplaySize(46, 46).setDepth(22.2);
     // D-098: the Rune display; the newest Rune's name is engraved on its brass strip
     this.runeName = this.text(KA.runeDisplay.strip[0], KA.runeDisplay.strip[1], '', 15, '#2b1a0a', { fontFamily: FONT_TITLE, fontStyle: '700', align: 'center' }).setOrigin(0.5).setDepth(31);
@@ -1088,6 +1114,18 @@ export class TypeLPlayScene extends Phaser.Scene {
       sound.rune(1);
     });
     ev.on('checkpoint', ({ segment, phase, previousPhase }) => {
+      const academy = this.setup.academy;
+      if (academy) {
+        if (phase !== previousPhase) this.academyTransition(previousPhase, phase);
+        else this.academyMovement(segment);
+        this.setup.onCheckpoint?.({
+          tick: this.engine.state.tick,
+          commands: this.engine.commands.filter((c) => c.tick <= this.engine.state.tick),
+          phase,
+          score: this.engine.state.score,
+        });
+        return;
+      }
       if (phase !== previousPhase) {
         if (phase === 'boss') {
           this.phaseFlourish(this.setup.bossName ?? 'Boss Examination', 'Boss Examination · survive, then clear the field');
@@ -1190,6 +1228,109 @@ export class TypeLPlayScene extends Phaser.Scene {
     this.tweens.add({ targets: drop, y: y + 72, alpha: 0, duration: 520, ease: 'Quad.easeIn', onComplete: () => drop.destroy() });
   }
 
+  // ───────────────────────── D-164 Academy progression ─────────────────────────
+
+  /** The rune row: one rune per phase, top-left of the field. Lit = done, glowing = now, dim = ahead. */
+  private buildPhaseRunes(): void {
+    const academy = this.setup.academy;
+    if (!academy) return;
+    this.phasesDone = academy.completedBefore;
+    const x0 = FIELD_RECT.x + 34;
+    const y = FIELD_RECT.y + 30;
+    academy.phases.forEach((phase, i) => {
+      const x = x0 + i * 40;
+      const g = this.add.graphics().setDepth(23);
+      const label = this.text(x, y + 26, phase === 'boss' ? 'E' : phase === 'master' ? 'M' : 'L', 12, '#fff3d0', { fontFamily: FONT_ARCADE, fontStyle: '700', stroke: '#2a0040', strokeThickness: 3 }).setOrigin(0.5).setDepth(23);
+      this.phaseRunes.push({ g, label, x, y });
+    });
+    this.drawPhaseRunes();
+  }
+
+  private drawPhaseRunes(pulse = 0): void {
+    const hue = this.setup.academy?.hue ?? 0xffd35a;
+    this.phaseRunes.forEach((r, i) => {
+      const done = i < this.phasesDone;
+      const now = i === this.phasesDone;
+      const s = 12;
+      r.g.clear();
+      if (done || now) r.g.fillStyle(hue, done ? 0.35 : 0.18 + 0.12 * pulse).fillCircle(r.x, r.y, s + 7);
+      r.g.fillStyle(done ? hue : 0x2a1f3a, done ? 1 : 0.85);
+      r.g.lineStyle(2, done ? 0xfff3d0 : now ? hue : 0x7a6a90, 1);
+      r.g.beginPath();
+      r.g.moveTo(r.x, r.y - s).lineTo(r.x + s * 0.8, r.y).lineTo(r.x, r.y + s).lineTo(r.x - s * 0.8, r.y).closePath();
+      r.g.fillPath().strokePath();
+      r.label.setAlpha(done || now ? 1 : 0.55);
+    });
+  }
+
+  /**
+   * D-164 phase transition: the battlefield pauses (no tick passes, so no timer
+   * or effect runs down), the phase rune lights, the Master acknowledges the
+   * phase, and a short countdown resumes play. Nothing is awarded or cleared.
+   */
+  private academyTransition(from: string, to: string): void {
+    const academy = this.setup.academy!;
+    this.paused = true;
+    this.levelBreak = true;
+    this.phasesDone = Math.min(academy.phases.length, this.phasesDone + 1);
+    const lit = this.phaseRunes[this.phasesDone - 1];
+    this.drawPhaseRunes();
+    if (lit && !this.reduced) {
+      const flash = this.add.circle(lit.x, lit.y, 14, academy.hue, 0.9).setDepth(24).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: flash, scale: 3.2, alpha: 0, duration: 700, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
+    }
+    sound.levelClear();
+    this.wizard.cheer();
+    if (!this.reduced) this.confetti(40);
+    const y = FIELD_RECT.y + 120;
+    const fromPhase = from as 'learn' | 'master';
+    const title = this.text(CX, y, `${academy.phaseTitle(fromPhase)} complete`, 48, '#ffe9a8', { fontFamily: FONT_TITLE, fontStyle: '700', stroke: '#2a0040', strokeThickness: 9 }).setOrigin(0.5).setDepth(60);
+    const line = academy.ack(fromPhase);
+    const quote = this.text(CX, y + 62, `“${line.text}”\n— ${line.who}`, 20, '#ffffff', { fontFamily: FONT_BODY, fontStyle: '700', align: 'center', stroke: '#2a0040', strokeThickness: 5, wordWrap: { width: FIELD_RECT.w - 140 } }).setOrigin(0.5, 0).setDepth(60);
+    const next = this.text(CX, y + 180, '', 84, '#ffffff', { fontFamily: FONT_TITLE, fontStyle: '700', stroke: '#2a0040', strokeThickness: 10 }).setOrigin(0.5).setDepth(60);
+    this.fit(title, 48, FIELD_RECT.w - 60);
+    for (const o of [title, quote]) {
+      o.setAlpha(0);
+      this.tweens.add({ targets: o, alpha: 1, duration: 250 });
+    }
+    const { recognitionMs, countdownMs } = academy.transition;
+    this.time.delayedCall(recognitionMs, () => {
+      if (this.ended) return;
+      title.setText(academy.phaseTitle(to as 'learn' | 'master' | 'boss'));
+      this.fit(title, 48, FIELD_RECT.w - 60);
+      const steps = 3;
+      const each = countdownMs / steps;
+      for (let i = 0; i < steps; i++)
+        this.time.delayedCall(i * each, () => {
+          next.setText(String(steps - i)).setScale(1.25).setAlpha(1);
+          sound.rune(1);
+          if (!this.reduced) this.tweens.add({ targets: next, scale: 1, alpha: 0.75, duration: each * 0.8, ease: 'Quad.easeOut' });
+        });
+      this.time.delayedCall(countdownMs, () => {
+        for (const o of [title, quote, next]) this.tweens.add({ targets: o, alpha: 0, duration: 250, onComplete: () => o.destroy() });
+        if (this.ended) return;
+        this.levelBreak = false;
+        if (to === 'boss') {
+          sound.setMood('boss');
+          sound.bossStart();
+        }
+        this.academyMovement(this.engine.runInfo?.segment ?? 0);
+        this.resume();
+      });
+    });
+  }
+
+  /** D-164: an Examination movement (or a Grandmaster discipline) begins: a banner and the Master's line, without pausing. */
+  private academyMovement(segment: number): void {
+    const academy = this.setup.academy!;
+    const movement = this.setup.run?.segments[segment]?.movement;
+    if (!movement) return;
+    this.phaseFlourish(academy.movementTitle(movement), academy.phaseTitle(this.setup.run!.segments[segment]!.phase));
+    const line = academy.movementLine(movement);
+    if (line) this.showLines([line]);
+    sound.rune(movement === 'climax' ? 2 : 1);
+  }
+
   private levelSnapshot(): LevelSnapshot {
     const s = this.engine.state;
     return { tick: s.tick, score: s.score, completed: s.completed, missed: s.missed, correctChars: s.correctChars, errors: s.errors };
@@ -1273,6 +1414,8 @@ export class TypeLPlayScene extends Phaser.Scene {
 
   override update(time: number, delta: number): void {
     this.time0 = time;
+    // D-164: the current phase rune breathes gently (redrawn every few frames).
+    if (this.phaseRunes.length && Math.floor(time / 50) % 2 === 0) this.drawPhaseRunes(this.reduced ? 0.5 : (Math.sin(time / 320) + 1) / 2);
     if (!this.paused && !this.ended) {
       this.acc += Math.min(delta, 250);
       // D-140: a level break pauses mid-frame, so check every step.
@@ -1483,11 +1626,14 @@ export class TypeLPlayScene extends Phaser.Scene {
     const progress = rem !== null && isSurvival(e.config)
       ? rem > 0 ? `Survive ${Math.ceil(rem / 1000)}s` : 'Clear the field!'
       : info && info.phase !== 'endless'
-        ? `${PHASE_LABEL[info.phase]} ${Math.floor(info.phaseProgress * 100)}%`
+        ? `${this.setup.academy ? this.setup.academy.phaseTitle(info.phase) : PHASE_LABEL[info.phase]} ${Math.floor(info.phaseProgress * 100)}%`
         : e.config.requiredWords ? `${e.state.completed} / ${e.config.requiredWords} scrolls` : `${e.state.completed} scrolls`;
     // D-102 stage banner: "FLAME · LEARN", "FLAME · <BOSS>", "FLAME · ENDLESS"
     const arcade = e.arcadeLevel;
-    const stage = (arcade ? `${this.setup.trialName ?? this.setup.title} · Level ${arcade.level}` : info && this.setup.trialName
+    const movement = info && this.setup.academy && info.phase !== 'endless' ? this.setup.run?.segments[info.segment]?.movement : undefined;
+    const stage = (arcade ? `${this.setup.trialName ?? this.setup.title} · Level ${arcade.level}` : info && this.setup.trialName && this.setup.academy && info.phase !== 'endless'
+      ? `${this.setup.trialName} · ${movement ? this.setup.academy.movementTitle(movement) : this.setup.academy.phaseTitle(info.phase)}`
+      : info && this.setup.trialName
       ? `${this.setup.trialName} · ${info.phase === 'boss' ? (this.setup.bossName ?? 'Boss') : PHASE_LABEL[info.phase]}`
       : (this.setup.stage ?? this.setup.title)).toUpperCase();
     if (this.stageText.text !== stage) {
@@ -1723,6 +1869,13 @@ export class TypeLPlayScene extends Phaser.Scene {
       this.tweens.add({ targets: ring, radius: 900, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
     }
     this.confetti(70);
+  }
+
+  /** D-164: graduation: the Academy's biggest celebration (bursts of confetti and sparks; gentle under reduced motion). */
+  celebrate(): void {
+    const n = this.reduced ? 20 : 120;
+    for (let i = 0; i < (this.reduced ? 1 : 4); i++) this.time.delayedCall(i * 450, () => this.confetti(n));
+    this.wizard.cheer();
   }
 
   private confetti(n: number): void {

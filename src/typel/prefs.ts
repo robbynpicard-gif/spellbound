@@ -25,6 +25,13 @@ export interface TypeLProgress {
   unlockAll: boolean;
   /** Options → experiment: D-115 candidate per-spell bank caps. */
   spellCaps: boolean;
+  /**
+   * D-164: apprenticeships completed with checkpoint help (a resume or a phase
+   * retry), by record key. Records (bestTrialScore) only count uninterrupted runs from Learn.
+   */
+  assistedTrials?: Record<string, number>;
+  /** D-164: Options → Academy tuning (playtesting overrides). */
+  academyTuning?: { dropChance?: number; lengthScale?: number };
 }
 
 const fresh = (): TypeLProgress => ({
