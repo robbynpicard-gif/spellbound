@@ -216,6 +216,16 @@ ElevenLabs free plan, non-commercial only; see Q-45.)
 - **Distribution:** D-159 put each at 80 % of the spell-scroll rate, which made runs clearly harder in simulation (D-160). D-161 lowered them to Armored 16 % and Double-Point 8 %. Simulated balance is now close to having no varieties (D-162). Is that rare enough to feel special but still present? Which Arcane Trials get them?
 - **Look and sound:** are the straps, the break and the gilded ×2 scroll readable at speed and satisfying?
 
+**Q-48 · The redesigned Academy (D-163, D-164)**
+- **Ward (owner decision):** today the Ward is restored when each new phase begins (twice per apprenticeship) and carries between a phase's segments. The brief says transitions preserve the Ward. Carrying it through the whole apprenticeship made 70 WPM runs fail early in simulation. Keep the per-phase restoration, carry it throughout, or something else?
+- **VII Alter and VIII Harvest:** still harder than before at 70–90 WPM in simulation. Their Learn drops only a spell that does not defend the Ward, and they are eased (`ACADEMY_REDESIGN.ease`). Options: ease further; lower the featured share for these two; or accept them as the late, demanding apprenticeships.
+- **Developing typists (about 50 WPM):** mostly fail in both builds, and earlier now. Is the Academy's floor right?
+- **Pacing:** fast hands can finish a phase a little under its target, because capture targets end it early. Raise the targets, or keep the reward for speed?
+- **Casting:** the synthetic typist casts less than one cast every 10–15 s in some apprenticeships. Human playtesting should measure it; the spell-scroll chance can be tuned in Options.
+- **Encounter feel:** do the eight encounters read as distinct disciplines? Are the 4-second transitions satisfying rather than interrupting?
+- **Grandmaster:** do the three acts land, and is the graduation celebration big enough?
+- **Retries:** should a checkpoint-assisted completion unlock the next apprenticeship? It does today, as before.
+
 ## Resolved
 
 - **Q-45 (ElevenLabs free-plan sounds) · Commercial replacement and attribution?** Resolved by D-149: keep them in the preview with a menu credit ("some sound effects: elevenlabs.io"); the owner bulk-regenerates replacements on a paid plan before release.

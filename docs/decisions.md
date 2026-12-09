@@ -2620,3 +2620,100 @@ _2026-12-09 · Implementation record under D-161 · Branch `dev/apprenticeship-p
   - **Casual Arcade (2 seeds), level reached:** 70 WPM 22 → 20; 90 WPM 31 → 34.5; 120 WPM 44.5 → 40.5.
   - Close to no varieties. D-160's large breach and level losses are gone, but a single breach still costs a big Combo, so some scores remain lower. The seeds are few.
 - **Verification:** `tests/scroll-varieties.test.ts` (21): the shares, the formula with one number or one per variety, validation, about 16 % and 8 % of the spell count over 20 simulated minutes, and the Sandbox defaults; full suite.
+
+### D-163 — The Academy redesign: eight concentrated apprenticeships (2026-12-09)
+_2026-12-09 · **Owner brief** ("TypeL — Academy Redesign Implementation Handoff", attachment, 2026-12-09) and one owner answer during implementation · Refines D-102, D-127, D-129, D-131, D-137 and D-147 for the Academy · Supersedes D-159 and D-161 **for the Academy only**_
+
+**Approved by the owner (overall direction):**
+- **Structure kept:** the spell-free Opening Trial, eight apprenticeships in the canonical order SLOW → BARRIER (BLOCK) → WIND → FIRE → ICE → SHOCK → ALTER → HARVEST, the Grandmaster's Examination, graduation and the existing unlocks.
+- **Three concentrated phases per apprenticeship:** Learn (45–60 s), Master (60–90 s), Examination (60–90 s); about 3–4 minutes of play. Capture-based progression where it helps quick hands without holding anyone back. Each phase has a recognisable start, progression and end.
+- **Phase transitions (3–5 s):** the battlefield pauses, completion is recognised (sound and sight), a progression rune lights, the Master acknowledges it, and a countdown resumes play.
+  - Battlefield, charges, score, Ward and scoring momentum are preserved, and gameplay timers do not run down.
+  - No free points or artificial relief.
+  - Rarely more than 90 s without a milestone.
+- **Featured-spell economy:** spell drops are the featured spell 100 % in Learn, 85 % in Master and 65 % in the Examination; the rest are the earlier spells.
+  - Kept: empty starting banks, the early drop guarantee (D-147) and 8 charges per spell.
+  - Target: about one cast every 10–15 s of engaged play, never mandatory. Experiment with a 30–35 % spell-scroll chance.
+- **Eight distinct encounters:**
+  - I tempo, II protection, III space, IV sacrifice, V precision, VI spatial awareness, VII workload, VIII scoring.
+  - Each has its master personality and authored Learn, Master and Examination situations.
+  - Examinations are boss encounters without combat mechanics: opening, escalation and climax.
+  - FIRE keeps its zero-point identity, BLOCK stays the cast word, and HARVEST keeps its rules.
+- **Difficulty:** bounded adaptation is kept, and the word-length progression and accessible short words too. Pressure comes from density, spawn rate, descent and timing, with short earned recoveries. More concentrated, not necessarily more punishing. Typing-only solutions stay valid, and scoring rules never change.
+- **Recognition:**
+  - Progress is shown at three scales, with persistent phase indicators (runes).
+  - Progression requirements stay separate from optional achievements.
+  - The Rune and Triumph architecture is kept.
+- **Checkpoints:**
+  - Phase-based retries restore the phase-entry state, with no score or resource farming.
+  - Uninterrupted records stay apart from checkpoint-assisted completions.
+  - Completed apprenticeships can be replayed.
+- **Grandmaster's Examination:** 4–6 minutes in three acts (Foundations; Elements; Grand Finale), with every spell available and the most satisfying celebration.
+- **Artistic direction:** a per-discipline audiovisual identity, reused across modes. Placeholders until art production; art is never a blocker.
+- **Arcane Trials:** not redesigned.
+
+**Owner answer (2026-12-09):** no Armored or Double-Point scrolls in the Academy (the brief's §12). They stay in Endless and both Arcades at D-161's rates.
+
+**Experimental:** every number and creative detail (the brief calls them starting points).
+
+### D-164 — Implementing D-163 (2026-12-09)
+_2026-12-09 · Implementation record under D-163 · Branch `dev/apprenticeship-prototype-20261119` · Values **Experimental**; two interpretations need the owner (Q-48)_
+
+- **Plan** (`src/typel/academy.ts`, `academyRun`):
+  - Each apprenticeship is six segments: Learn; Master ×2; and Examination movements `opening`, `escalation` and `climax`.
+  - Every segment but the climax ends at a capture target or a time cap, whichever comes first: Learn 58 captures / 58 s; Master 40 / 42 s and 42 / 42 s; opening 26 / 26 s; escalation 28 / 26 s. The climax is survived (30 s).
+  - The Grandmaster's Examination is nine segments in three acts: I Slow, Block, Wind (Learn shapes); II Fire, Ice, Shock (second Master shapes); III Alter, Harvest, then the Harvest climax, survived (40 s). Each segment is 28 captures / 34 s.
+  - Segment configs come from the D-162 checkpoint configs (levels 1, 5, 9 and the boss level) with the Director and its bounded adaptation. Spell-scroll chance is 32 %, with 40 % just before a surge. The D-147 guarantee and the 8-charge bank are kept, there are no varieties, and banks start empty.
+  - The D-162 builder `apprenticeshipRun` is kept as the comparison reference; Endless still continues from it via `apprenticeshipEndless`.
+- **Engine:**
+  - `DifficultyConfig.segmentMaxMs` adds the time cap, so progress is the larger of the quota share and the time share.
+  - `DifficultyConfig.encounter` (`src/difficulty/EncounterShape.ts`) adds authored shapes on top of the Director and the controller: spawn, fall and density ramps; waves of streams and recoveries; staggered entries; and groups ('spread' pairs arriving together across the field, 'cluster' crowds). Shapes draw on their own seeded stream, and landing fairness still spaces arrivals (≥ 0.45 s).
+  - `DirectorSpec.lengthBias` adds multipliers on the length mix.
+  - `RunSegment.movement` names movements.
+  - `RunPlan.wardRestore` sets when the Ward is restored ('phase' or 'never').
+  - `runInfo.phaseProgress` now also covers a multi-movement Examination.
+- **Featured weights** (`featuredWeights`): `spellDropWeights` per segment are 1 / 0.85 / 0.65 for the featured spell, the rest split evenly among the run's other spells. A replay offers every earned spell, so "previously learned" means all of them. The Grandmaster's drops are even.
+- **Encounters** (`DISCIPLINES`):
+  - **I Slow:** descent quickens; streams and recoveries; sustained rapid streams.
+  - **II Block:** spread pairs and threes.
+  - **III Wind:** deep staggered entries and extra density.
+  - **IV Fire:** accumulating pressure and recurring surge waves.
+  - **V Ice:** dense, readable fields and waves.
+  - **VI Shock:** clusters (scattered, then clustered); clusters plus deep isolated scrolls.
+  - **VII Alter:** a long-word bias plus a vocabulary shift of +0.08 to +0.2 in Master and the Examination (8+ letter words from about 25 % to about 50 %; short words remain).
+  - **VIII Harvest:** build-and-reap waves.
+- **Easing:** Learn and Master arrive more gently by apprenticeship (`ACADEMY_REDESIGN.ease`, spawn interval ×1.12–1.3; ×1.7 Learn and ×1.5 Master for VII and VIII, whose Learn drops only a non-defensive spell).
+- **Ward (interpretation, Q-48):** restored when a new phase begins, carried between a phase's segments. Before, it was restored at all twelve checkpoints. Carrying it through the whole apprenticeship made 70 WPM runs fail early in simulation; restoring it at every segment gave no better clear rates than easing the pressure. The restoration happens as the transition begins, so the brief's "preserve the Ward" holds for the pause itself, not across the phase change.
+- **Transitions** (`PlayScene.academyTransition`):
+  - The engine pauses (no tick, so no timer runs), the phase rune flashes and lights, and the wizard cheers with a level-clear sound and confetti.
+  - "<Phase> complete" appears with the Master's acknowledgment, then the next phase's name and a 3-2-1 countdown: 1.8 s + 2.4 s.
+  - Nothing is awarded or cleared.
+  - The Examination's movements and the Grandmaster's disciplines get a banner and the Master's line, without pausing.
+  - A rune row (L, M, E; the current rune breathes) sits top-left of the field, and the stage banner names the phase or movement.
+- **Checkpoints and records:**
+  - A run is saved only when a phase begins. "Retry this phase" replays to that tick exactly, restoring the score and charges of that moment.
+  - Records (`bestTrialScore`) count only uninterrupted runs from Learn. Resumed, retried or later-phase starts count as complete and are tallied in `prefs.assistedTrials`.
+  - The list shows "record" and "with checkpoints", plus Academy progress (n of 9).
+  - Ruleset `run-17` starts a new record table; older records are kept and never compared.
+- **Recognition:**
+  - The win panel shows the discipline mastered and Academy progress.
+  - The Grandmaster's win is "Graduation — you are a wizard", with repeated confetti bursts, a Rune chime and the victory fanfare (`PlayScene.celebrate`).
+  - Runes, Triumphs and Flawless Perfection are unchanged; Flawless now counts the new segments.
+- **Text:**
+  - Apprenticeships take the brief's names ("A Matter of Time" …) and disciplines; personalities, phase acknowledgments and movement lines are new.
+  - All of it is PLACEHOLDER text in `DISCIPLINE_TEXT`; the old level hints are no longer shown.
+- **Stage D:**
+  - `src/typel/disciplines.ts` holds each discipline's hue, atmosphere and motif notes (brief §11). The runes use the hue; music already follows the discipline theme (D-155).
+  - Options → "Academy tuning (playtesting)" sets the spell-scroll chance (20–45 %) and phase length (×0.6–1.5). A run keeps the values it started with, and saved runs store them.
+- **Simulation:** `tools/academy-redesign-report.ts`; results in `docs/academy-redesign-simulation-2026-12-09.md`.
+  - At 70–120 WPM, I–VI clear as often as or more than D-162, in 2.5–3.7 minutes; milestones come at most 58 s apart (D-162: up to 80 s).
+  - VII and VIII remain harder at 70–90 WPM (33–67 % against 67–100 %).
+  - 50 WPM mostly fails in both builds, earlier in the redesign.
+  - The Grandmaster takes 3.9–4.9 min.
+- **Verification:** `tests/academy-redesign.test.ts` (23 tests):
+  - Structure, the Grandmaster's acts, names and no varieties.
+  - Featured weights and Learn's only drop, casting, tuning overrides.
+  - The time cap, the Ward rule, replay determinism, exact phase retry, app saves and records.
+  - Shape validity and distinctness, ramps and waves, spread pairs and clusters, the deterministic sampler, Alter's longer words.
+  - Seeded pacing for I, IV, VI and the Grandmaster at 90 WPM.
+  - Four pinned tests were updated (app scan, ruleset). Full suite: 676 pass.

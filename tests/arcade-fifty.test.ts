@@ -82,7 +82,7 @@ describe('D-140 every run starts with an empty spell bank', () => {
     // Arcade and the Opening Trial pass {} directly; only the Practice Sandbox has its own (settings-driven) charges.
     const sources = [...app.matchAll(/initialSpells: (.*),$/gm)].map((m) => m[1]!.trim());
     for (const src of sources) expect(['{}', 'startingBank(trial, run.spells)', '{ ...t.startingBank }', 'sandboxStartingBank(st)']).toContain(src);
-    expect(RUN_RULESET).toBe('run-16');
+    expect(RUN_RULESET).toBe('run-17');
   });
 
   it('an engine started the way the Academy starts holds no charges', () => {

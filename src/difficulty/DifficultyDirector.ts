@@ -120,6 +120,12 @@ export interface DirectorSpec {
    * progression and distribution are unchanged. Absent = the shared events.
    */
   rhythm?: AcademyRhythm;
+  /**
+   * D-164: multipliers on the short, medium and long parts of the length mix
+   * (an encounter that leans to longer words, e.g. Alter's). The length window,
+   * its tails and the short part stay, so accessible words remain. Absent = 1, 1, 1.
+   */
+  lengthBias?: readonly [number, number, number];
 }
 
 export interface DirectorContext {
@@ -597,6 +603,10 @@ export function validateDirectorSpec(raw: unknown): string[] {
     else if (rh.eventGap !== undefined && !(num(rh.eventGap) && (rh.eventGap as number) >= 0.3 && (rh.eventGap as number) <= 2)) problems.push('director.rhythm.eventGap must be from 0.3 to 2');
     else if ((rh.peakFall as number) < 0 || (rh.peakFall as number) >= 0.6 || (rh.restStretch as number) < 1 || (rh.peakSpawn as number) < 0) problems.push('director.rhythm is out of range');
   }
+  if (r.lengthBias !== undefined) {
+    const lb = r.lengthBias as unknown;
+    if (!Array.isArray(lb) || lb.length !== 3 || lb.some((v) => !num(v) || (v as number) < 0.25 || (v as number) > 4)) problems.push('director.lengthBias must be three numbers from 0.25 to 4');
+  }
   if (r.adaptiveBounds !== undefined && r.adaptiveBounds !== 'run' && r.adaptiveBounds !== 'opening' && r.adaptiveBounds !== 'endless') problems.push('director.adaptiveBounds must be run, opening or endless');
   if (r.adaptation !== undefined) {
     const a = r.adaptation as Record<string, unknown> | null;
@@ -808,7 +818,8 @@ export class DifficultyDirector {
     // D-113: early vocabulary leans to the window's short and medium parts; pressure shows up as speed and count first.
     const raw = mixAt(pressure, t, reliefReserve) as unknown as number[][];
     const rowW = [1, lerp(t.lengths.mediumWeight[0], t.lengths.mediumWeight[1], smoothstep(vocab)), lerp(t.lengths.longWeight[0], t.lengths.longWeight[1], smoothstep(vocab))];
-    const mix = normalizeMix(raw.map((row, i) => row.map((v) => v * rowW[i]!)));
+    const bias = spec.lengthBias ?? [1, 1, 1];
+    const mix = normalizeMix(raw.map((row, i) => row.map((v) => v * rowW[i]! * bias[i]!)));
     const drift = spec.kind === 'run' || spec.kind === 'trial' ? clamp01(ctx.progress) : 1;
     const lengthWindow = lengthWindowAt({ apprenticeship: vocab, arcPosition: drift }, pressure, t, extraAbove);
     const speedBands = scaleBands(speedBandsAt(spec, overdrive, t), fx.fall * (ctx.fallScale ?? 1), t.minFallSeconds);

@@ -1,5 +1,6 @@
 import type { Command } from '../core/GameEngine';
 import type { SpellId } from '../gameplay/SpellManager';
+import type { AcademyTuningOverride } from './academy';
 import type { Mode, StartPhase } from './apprenticeship';
 
 /**
@@ -19,7 +20,7 @@ const KEY = 'typel.activeRun.v1';
 /** Bump when the run's structure or generation changes: old saves are then discarded, never replayed wrongly. */
 // D-132: run-7 (the spell loop changes drops, the bank and the event timeline; D-130 saves would replay wrongly).
 // D-134: run-8 (the bank, drops, recovery and relief changed again; run-7 saves would replay wrongly).
-export const RUN_RULESET = 'run-16'; // D-162: Armored and Double-Point scrolls much rarer (run-15: D-160 varieties in play)
+export const RUN_RULESET = 'run-17'; // D-164: the redesigned Academy (phases, movements, featured spells) (run-16: D-162)
 
 /**
  * Records for the continuous ruleset are kept apart from the old level-based
@@ -44,6 +45,8 @@ export interface SavedRun {
   /** D-115: the spells the run offered and whether per-spell caps were on (needed to replay it exactly). */
   spells?: SpellId[];
   caps?: boolean;
+  /** D-164: the playtesting overrides the run started with (replayed exactly). */
+  tuning?: AcademyTuningOverride;
 }
 
 export function loadRun(): SavedRun | null {
