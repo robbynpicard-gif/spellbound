@@ -322,7 +322,7 @@ function withDirector(classic: DifficultyConfig, rules: Rules, trialIndex: numbe
     // The director chooses lengths (soft windows with rare tails), so the generator holds every usable length.
     minWordLength: DIRECTOR_TUNING.lengths.library[0],
     maxWordLength: DIRECTOR_TUNING.lengths.library[1],
-    // D-159/D-160: Armored and Double-Point scrolls, each at 80 % of the spell-scroll rate (Academy, Endless, Ranked Arcade).
+    // D-159…D-162: Armored at 16 % and Double-Point at 8 % of the spell-scroll rate (Academy, Endless, Ranked Arcade).
     scrollVarietyRate: MODE_VARIETY_SHARE,
     // Within-run variation and surges come from the director's continuous model, not per-level ramps.
     spawnRamp: 0,

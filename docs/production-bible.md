@@ -268,4 +268,5 @@ After completion:
 - **2026-12-08 · D-153:** **Spell scrolls are 10 % more common again** (Academy and Casual Arcade; ×1.21 the values before D-147). Implementation: D-154.
 - **2026-12-08 · D-156:** **Armored and Double-Point scrolls** (first standard-scroll varieties, toward the Arcane Trial ladders). Armored: two correct submissions, 75 % of the base value each; Double-Point: one, 200 %. Multipliers apply per submission; spells keep their natural interactions. Sandbox only until playtesting decides their distribution. Fire/Shock/Harvest versus armor is open (Q-47). Implementation: D-157.
 - **2026-12-08 · D-159:** **Armored and Double-Point scrolls in every mode**, each at 80 % of that mode's spell-scroll rate (Academy, Endless, Casual and Ranked Arcade, Sandbox starting values; not the Opening or Arcane Trials). Supersedes D-156's Sandbox-only availability. Implementation: D-160.
+- **2026-12-09 · D-161:** **Armored and Double-Point scrolls much rarer:** Armored at 16 % and Double-Point at 8 % of the spell-scroll rate (20 % and 10 % of D-159's 80 %). Implementation: D-162.
 

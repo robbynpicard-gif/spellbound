@@ -71,22 +71,41 @@ export function pickScrollVariety(chances: ScrollVarietyChances, r: number): Scr
   return null;
 }
 
-/**
- * D-159 (owner): in play, each variety appears at 80 % of the mode's spell-scroll rate,
- * measured over all scrolls. Varieties only go on scrolls without a spell, so the chance
- * per such scroll is share × p / (1 − p), where p is the spell-scroll chance.
- */
-export const MODE_VARIETY_SHARE = 0.8;
+/** How often each variety appears, as a fraction of the spell-scroll rate (a number = the same for each). */
+export type ScrollVarietyShares = number | Readonly<Partial<Record<ScrollVarietyId, number>>>;
 
 /**
- * D-160: per-variety chances (on scrolls without a spell) that make each variety's share of all
- * scrolls `share` × the spell-scroll chance `spellRate`. Capped so the varieties never take more
- * than every spell-less scroll between them. No spells (p = 0) → no varieties; p = 1 → no room.
+ * Each variety's frequency in play, as a fraction of the mode's spell-scroll rate,
+ * measured over all scrolls. Varieties only go on scrolls without a spell, so the chance
+ * per such scroll is share × p / (1 − p), where p is the spell-scroll chance.
+ * - D-159 (owner): 80 % each.
+ * - D-161 (owner): Armored to 20 % of that (16 %), Double-Point to 10 % of it (8 %).
  */
-export function varietyChancesFromSpellRate(spellRate: number, share: number): ScrollVarietyChances | null {
-  if (!(share > 0) || !(spellRate > 0) || spellRate >= 1) return null;
-  const each = Math.min(1 / SCROLL_VARIETY_ORDER.length, (share * spellRate) / (1 - spellRate));
-  return Object.fromEntries(SCROLL_VARIETY_ORDER.map((id) => [id, each]));
+export const MODE_VARIETY_SHARE: Readonly<Record<ScrollVarietyId, number>> = { armored: 0.8 * 0.2, double: 0.8 * 0.1 };
+
+const shareOf = (shares: ScrollVarietyShares, id: ScrollVarietyId): number => (typeof shares === 'number' ? shares : shares[id] ?? 0);
+
+/**
+ * D-160/D-162: per-variety chances (on scrolls without a spell) that make each variety's share of
+ * all scrolls its `shares` entry × the spell-scroll chance `spellRate`. Each is capped at
+ * 1 / (number of varieties), so together they never take more than every spell-less scroll.
+ * No spells (p = 0) → no varieties; p = 1 → no room.
+ */
+export function varietyChancesFromSpellRate(spellRate: number, shares: ScrollVarietyShares): ScrollVarietyChances | null {
+  if (!(spellRate > 0) || spellRate >= 1) return null;
+  const cap = 1 / SCROLL_VARIETY_ORDER.length;
+  const out = Object.fromEntries(SCROLL_VARIETY_ORDER.map((id) => [id, Math.min(cap, (Math.max(0, shareOf(shares, id)) * spellRate) / (1 - spellRate))]));
+  return anyScrollVariety(out) ? out : null;
+}
+
+/** Problems with a shares value (empty = valid): each 0–1. */
+export function scrollVarietyShareProblems(shares: unknown): string[] {
+  if (shares === undefined || shares === null) return [];
+  const ok = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+  if (typeof shares === 'number') return ok(shares) ? [] : ['scrollVarietyRate must be between 0 and 1'];
+  if (typeof shares !== 'object') return ['scrollVarietyRate must be a number or an object'];
+  return Object.entries(shares as Record<string, unknown>).flatMap(([id, v]) =>
+    !isScrollVarietyId(id) ? [`unknown scroll variety "${id}"`] : ok(v) ? [] : [`scrollVarietyRate.${id} must be between 0 and 1`]);
 }
 
 /** Share of the standard base value the scroll's next submission pays (1 for a standard scroll). */

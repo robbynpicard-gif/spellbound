@@ -69,9 +69,9 @@ const recordKey = runRecordKey;
  * D-135: Casual Arcade records for The Hundred Levels. Earlier tables (the adaptive-era
  * 'arcade:casual' and D-128's 'arcade:casual:curve-1') are kept, never compared.
  */
-const CASUAL_RECORD = 'arcade:casual:fifty-5'; // D-160: Armored and Double-Point scrolls (fifty-1…-4, hundred-1/-2/-3 kept, never compared)
-/** D-160: Ranked Arcade gains Armored and Double-Point scrolls, so its records start a new table. */
-const RANKED_RECORD = 'arcade:ranked:prototype-2';
+const CASUAL_RECORD = 'arcade:casual:fifty-6'; // D-162: rarer Armored and Double-Point scrolls (fifty-1…-5, hundred-1/-2/-3 kept, never compared)
+/** D-160: Ranked Arcade gained Armored and Double-Point scrolls (prototype-2); D-162 made them rarer (prototype-3). */
+const RANKED_RECORD = 'arcade:ranked:prototype-3';
 /** D-128: Opening Trial best under the unified Academy pace (older 'normal'/'hardcore' bests are kept, not compared). */
 const OPENING_RECORD = 'academy';
 
@@ -1016,7 +1016,7 @@ export class TypeLApp {
         p('In the Apprenticeship the machine shows your total and each word’s base, Combo and Rush, but never the exact points a single capture earned: that stays a mystery. The Sandbox shows them for practice.'),
         h3('Precision Combo'), p('Every word you submit correctly with Enter adds 1, even one you fixed with Backspace on the way (Ice Focus adds more for perfectly typed words). Every 10 Combo raises the multiplier by ×1. Only a wrong Enter or a missed word breaks it: a slip you fix before pressing Enter costs no Combo. Block guards the Ward, not your Combo.'),
         h3('Arcane Rush'), p('Your flow state. Your first perfect capture opens a timing window (the gold bar on the Rush column); a second inside it starts the Rush at ×1.2. Keep capturing in time and it climbs +0.2 per capture to ×5 (Mastery), then +0.1 per ever-harder step. Longer words get longer windows. Let the window run out and the Rush breaks at once. A mistype breaks it the moment it happens: a letter that matches no scroll, or any Backspace. An empty field pauses the window. Slow gives it 25% more time. Harvest spends it.'),
-        h3('Armored and Double-Point scrolls'), p('Armored scrolls are bound in riveted steel: type the word and press Enter once to break the armor (75% of its base value), then again to capture it (another 75%). It keeps falling the whole time. Double-Point scrolls are gilded and stamped ×2: one capture pays twice the base value. Combo and Arcane Rush apply to every successful submission as usual. Each turns up a little less often than spell scrolls, wherever spell scrolls fall (not in the spell-free Opening or the Arcane Trials). The Sandbox has a slider for each.'),
+        h3('Armored and Double-Point scrolls'), p('Armored scrolls are bound in riveted steel: type the word and press Enter once to break the armor (75% of its base value), then again to capture it (another 75%). It keeps falling the whole time. Double-Point scrolls are gilded and stamped ×2: one capture pays twice the base value. Combo and Arcane Rush apply to every successful submission as usual. Both are rare: wherever spell scrolls fall (not in the spell-free Opening or the Arcane Trials), an Armored scroll turns up about one-sixth as often as a spell scroll, and a Double-Point scroll about one-twelfth as often. The Sandbox has a slider for each.'),
         h3('Catch it!'), p('Submitting a wrong word sends the word you meant into a plunge. Most plunges are brisk, some urgent, and now and then one is desperate. Catch it before it reaches the Ward to earn Saving Grace (Daring Rescue for the fastest). Another wrong submission on a plunging word makes it fall faster still. A wrong letter you fix with Backspace never causes a plunge.'),
         h3('Backspace'), p('Backspace un-inks letters from the paper and the scroll. Fixing a slip before you press Enter keeps your Combo, but the word is no longer perfect and any Backspace breaks your Arcane Rush.'),
         h3('The Ward'), p('Scrolls that reach the bottom crack the Ward. At 0% you fall. Block layers stop breaches for a few seconds. Nothing heals the Ward during a run; the Academy restores it at every checkpoint.'),
