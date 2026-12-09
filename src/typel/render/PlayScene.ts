@@ -1116,7 +1116,7 @@ export class TypeLPlayScene extends Phaser.Scene {
     ev.on('checkpoint', ({ segment, phase, previousPhase }) => {
       const academy = this.setup.academy;
       if (academy) {
-        if (phase !== previousPhase && phase !== 'endless' && previousPhase !== 'endless') this.academyTransition(previousPhase, phase);
+        if (phase !== previousPhase) this.academyTransition(previousPhase, phase);
         else this.academyMovement(segment);
         this.setup.onCheckpoint?.({
           tick: this.engine.state.tick,
