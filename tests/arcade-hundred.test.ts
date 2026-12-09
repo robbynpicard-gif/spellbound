@@ -208,9 +208,9 @@ describe('D-135 the battlefield is continuous across levels, and level 100 ends 
 
 describe('D-135 records and other modes', () => {
   it('records use a new table; Ranked keeps its prototype profile', () => {
-    expect(app).toMatch(/'arcade:casual:fifty-5'/);
+    expect(app).toMatch(/'arcade:casual:fifty-6'/);
     expect(app).toMatch(/apprenticeshipEndless\('hardcore', 9, spells\)/);
-    expect(app).toMatch(/'arcade:ranked:prototype-2'/); // D-160: new table once varieties arrived
+    expect(app).toMatch(/'arcade:ranked:prototype-3'/); // D-160 then D-162: new tables as varieties changed
   });
 });
 

@@ -2593,3 +2593,30 @@ _2026-12-08 · Implementation record under D-159 · Branch `dev/apprenticeship-p
   - **Casual Arcade (2 seeds, 40 min cap), mean level reached:** 70 WPM 22 → 15.5; 90 WPM 31 → 22.5; 120 WPM 44.5 → 36.5.
   - Armored scrolls add typing; Double-Point does not make up for the lost combos. Not retuned (Q-46, Q-47).
 - **Verification:** `tests/scroll-varieties.test.ts` (21 tests): where the rate applies, the formula and its cap, and about 80 % of the spell count over 20 simulated minutes; full suite.
+
+### D-161 — Armored and Double-Point scrolls much rarer (2026-12-09)
+_2026-12-09 · **Owner decision** ("for the double point scrolls, let's reduce the spawn frequency to 10% of the current rate, and for the armored scrolls, let's reduce it to 20%") · Supersedes D-159's 80 % for each · Values Experimental_
+
+- **Double-Point:** 10 % of D-159's rate, so 8 % of the mode's spell-scroll rate.
+- **Armored:** 20 % of D-159's rate, so 16 % of the mode's spell-scroll rate.
+- Everything else in D-159 stands: every mode except the Opening and Arcane Trials, measured over all scrolls.
+
+### D-162 — Implementing D-161 (2026-12-09)
+_2026-12-09 · Implementation record under D-161 · Branch `dev/apprenticeship-prototype-20261119`_
+
+- **Per-variety shares:** `MODE_VARIETY_SHARE` is now per variety (`armored` 0.16, `double` 0.08). `scrollVarietyRate` accepts one number for every variety or one per variety, validated by `scrollVarietyShareProblems`.
+- **Chances per spell-less scroll:** `varietyChancesFromSpellRate` computes `share × p / (1 − p)` for each variety.
+  - Academy (p 0.2662): Armored 5.8 %, Double-Point 2.9 % of spell-less scrolls, so 4.3 % and 2.1 % of all scrolls.
+  - Casual Arcade level 1 (p 0.1936): 3.8 % and 1.9 % (3.1 % and 1.5 % of all).
+  - Ranked (p 0.144): 2.7 % and 1.3 % (2.3 % and 1.2 % of all).
+- **Sandbox:** starts at Armored 3 % and Double-Point 1 %, by the same rule from its 14.4 % spell rate.
+- **Saves and records:** ruleset `run-16`; Casual `arcade:casual:fifty-6`; Ranked `arcade:ranked:prototype-3`.
+- **Codex:** varieties are described as rare: about one-sixth (Armored) and one-twelfth (Double-Point) as often as spell scrolls.
+- **Measured impact** (seeded simulation, same set-up as D-160; without varieties → with):
+  - **Academy (3 seeds each), every run cleared:**
+    - Exam 3 at 70 WPM: breaches 6.0 → 1.3, score 213k → 216k.
+    - Exam 5 at 90 WPM: breaches 0.3 → 1.0, score 340k → 259k.
+    - Exam 9 at 120 WPM: breaches 0.3 → 0.7, score 582k → 471k.
+  - **Casual Arcade (2 seeds), level reached:** 70 WPM 22 → 20; 90 WPM 31 → 34.5; 120 WPM 44.5 → 40.5.
+  - Close to no varieties. D-160's large breach and level losses are gone, but a single breach still costs a big Combo, so some scores remain lower. The seeds are few.
+- **Verification:** `tests/scroll-varieties.test.ts` (21): the shares, the formula with one number or one per variety, validation, about 16 % and 8 % of the spell count over 20 simulated minutes, and the Sandbox defaults; full suite.

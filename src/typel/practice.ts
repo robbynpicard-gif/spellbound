@@ -61,8 +61,8 @@ export const SANDBOX_LIMITED_CHARGES = 3;
 export const SANDBOX_ESCALATION = { perWords: 10, speed: 0.04, spawn: 0.05 } as const;
 
 /**
- * D-160: the Sandbox starts each variety where the modes have it: 80 % of the spell-scroll
- * rate (the Sandbox's own spell drops, 14.4 %), as a whole percent: 13 % each.
+ * D-160/D-162: the Sandbox starts each variety where the modes have it, from its own 14.4 %
+ * spell rate, as a whole percent: Armored 16 % of it (3 %), Double-Point 8 % (1 %).
  */
 export const SANDBOX_DEFAULT_VARIETIES: Readonly<Record<ScrollVarietyId, number>> = Object.fromEntries(
   SCROLL_VARIETY_ORDER.map((id) => [id, Math.round((varietyChancesFromSpellRate(SPELL_DROP_CHANCE, MODE_VARIETY_SHARE)?.[id] ?? 0) * 100)]),

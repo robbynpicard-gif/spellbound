@@ -94,18 +94,20 @@ describe('D-157 spawning', () => {
     expect(sky({ scrollVarieties: { armored: 0.4, double: 0.4 } })).toEqual(sky({}));
   });
 
-  it('D-160: each variety at 80 % of the spell-scroll rate in the Academy, Endless and both Arcades; not in the Opening or Arcane Trials', () => {
-    expect(MODE_VARIETY_SHARE).toBe(0.8);
-    expect(runSegmentConfig(ACADEMY_RULES, 3, 6).scrollVarietyRate).toBe(0.8);
-    expect(arcadeCurve([...SPELL_ORDER]).config(10).scrollVarietyRate).toBe(0.8);
-    expect(apprenticeshipEndless('hardcore', 9).scrollVarietyRate).toBe(0.8);
-    expect(apprenticeshipEndless(ACADEMY_RULES, 4).scrollVarietyRate).toBe(0.8);
-    // the spell-free Opening has no spell scrolls, so 80 % of nothing
+  it('D-162: Armored at 16 % and Double-Point at 8 % of the spell-scroll rate in the Academy, Endless and both Arcades; not in the Opening or Arcane Trials', () => {
+    // D-161: 20 % and 10 % of D-159's 80 %
+    expect(MODE_VARIETY_SHARE.armored).toBeCloseTo(0.16, 12);
+    expect(MODE_VARIETY_SHARE.double).toBeCloseTo(0.08, 12);
+    expect(runSegmentConfig(ACADEMY_RULES, 3, 6).scrollVarietyRate).toEqual(MODE_VARIETY_SHARE);
+    expect(arcadeCurve([...SPELL_ORDER]).config(10).scrollVarietyRate).toEqual(MODE_VARIETY_SHARE);
+    expect(apprenticeshipEndless('hardcore', 9).scrollVarietyRate).toEqual(MODE_VARIETY_SHARE);
+    expect(apprenticeshipEndless(ACADEMY_RULES, 4).scrollVarietyRate).toEqual(MODE_VARIETY_SHARE);
+    // the spell-free Opening has no spell scrolls, so a share of nothing
     expect(openingRun(ACADEMY_RULES).segments.every((s) => s.config.spellDropChance === 0)).toBe(true);
     expect(arcaneTrialConfig(CROSSWIND).scrollVarietyRate).toBeNull();
-    // the Sandbox keeps explicit sliders, starting at 80 % of its own spell rate (14.4 %): 13 % each
-    expect(defaultSandboxSettings().varieties).toEqual({ armored: 13, double: 13 });
-    expect(sandboxPracticeConfig(defaultSandboxSettings()).scrollVarieties).toEqual({ armored: 0.13, double: 0.13 });
+    // the Sandbox keeps explicit sliders, starting from its own spell rate (14.4 %): Armored 3 %, Double-Point 1 %
+    expect(defaultSandboxSettings().varieties).toEqual({ armored: 3, double: 1 });
+    expect(sandboxPracticeConfig(defaultSandboxSettings()).scrollVarieties).toEqual({ armored: 0.03, double: 0.01 });
   });
 
   it('D-160: the chance per spell-less scroll is 0.8 p / (1 − p), capped so the two never exceed every spell-less scroll', () => {
@@ -117,10 +119,17 @@ describe('D-157 spawning', () => {
     expect(varietyChancesFromSpellRate(0.45, 0.8)).toEqual({ armored: 0.5, double: 0.5 });
     expect(varietyChancesFromSpellRate(0, 0.8)).toBeNull();
     expect(varietyChancesFromSpellRate(1, 0.8)).toBeNull();
+    // D-162: one share per variety
+    const d = varietyChancesFromSpellRate(0.2662, MODE_VARIETY_SHARE)!;
+    expect((1 - 0.2662) * d.armored!).toBeCloseTo(0.16 * 0.2662, 12);
+    expect((1 - 0.2662) * d.double!).toBeCloseTo(0.08 * 0.2662, 12);
+    expect(varietyChancesFromSpellRate(0.3, { armored: 0.2 })).toEqual({ armored: (0.2 * 0.3) / 0.7, double: 0 });
+    expect(varietyChancesFromSpellRate(0.3, { armored: 0, double: 0 })).toBeNull();
+    expect(() => validateLevels([{ ...CONFIG, scrollVarietyRate: { armored: 2 } }])).toThrow(/scrollVarietyRate/);
   });
 
-  it('D-160: in play each variety turns up at about 80 % as often as spell scrolls', () => {
-    const e = mk({ scrollVarietyRate: 0.8, availableSpells: ['slow', 'fire'], spellDropChance: 0.25, maxActiveWords: 1, initialFallSpeed: 20 });
+  it('D-162: in play Armored turns up about 16 % and Double-Point about 8 % as often as spell scrolls', () => {
+    const e = mk({ scrollVarietyRate: MODE_VARIETY_SHARE, availableSpells: ['slow', 'fire'], spellDropChance: 0.25, maxActiveWords: 1, initialFallSpeed: 20 });
     const seen = { spell: 0, armored: 0, double: 0, all: 0 };
     e.events.on('wordSpawned', ({ word }) => {
       seen.all++;
@@ -134,7 +143,11 @@ describe('D-157 spawning', () => {
       if (w) submit(e, w);
     }
     expect(seen.all).toBeGreaterThan(2000);
-    for (const id of ['armored', 'double'] as const) expect(seen[id] / seen.spell).toBeGreaterThan(0.7), expect(seen[id] / seen.spell).toBeLessThan(0.9);
+    expect(seen.spell).toBeGreaterThan(600);
+    expect(seen.armored / seen.spell).toBeGreaterThan(0.12);
+    expect(seen.armored / seen.spell).toBeLessThan(0.2);
+    expect(seen.double / seen.spell).toBeGreaterThan(0.05);
+    expect(seen.double / seen.spell).toBeLessThan(0.11);
   });
 });
 

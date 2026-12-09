@@ -177,6 +177,6 @@ describe('Casual Arcade universal curve (D-127/D-128; now The Hundred Levels, D-
   it('Casual uses the curve; Ranked keeps its prototype profile', () => {
     expect(app).toMatch(/arcadeCurve\(spells\)/);
     expect(app).toMatch(/apprenticeshipEndless\('hardcore', 9, spells\)/);
-    expect(app).toMatch(/'arcade:ranked:prototype-2'/); // D-160: new table once varieties arrived
+    expect(app).toMatch(/'arcade:ranked:prototype-3'/); // D-160 then D-162: new tables as varieties changed
   });
 });

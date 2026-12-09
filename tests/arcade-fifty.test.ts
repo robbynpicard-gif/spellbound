@@ -67,7 +67,7 @@ describe('D-140 Arcade: the same climb in fifty levels', () => {
     const c = arcadeCurve(ALL).config(1);
     expect(c.availableSpells).toEqual(ALL);
     expect(c.spellBank).toBe(8);
-    expect(app).toMatch(/'arcade:casual:fifty-5'/);
+    expect(app).toMatch(/'arcade:casual:fifty-6'/);
     expect(app).toMatch(/The Fifty Levels/);
   });
 });
@@ -82,7 +82,7 @@ describe('D-140 every run starts with an empty spell bank', () => {
     // Arcade and the Opening Trial pass {} directly; only the Practice Sandbox has its own (settings-driven) charges.
     const sources = [...app.matchAll(/initialSpells: (.*),$/gm)].map((m) => m[1]!.trim());
     for (const src of sources) expect(['{}', 'startingBank(trial, run.spells)', '{ ...t.startingBank }', 'sandboxStartingBank(st)']).toContain(src);
-    expect(RUN_RULESET).toBe('run-15');
+    expect(RUN_RULESET).toBe('run-16');
   });
 
   it('an engine started the way the Academy starts holds no charges', () => {

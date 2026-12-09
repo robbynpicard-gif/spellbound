@@ -322,7 +322,7 @@ export function arcadeLevelConfig(level: number, spells: readonly SpellId[], t: 
     escalation: null,
   }]);
   const weights2 = arcadeSpellWeights(level, t);
-  // D-159/D-160: Armored and Double-Point scrolls, each at 80 % of the level's spell-scroll rate.
+  // D-159…D-162: Armored at 16 % and Double-Point at 8 % of the level's spell-scroll rate.
   return { ...config!, level, scrollVarietyRate: MODE_VARIETY_SHARE, ...(weights2 ? { spellDropWeights: weights2 } : {}), ...(t.spellBank ? { spellBank: t.spellBank } : {}) };
 }
 

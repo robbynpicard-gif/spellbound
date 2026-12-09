@@ -213,7 +213,7 @@ ElevenLabs free plan, non-commercial only; see Q-45.)
 **Q-47 · Armored and Double-Point scrolls (D-156, D-157)**
 - **Spells and armor (owner decision):** today Fire destroys an Armored scroll whole for 0, and Shock and Harvest claim it whole, paying what is left (150 % intact, 75 % broken). Should they bypass armor like this, only strip it (the scroll stays, now plain), or respect it (no effect on intact armor)? Recommendation: keep Fire as is (its identity is survival); have Shock and Harvest **strip one layer and pay that submission's 75 %**, so typing remains the only way to earn the second 75 % (D-119 typing first). Not implemented until approved.
 - **Combo and Rush on the break:** the brief recommended that both submissions count; adopted. Confirm in play?
-- **Distribution:** since D-159 each appears at 80 % of the spell-scroll rate in every mode but the Opening and Arcane Trials. In simulation that makes runs clearly harder (more breaches, lower scores, Casual Arcade levels about a quarter lower; D-160). Keep, lower the rate, or offset it? Which Arcane Trials get them?
+- **Distribution:** D-159 put each at 80 % of the spell-scroll rate, which made runs clearly harder in simulation (D-160). D-161 lowered them to Armored 16 % and Double-Point 8 %. Simulated balance is now close to having no varieties (D-162). Is that rare enough to feel special but still present? Which Arcane Trials get them?
 - **Look and sound:** are the straps, the break and the gilded ×2 scroll readable at speed and satisfying?
 
 ## Resolved
